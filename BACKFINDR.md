@@ -145,6 +145,7 @@ Projeto anterior: Webjetos (2015) — migração planejada
 - **Pacotes:** sempre `pnpm install`, nunca `npm install` — lockfile quebra deploy
 - **Arquivos:** nunca perguntar ao Marcos onde está. Dar comando `find`/`cat`/`ls` para ele colar
 - **Código está em `src/`**, não em `app/` diretamente
+- **Vercel Pro desde 29/11/2026** (o plano gratuito esgotou o processamento mensal e os projetos saíram do ar; ver `STATUS.md`, 30/11/2026). A restrição abaixo é a registrada na época do plano Hobby.
 - **Vercel Hobby:** cron máximo 1x/dia. O cron de matching saiu do `vercel.json` em 27/06 e **nenhum agendador ativo o chama hoje** (existe um fluxo desativado no n8n; texto antigo dizia o contrário — corrigido em 16/11/2026, ver DECISOES.md)
 - **Heredoc no zsh:** não usar para arquivos TSX/código com backticks — usar Python com strings
 - **Public Signals:** publicação em `objects` é SEMPRE por aprovação manual (`/admin/public-signals`) — pipeline nunca publica sozinho. Qualquer auto-aprovação futura precisa nascer atrás de um toggle explícito, desligado por padrão, desenhado junto com a lógica de automação (não construído antes dela — ver seção 17 e histórico 18-19/08)
