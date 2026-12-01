@@ -129,7 +129,7 @@ Compara o que foi decidido com o que existe no código da main (`07ae2a6`), nos 
 | Limites nas demais rotas públicas (B-18 M3) | NÃO VERIFICADO | Pendente em 10/10 |
 | GA4 `ocorrencia_publicada` (B-19) | IMPLEMENTADO | PR #37 |
 | Canonical sem www (B-20) | SUPERADO | PR #38 fechado; PR #77 (03/11) refez |
-| Sitemap com todos os objetos (B-21, B-25) | IMPLEMENTADO | PR #43; canonical do blog: defeito confirmado em produção em 01/12/2026, correção em PR rascunho (issue #40) |
+| Sitemap com todos os objetos (B-21, B-25) | IMPLEMENTADO | PR #43; canonical do blog: defeito confirmado em produção em 01/12/2026, correção no PR #216 (issue #40) |
 | SMS desligado (Q-27) | PARCIAL | Camada pronta sem chamadores |
 | Silêncio noturno do push (Q-28) | NÃO EFETIVO | Política escrita, ninguém a usa |
 | Guarda das conversas (Q-29) | NÃO IMPLEMENTADO | Sem retenção no código |
@@ -161,7 +161,7 @@ Nenhuma destas deve ser tratada como implementada enquanto não sair da lista.
 | Planos de QR personalizado e em lote existem como produto? | Marcos | Q-03 |
 | Frase da chance com QR ainda será usada? | Marcos | Q-05 |
 | Aplicativo nativo e testes de push no celular | Marcos | Q-25 |
-| Reverificar B-18 M3 e trava contra escrita em produção (B-23); o canonical do blog (B-21) foi reverificado em 01/12/2026 e a correção está em PR rascunho | Code, a pedido | B-18, B-21, B-23 |
+| Reverificar B-18 M3 e trava contra escrita em produção (B-23); o canonical do blog (B-21) foi reverificado em 01/12/2026 e a correção está no PR #216 | Code, a pedido | B-18, B-21, B-23 |
 | Se e quando o legado entra no Feed como filtro opcional «Histórico»; leitura do teto de sinais públicos no topo do Feed (ver descrição do PR) | Marcos | F-01 |
 | Programa de Colaboradores, depois do piloto (E0 a E3): etapas E4 a E8 suspensas; tarefa separada e prioritária de endurecer o webhook do Mercado Pago; guarda do livro financeiro × LGPD e cancelamento de saldo (parecer jurídico, PC-06); demais pontos da seção 7 do desenho que só importam às etapas financeiras (estorno e boost, arredondamento, prazo de liberação, chave PIX) | Marcos e jurídico | PC-01, PC-02, PC-06 |
 
