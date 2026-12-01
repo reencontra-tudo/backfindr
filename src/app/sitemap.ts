@@ -4,6 +4,7 @@
 
 import type { MetadataRoute } from 'next';
 import { paginasDeColaboradorParaSitemap } from '@/lib/colaboradores/sitemap';
+import { BLOG_SLUGS } from '@/lib/blog/slugs';
 
 const BASE = 'https://backfindr.com';
 
@@ -21,6 +22,9 @@ const STATIC_PAGES: MetadataRoute.Sitemap = [
   { url: `${BASE}/faq`,         lastModified: new Date(), changeFrequency: 'monthly', priority: 0.5 },
   { url: `${BASE}/privacy`,     lastModified: new Date(), changeFrequency: 'yearly',  priority: 0.3 },
   { url: `${BASE}/terms`,       lastModified: new Date(), changeFrequency: 'yearly',  priority: 0.3 },
+  // Blog (sem lastModified: não há data de alteração confiável)
+  { url: `${BASE}/blog`,        changeFrequency: 'monthly', priority: 0.6 },
+  ...BLOG_SLUGS.map((slug) => ({ url: `${BASE}/blog/${slug}`, changeFrequency: 'monthly' as const, priority: 0.6 })),
 ];
 
 // ─── Robustez: o sitemap nunca pode devolver erro ─────────────────────────────

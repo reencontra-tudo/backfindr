@@ -225,10 +225,13 @@ Viaje com tranquilidade. Cadastre sua bagagem no Backfindr antes da próxima via
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const post = POSTS[params.slug];
   if (!post) return { title: 'Post não encontrado' };
+  // Sem canonical próprio o artigo herda o da home do layout raiz (issue #40).
+  const url = `https://backfindr.com/blog/${params.slug}`;
   return {
     title: post.title,
     description: post.description,
-    openGraph: { title: post.title, description: post.description, type: 'article' },
+    alternates: { canonical: url },
+    openGraph: { title: post.title, description: post.description, type: 'article', url },
   };
 }
 
