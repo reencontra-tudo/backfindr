@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { MapPin, ArrowRight, Clock } from 'lucide-react';
 
 export const metadata: Metadata = {
+  // Sem isto a página herda do layout raiz o canonical da home (issue #40).
+  alternates: { canonical: 'https://backfindr.com/blog' },
   title: 'Blog — Dicas para proteger seus objetos e pets',
   description: 'Dicas práticas sobre como recuperar objetos perdidos, proteger pets com QR Code e usar tecnologia para não perder o que importa.',
   openGraph: {

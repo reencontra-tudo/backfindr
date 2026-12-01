@@ -232,7 +232,7 @@ Todo número ou comparação em texto público (site, e-mails, assistente, anún
 | Afirmação | Onde aparece | Fonte | Data | Responsável | Validade |
 |---|---|---|---|---|---|
 | 94% — mais chance com QR | Home, bloco de estatísticas (`src/app/page.tsx`, valor vindo de `src/app/api/v1/stats/public/route.ts`). O mesmo número no bloco de pets foi retirado em 28/10/2026 | Valor fixo no código, sem cálculo; a fonte citada pelo fundador ainda não está documentada | 28/10/2026 | Responsável pelo produto (documentar a fonte) | Não validada |
-| 12.847 objetos e 3.291 recuperações (totais públicos) | Home, bloco de estatísticas (`src/app/page.tsx`, `src/app/api/v1/stats/public/route.ts`) | Contagem do banco quando maior; valores mínimos fixos no código (piso) quando a contagem é menor | 28/10/2026 | Responsável pelo produto (decidir manter o piso) | Não validada (o piso não tem fonte documentada) |
+| 12.847 objetos e 3.291 recuperações (totais públicos) | Home, bloco de estatísticas (`src/app/page.tsx`, `src/app/api/v1/stats/public/route.ts`) | Contagem do banco quando maior; valores mínimos fixos no código (piso) quando a contagem é menor | 28/10/2026 | Piso mantido por decisão do fundador (DECISOES.md, HM-01) | Não validada (o piso não tem fonte documentada) |
 | Recuperações recentes (lista de casos com título, cidade e horas) | Home (`src/app/page.tsx`, `src/app/api/v1/stats/public/route.ts`) | Objetos devolvidos nos últimos 30 dias; sem nenhum, usa uma lista de exemplos fixa, sem rótulo de exemplo | 28/10/2026 | Responsável pelo produto | Não validada |
 <!-- registro-afirmacoes:fim -->
 
@@ -284,6 +284,10 @@ Todas as sprints concluídas em 26–27/06/2026:
 ---
 
 ## 13. SEO
+
+**Ponto de partida no Search Console (lido em 01/12/2026; período 30/08 a 29/11/2026, pesquisa Web):** 219 cliques; 5,11 mil impressões; CTR 4,3%; posição média 8,5; 351 páginas com impressão. Indexação: 665 indexadas e cerca de 2,1 mil não indexadas (1.471 detectadas e não indexadas, 423 rastreadas e não indexadas, 163 com redirecionamento, 13 com noindex, 13 bloqueadas pelo robots.txt, 9 cópias sem canônica, 9 com canônica diferente escolhida pelo Google, 3 alternativas com canônica, 1 404). Sitemaps lidos: principal em 30/11 (1.707 páginas) e cidades em 22/11 (505).
+
+**Conferência no site em produção (01/12/2026, somente leitura):** sitemap principal sem repetidos nem `undefined`; amostra de 15 páginas de cidade e comunidade com canonical correto; as 18 imagens das 3 primeiras páginas do Feed carregaram. A fazer, sem decisão: `/feed` sem `og:image`; `/map` sem H1; `/comecar` e `/b2b/cadastro` citados na issue #40 (não reverificados). Não conferidos: sincronização do M2RIntelligence e páginas `/objeto/[code]` no ar.
 
 - 441 páginas publicadas (63 municípios × 7 categorias, corrigido de 62 em 21/08/2026 após adicionar Porto Velho — ver seção 8) ✅
 - Cartaz: 3 formatos (square/vertical/A4) com Sharp + next/og ✅
