@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { requireAdmin } from '@/lib/adminGuard';
 import { uploadToR2, isR2Url, detectMimeType } from '@/lib/storage';
+import { invalidarOcorrencia } from '@/lib/cacheObjeto';
 
 /**
  * POST /api/v1/admin/r2/migrate
@@ -135,6 +136,7 @@ export async function POST(request: NextRequest) {
   `);
   const remaining = Number(remainingResult.rows[0]?.total || 0);
 
+  invalidarOcorrencia();   // fotos migradas para o R2: páginas de ocorrência saem do cache na hora
   return NextResponse.json({
     processed,
     migrated,

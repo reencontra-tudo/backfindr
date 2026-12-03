@@ -6,6 +6,7 @@ import { query } from '@/lib/db';
 import { verifyToken, extractTokenFromHeader } from '@/lib/jwt';
 import { successResponse, unauthorizedResponse, notFoundResponse, internalErrorResponse } from '@/lib/response';
 import { uploadMultipleToR2, deleteMultipleFromR2, isR2Url, detectMimeType } from '@/lib/storage';
+import { invalidarOcorrencia, codigosDasOcorrencias } from '@/lib/cacheObjeto';
 
 /**
  * POST /api/v1/objects/[id]/images
@@ -90,11 +91,12 @@ export async function POST(
     const result = await query(
       `UPDATE objects SET images = $1, updated_at = NOW()
        WHERE id = $2 AND user_id = $3
-       RETURNING id, images`,
+       RETURNING id, images, qr_code`,
       [JSON.stringify(merged), params.id, payload.sub]
     );
 
     if (result.rows.length === 0) return notFoundResponse();
+    invalidarOcorrencia(result.rows[0].qr_code as string | null);   // fotos novas aparecem na página na hora
 
     let photos: string[] = [];
     try {
@@ -163,10 +165,11 @@ export async function DELETE(
     const result = await query(
       `UPDATE objects SET images = '[]', updated_at = NOW()
        WHERE id = $1 AND user_id = $2
-       RETURNING id`,
+       RETURNING id, qr_code`,
       [params.id, payload.sub]
     );
     if (result.rows.length === 0) return notFoundResponse();
+    invalidarOcorrencia(result.rows[0].qr_code as string | null);   // fotos removidas somem da página na hora
     return successResponse({ photos: [], count: 0 });
   } catch (error) {
     return internalErrorResponse(error);

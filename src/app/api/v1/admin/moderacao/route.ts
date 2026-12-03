@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/adminGuard';
 import { query } from '@/lib/db';
 import { z } from 'zod';
+import { invalidarOcorrencia, codigosDasOcorrencias } from '@/lib/cacheObjeto';
 
 const ActionSchema = z.object({
   report_id: z.string().uuid(),
@@ -46,6 +47,7 @@ export async function POST(req: NextRequest) {
     const report = reportRes.rows[0];
     if (action === 'remove_object' && report.object_id) {
       await query(`UPDATE objects SET status = 'archived', updated_at = NOW() WHERE id = $1`, [report.object_id]);
+      invalidarOcorrencia(await codigosDasOcorrencias([report.object_id]));   // remoção por denúncia vale na hora
     }
     await query(`UPDATE reports SET status = 'resolved', resolved_at = NOW(), reason = COALESCE($1, reason), updated_at = NOW() WHERE id = $2`, [reason ?? null, report_id]);
     return NextResponse.json({ success: true, action });

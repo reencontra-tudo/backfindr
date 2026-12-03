@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { requireAdmin } from '@/lib/adminGuard';
 import { buildPublicSignalDescription, LEGACY_GENERIC_DESCRIPTION_PREFIX } from '@/lib/publicSignals/description';
+import { invalidarOcorrencia } from '@/lib/cacheObjeto';
 
 const MIGRATION_SECRET = process.env.MIGRATION_SECRET || '';
 
@@ -66,6 +67,7 @@ export async function POST(req: NextRequest) {
       updated++;
     }
 
+    invalidarOcorrencia();   // rotina em lote: páginas de ocorrência e listas saem do cache na hora
     return NextResponse.json({
       success: true,
       total_found: rowsRes.rows.length,

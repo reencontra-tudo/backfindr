@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/db';
+import { invalidarOcorrencia } from '@/lib/cacheObjeto';
 
 const MIGRATION_SECRET = process.env.MIGRATION_SECRET || '';
 const CONCURRENCY = 8;
@@ -118,6 +119,7 @@ export async function POST(req: NextRequest) {
       archived = archiveRes.rowCount ?? 0;
     }
 
+    invalidarOcorrencia();   // rotina em lote: páginas de ocorrência e listas saem do cache na hora
     return NextResponse.json({
       offset,
       limit,

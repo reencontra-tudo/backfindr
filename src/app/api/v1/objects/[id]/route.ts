@@ -6,6 +6,7 @@ import { successResponse, errorResponse, unauthorizedResponse, notFoundResponse,
 import { Events } from '@/lib/events';
 import { valoresBrutosDoTitular, validarEdicaoDeCampos } from '@/lib/camposEspecificos';
 import { mascararDigitosLongos, camposDeDocumento, statusIgnoraTitular } from '@/lib/documentPrivacy';
+import { invalidarOcorrencia, codigosDasOcorrencias } from '@/lib/cacheObjeto';
 
 // Consolidado em 25/08/2026 — esta rota aceitava QUALQUER string em `status`,
 // sem validação nenhuma (achado no mapeamento de status pedido em 23/08).
@@ -207,6 +208,8 @@ export async function PATCH(
       }
     }
 
+    // Cache de /objeto/[code]: edição, arquivamento e troca de situação aparecem na hora (depois de TODAS as gravações acima).
+    invalidarOcorrencia(typeof linhaFinal.qr_code === 'string' ? linhaFinal.qr_code : null);
     return successResponse(normalizeObject(linhaFinal));
   } catch (error) {
     return internalErrorResponse(error);
@@ -222,11 +225,14 @@ export async function DELETE(
     if (!token) return unauthorizedResponse();
     const payload = verifyToken(token);
     if (!payload) return unauthorizedResponse();
+    // O código precisa ser lido ANTES de apagar (depois a linha não existe mais).
+    const codigos = await codigosDasOcorrencias([params.id]);
     const result = await query(
       `DELETE FROM objects WHERE id = $1 AND user_id = $2 RETURNING id`,
       [params.id, payload.sub]
     );
     if (result.rows.length === 0) return notFoundResponse();
+    invalidarOcorrencia(codigos);   // a página some do cache na hora (e das listas que mostravam o título)
     return successResponse({ message: 'Object deleted successfully' });
   } catch (error) {
     return internalErrorResponse(error);
