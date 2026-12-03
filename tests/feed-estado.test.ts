@@ -193,8 +193,8 @@ describe('regras no código (FeedClient)', () => {
     expect(client).toContain('page === 1 && i === 2 ? [card, <FeedAbout');
     const p = read('src/app/feed/[[...slug]]/page.tsx');
     expect(p).toContain('export const revalidate = 300');
-    expect(p).toContain("alternates: { canonical: `${APP_URL}/feed` }");
-    expect(p).toContain("robots: page === 1 ? { index: true, follow: true } : { index: false, follow: true }");
+    expect(p).toContain("const canonical = page === 1 ? `${APP_URL}/feed` : `${APP_URL}/feed/pagina/${page}`"); expect(p).toContain("alternates: { canonical },"); // canonical PRÓPRIO por página (decisão de 03/12/2026; antes: sempre /feed)
+    expect(p).toContain("robots: { index: true, follow: true },"); // páginas 2+ indexáveis (decisão de 03/12/2026; antes: noindex da 2 em diante)
     expect(read('src/lib/feed/query.ts')).toContain('is_legacy');
   });
 });

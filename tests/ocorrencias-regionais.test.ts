@@ -13,7 +13,7 @@ import { Pool } from 'pg';
 const TEST_DB = process.env.TEST_DATABASE_URL;
 if (TEST_DB) process.env.DATABASE_URL = TEST_DB;
 
-import { paraOcorrenciaLink, paginaLocalDaCategoria, CATEGORIAS_DO_OBJETO_POR_PAGINA_LOCAL } from '@/lib/ocorrenciasRegionais';
+import { paraOcorrenciaLink, paginaLocalDaCategoria, CATEGORIAS_DO_OBJETO_POR_PAGINA_LOCAL, SALTOS_DA_CATEGORIA } from '@/lib/ocorrenciasRegionais';
 import OcorrenciasLista from '@/components/OcorrenciasLista';
 import RodapePublico, { CIDADES_DO_RODAPE } from '@/components/RodapePublico';
 import robots from '@/app/robots';
@@ -56,6 +56,16 @@ describe('ocorrenciasRegionais: funções puras', () => {
   });
 });
 
+describe('fila da categoria: nenhuma ocorrência fica sem link (03/12/2026)', () => {
+  it('os saltos são anterior, seguinte, ±10 e ±100 (poucos passos de uma ponta à outra) e a página do objeto usa a fila', () => {
+    expect([...SALTOS_DA_CATEGORIA]).toEqual([-100, -10, -1, 1, 10, 100]);
+    const t = ler('src/app/objeto/[code]/page.tsx');
+    expect(t).toContain('ocorrenciasDaCategoria(categoria,');
+    expect(t).toContain('titulo="Mais desta categoria"');
+    expect(t).toContain('maisRecentePorCategoria(categoria)'); expect(t).toContain('titulo="Outras categorias"');
+  });
+});
+
 describe('HTML do servidor: links reais, sem contagens', () => {
   const itens = [paraOcorrenciaLink({ code: 'ABC12345', title: 'Chaves com chaveiro azul', status: 'found', category: 'keys', is_legacy: false })!];
 
@@ -68,10 +78,11 @@ describe('HTML do servidor: links reais, sem contagens', () => {
   it('lista vazia não desenha nada (nada inventado)', () => {
     expect(renderToStaticMarkup(React.createElement(OcorrenciasLista, { titulo: 'x', itens: [] }))).toBe('');
   });
-  it('o rodapé comum liga /achados-perdidos, /blog, /comunidade e as cidades; NÃO liga /feed (fora da navegação por decisão registrada)', () => {
+  it('o rodapé comum liga /achados-perdidos, /feed, /blog, /comunidade e as cidades; o Feed NÃO está no menu principal (decisão de 03/12/2026, refina a de 12/11)', () => {
     const html = renderToStaticMarkup(React.createElement(RodapePublico));
-    for (const h of ['/achados-perdidos', '/blog', '/comunidade', '/achados-perdidos/sao-paulo', '/achados-perdidos/rio-de-janeiro']) expect(html).toContain(`href="${h}"`);
-    expect(html).not.toContain('href="/feed');
+    for (const h of ['/achados-perdidos', '/feed', '/blog', '/comunidade', '/achados-perdidos/sao-paulo', '/achados-perdidos/rio-de-janeiro']) expect(html).toContain(`href="${h}"`);
+    expect(html.match(/href="\/feed"/g)?.length).toBe(1);
+    expect(ler('src/components/home/Navbar.tsx')).not.toContain('/feed');
     expect(CIDADES_DO_RODAPE.length).toBeGreaterThanOrEqual(10);
   });
   it('home, hub, cidade e categoria usam o rodapé e a revalidação em cache (não force-dynamic)', () => {
@@ -97,6 +108,34 @@ describe('HTML do servidor: links reais, sem contagens', () => {
     const servidor = ler('src/app/page.tsx');
     expect(servidor).not.toContain("'use client'");
     expect(servidor).toContain('<HomeClient');
+  });
+});
+
+describe('Feed: páginas 2 em diante indexáveis, cada uma com canonical próprio (decisão de 03/12/2026)', () => {
+  it('metadados por página: canonical próprio, index,follow e título/descrição que diferem entre páginas', async () => {
+    const { generateMetadata } = await import('@/app/feed/[[...slug]]/page');
+    const um = generateMetadata({ params: {} }) as { title: string; description: string; alternates: { canonical: string }; robots: { index: boolean; follow: boolean }; openGraph: { url: string } };
+    const dois = generateMetadata({ params: { slug: ['pagina', '2'] } }) as typeof um;
+    const sete = generateMetadata({ params: { slug: ['pagina', '7'] } }) as typeof um;
+    expect(um.alternates.canonical).toMatch(/\/feed$/);
+    expect(dois.alternates.canonical).toMatch(/\/feed\/pagina\/2$/);
+    expect(sete.alternates.canonical).toMatch(/\/feed\/pagina\/7$/);
+    for (const m of [um, dois, sete]) expect(m.robots).toEqual({ index: true, follow: true });
+    expect(dois.openGraph.url).toBe(dois.alternates.canonical);
+    expect(new Set([um.title, dois.title, sete.title]).size).toBe(3);
+    expect(new Set([um.description, dois.description, sete.description]).size).toBe(3);
+  });
+  it('/feed?q= segue noindex por cabeçalho (também em /feed/pagina/N?q=) e a página continua sem searchParams', () => {
+    const cfg = ler('next.config.js');
+    expect(cfg).toMatch(/source: '\/feed', has: \[\{ type: 'query', key: 'q' \}\], headers: \[\{ key: 'X-Robots-Tag', value: 'noindex, follow' \}\]/);
+    expect(cfg).toMatch(/source: '\/feed\/pagina\/:n', has: \[\{ type: 'query', key: 'q' \}\], headers: \[\{ key: 'X-Robots-Tag', value: 'noindex, follow' \}\]/);
+    expect(ler('src/app/feed/[[...slug]]/page.tsx')).not.toMatch(/searchParams/);
+  });
+  it('o Feed continua SEM o legado e sem outras origens (as páginas 2+ usam a mesma elegibilidade)', async () => {
+    const { FEED_ELIGIBILITY_WHERE } = await import('@/lib/feed/query');
+    expect(FEED_ELIGIBILITY_WHERE).toContain('o.is_legacy = false');
+    expect(FEED_ELIGIBILITY_WHERE).toContain("o.status IN ('lost', 'found', 'stolen')");
+    expect(ler('src/app/feed/[[...slug]]/page.tsx')).toContain('getRankedFeed');
   });
 });
 
@@ -240,6 +279,52 @@ describe.skipIf(!TEST_DB)('ocorrenciasRegionais com banco real', () => {
     expect(sp?.raioKm).toBe(20);
     expect(await lib.cidadeDoPonto(-3.1, -60.0)).toBeNull();
     expect(await lib.cidadeDoPonto(NaN, 0)).toBeNull();
+  });
+  it('fila da categoria: vizinhas por ordem de cadastro (±1, ±10, ±100), com legado, sem coordenada e só da mesma categoria', async () => {
+    // 230 joias em ordem de cadastro; a de número 7 é legado; as de número 8 a 12 não têm coordenada; mais uma de OUTRA categoria no meio
+    await pool.query(`INSERT INTO objects (user_id, title, status, category, latitude, longitude, qr_code, is_public, is_legacy, created_at)
+      SELECT $1, 'Joia ' || g, 'lost', 'jewelry', CASE WHEN g BETWEEN 8 AND 12 THEN NULL ELSE -10.0 END, CASE WHEN g BETWEEN 8 AND 12 THEN NULL ELSE -50.0 END,
+             'JW' || lpad(g::text, 6, '0'), true, (g = 7), timestamp '2026-01-01 00:00:00' + (g || ' minutes')::interval
+        FROM generate_series(1, 230) g`, [U]);
+    await pool.query(`INSERT INTO objects (user_id, title, status, category, latitude, longitude, qr_code, is_public, created_at) VALUES ($1,'Mochila no meio','lost','bag',-10,-50,'BG000001',true,'2026-01-01 02:00:00')`, [U]);
+    const cod = async (c: string, cat = 'jewelry') => codigos(await lib.ocorrenciasDaCategoria(cat, c));
+    expect(await cod('JW000120')).toEqual(['JW000020', 'JW000110', 'JW000119', 'JW000121', 'JW000130', 'JW000220']);
+    expect(await cod('JW000001')).toEqual(['JW000002', 'JW000011', 'JW000101']);          // na ponta só há vizinhas de um lado
+    expect(await cod('JW000230')).toEqual(['JW000130', 'JW000220', 'JW000229']);
+    // sem coordenada e legado fazem parte da fila (ligados de volta pelas vizinhas)
+    expect(await cod('JW000008')).toContain('JW000007');                                  // vizinha legado
+    expect(await cod('JW000010')).toEqual(['JW000009', 'JW000011', 'JW000020', 'JW000110']);  // sem coordenada: ligada normalmente
+    expect(await cod('JW000009')).toContain('JW000010');
+    expect(await cod('JW000006')).toContain('JW000007');
+    // outra categoria nunca entra; código inexistente ou categoria errada: vazio
+    expect((await cod('JW000120')).some((c) => c.startsWith('BG'))).toBe(false);
+    expect(await cod('BG000001', 'bag')).toEqual([]);
+    expect(await cod('NAOEXISTE', 'jewelry')).toEqual([]);
+    expect(await cod('JW000120', 'phone')).toEqual([]);
+    expect(await cod('JW000120', '')).toEqual([]);
+  });
+  it('fila da categoria: percorrer só pelas vizinhas chega a TODAS as ocorrências da categoria em poucos passos', async () => {
+    const todas = new Set<string>(); for (let g = 1; g <= 230; g++) todas.add(`JW${String(g).padStart(6, '0')}`);
+    const visto = new Set<string>(['JW000001']); let borda = ['JW000001']; let passos = 0;
+    while (borda.length) {
+      const prox: string[] = [];
+      for (const c of borda) for (const v of await cod2(c)) if (!visto.has(v)) { visto.add(v); prox.push(v); }
+      borda = prox; if (prox.length) passos++;
+    }
+    expect(visto.size).toBe(todas.size);
+    expect(passos).toBeLessThanOrEqual(15);       // com saltos de 100/10/1: poucos passos (medido: 11 em 230; sem saltos seriam 229)
+    async function cod2(c: string) { return codigos(await lib.ocorrenciasDaCategoria('jewelry', c)); }
+  });
+  it('entrada por categoria: a mais recente de cada categoria (uma por categoria), menos a própria', async () => {
+    const todas = await lib.maisRecentePorCategoria(null);
+    const cats = new Set(todas.map((x) => x.categoriaRotulo));
+    expect(todas.length).toBe(cats.size);                       // uma por categoria
+    expect(codigos(todas)).toContain('JW000230');                // a mais recente das joias
+    expect(codigos(todas)).toContain('BG000001');                // a (única) mochila
+    const semJoia = codigos(await lib.maisRecentePorCategoria('jewelry'));
+    expect(semJoia).not.toContain('JW000230'); expect(semJoia).toContain('BG000001');
+    expect(codigos(await lib.maisRecentePorCategoria('phone'))).not.toContain('USR00001');  // categoria própria fora
+    expect(codigos(todas)).not.toContain('PRV00001'); expect(codigos(todas)).not.toContain('RET00001');  // privado e devolvido nunca entram
   });
   it('todas as cidades do rodapé existem em municipalities de produção (lista conferida em 03/12/2026)', () => {
     expect(CIDADES_DO_RODAPE.map((c) => c.slug).sort()).toEqual(['belem', 'belo-horizonte', 'brasilia', 'curitiba', 'fortaleza', 'goiania', 'manaus', 'porto-alegre', 'recife', 'rio-de-janeiro', 'salvador', 'sao-paulo']);

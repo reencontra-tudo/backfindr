@@ -62,7 +62,7 @@ describe('topo do Feed', () => {
   it('topo respeita a área segura do iPhone; ordenação, filtros e a lista (FeedClient) não foram tocados', () => {
     expect(page).toContain('<header className="bf-topo-seguro border-b border-white/10">');
     expect(page).toContain('<FeedClient initialItems={pg.items}');
-    expect(page).toContain("robots: page === 1 ? { index: true, follow: true } : { index: false, follow: true }");
+    expect(page).toContain("robots: { index: true, follow: true },"); // páginas 2+ indexáveis (decisão de 03/12/2026; antes: noindex da 2 em diante)
   });
   it('FeedClient, FeedFoto e FeedCta não referenciam o ícone', () => {
     for (const f of ['src/app/feed/FeedClient.tsx', 'src/app/feed/FeedFoto.tsx', 'src/app/feed/FeedCta.tsx']) expect(read(f), f).not.toContain('PerfilIcone');

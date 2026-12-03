@@ -81,10 +81,13 @@ describe.skipIf(!TEST_DB)('B/D. com Postgres real', () => {
       [id, user, `c-${randomUUID().slice(0, 8)}`, randomUUID().replace(/[^2-9A-HJ-NP-Z]/gi, 'B').slice(0, 4).toUpperCase(), o.estado ?? 'ativo', o.interno ?? false, o.verificado === false ? null : new Date().toISOString()]);
     return { user, id };
   };
+  // Data FIXA (um dia antes do «agora» fixo do teste de saque, 02/12/2026 12:00Z) e já no passado para qualquer relógio real. Antes era `now() - 1 dia`:
+  // a partir de 03/12/2026 a comissão ficava DEPOIS do «agora» fixo do teste e o saldo disponível dava 0 (falha de data do teste, não do código de saque).
+  const DISPONIVEL_DESDE = '2026-12-01T12:00:00Z';
   /** Comissão já disponível (prazo vencido) lançada direto no livro: valor em centavos. */
   const credito = (colabId: string, centavos: number) => pool.query(
-    `INSERT INTO colaborador_lancamentos (colaborador_id, tipo, valor_centavos, pagamento_ref, base_centavos, percentual_aplicado, disponivel_em, chave_idempotencia) VALUES ($1,'comissao',$2,$3,$4,25,now() - interval '1 day',$5)`,
-    [colabId, centavos, `p${randomUUID().slice(0, 8)}`, centavos * 4, `c:${randomUUID()}`]);
+    `INSERT INTO colaborador_lancamentos (colaborador_id, tipo, valor_centavos, pagamento_ref, base_centavos, percentual_aplicado, disponivel_em, chave_idempotencia) VALUES ($1,'comissao',$2,$3,$4,25,$6,$5)`,
+    [colabId, centavos, `p${randomUUID().slice(0, 8)}`, centavos * 4, `c:${randomUUID()}`, DISPONIVEL_DESDE]);
 
   beforeAll(async () => {
     pool = new Pool({ connectionString: TEST_DB });

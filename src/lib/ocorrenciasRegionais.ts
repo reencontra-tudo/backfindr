@@ -136,6 +136,56 @@ export async function ocorrenciasNaRegiao(c: ConsultaRegiao): Promise<Ocorrencia
   }
 }
 
+/** Saltos (em posições da fila da categoria, por ordem de cadastro) das ocorrências ligadas a cada página: anterior e seguinte, +/-10 e +/-100.
+ *  Todas as ocorrências de uma categoria formam UMA fila; cada página liga a vizinhas dela. Assim nenhuma fica sem link por falta de coordenada ou de cidade
+ *  (o legado inclusive) e o caminho de uma ponta à outra tem poucos passos (os saltos de 10 e 100 evitam uma corrente de mil páginas). */
+export const SALTOS_DA_CATEGORIA = [-100, -10, -1, 1, 10, 100] as const;
+
+/**
+ * Vizinhas na fila da categoria da ocorrência `codigo` (categoria vazia/nula = a fila das «sem categoria»). Não depende de coordenada nem de cidade.
+ * Mesma elegibilidade das demais listas (a do sitemap). Falha de leitura devolve lista vazia.
+ */
+export async function ocorrenciasDaCategoria(categoria: string | null | undefined, codigo: string): Promise<OcorrenciaLink[]> {
+  const cat = typeof categoria === 'string' ? categoria : '';
+  if (!codigo) return [];
+  try {
+    const r = await query(
+      `WITH fila AS (
+         SELECT ${COLUNAS}, row_number() OVER (ORDER BY o.created_at, o.id) AS pos
+           FROM objects o WHERE ${ELEGIVEL} AND COALESCE(o.category, '') = $1),
+       alvo AS (SELECT pos FROM fila WHERE code = $2)
+       SELECT fila.code, fila.title, fila.status, fila.category, fila.is_legacy
+         FROM fila, alvo WHERE (fila.pos - alvo.pos) = ANY($3::int[]) ORDER BY fila.pos`,
+      [cat, codigo, [...SALTOS_DA_CATEGORIA]],
+    );
+    return converter(r.rows);
+  } catch (e) {
+    console.warn('[ocorrenciasRegionais] fila da categoria indisponível', e instanceof Error ? e.message : e);
+    return [];
+  }
+}
+
+/**
+ * A ocorrência mais RECENTE de cada categoria (uma por categoria), menos a categoria informada: porta de entrada para toda fila de categoria.
+ * Sem isto, uma categoria que só tem ocorrências fora das listas de cidade (ex.: duas do legado) ficaria sem nenhum link de entrada.
+ * Mesma elegibilidade das demais listas. Falha de leitura devolve lista vazia.
+ */
+export async function maisRecentePorCategoria(excluirCategoria?: string | null): Promise<OcorrenciaLink[]> {
+  const exc = typeof excluirCategoria === 'string' ? excluirCategoria : '';
+  try {
+    const r = await query(
+      `SELECT DISTINCT ON (COALESCE(o.category, '')) ${COLUNAS}
+         FROM objects o WHERE ${ELEGIVEL} AND COALESCE(o.category, '') <> $1
+        ORDER BY COALESCE(o.category, ''), o.created_at DESC, o.id`,
+      [exc],
+    );
+    return converter(r.rows);
+  } catch (e) {
+    console.warn('[ocorrenciasRegionais] entradas por categoria indisponíveis', e instanceof Error ? e.message : e);
+    return [];
+  }
+}
+
 export interface CidadeProxima { slug: string; nome: string; uf: string; raioKm: number; latitude: number; longitude: number }
 
 /** Cidade cadastrada cujo raio contém o ponto (a mais próxima do centro). null se nenhuma ou se a leitura falhar. */

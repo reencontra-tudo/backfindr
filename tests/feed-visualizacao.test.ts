@@ -326,16 +326,18 @@ describe('topo e filtros mais limpos', () => {
 
 describe('título da página e cabeçalho', () => {
   const page = read('src/app/feed/[[...slug]]/page.tsx');
-  it('H1 e título da aba: «Feed de ocorrências»; canonical, noindex 2+ e descrição como estavam', () => {
+  it('H1 e título da aba: «Feed de ocorrências»; canonical por página, 2+ indexáveis (03/12/2026) e descrição', () => {
     expect(page).toContain("const TITLE = 'Feed de ocorrências de objetos perdidos e achados'");
     expect(page).toContain('>Feed de ocorrências</h1>');
     expect(page).not.toMatch(/Ocorrências recentes<\/h1>/);
-    expect(page).toContain('alternates: { canonical: `${APP_URL}/feed` }');
-    expect(page).toContain("robots: page === 1 ? { index: true, follow: true } : { index: false, follow: true }");
+    expect(page).toContain("const canonical = page === 1 ? `${APP_URL}/feed` : `${APP_URL}/feed/pagina/${page}`"); expect(page).toContain("alternates: { canonical },"); // canonical PRÓPRIO por página (decisão de 03/12/2026; antes: sempre /feed)
+    expect(page).toContain("robots: { index: true, follow: true },"); // páginas 2+ indexáveis (decisão de 03/12/2026; antes: noindex da 2 em diante)
     expect(page).toContain("const DESCRIPTION = 'Veja ocorrências de objetos, documentos e pets perdidos, achados ou roubados registradas no Backfindr, e compartilhe para ajudar na devolução.';");
     expect(page).not.toMatch(/const DESCRIPTION = '[^']*(recentes|completa|todas as)/i);   // sem «mais recentes» nem sugestão de lista completa
-    expect(page).toMatch(/\n\s+description: DESCRIPTION,\n\s+alternates/); expect(page).toContain('openGraph: { title: `${TITLE} | Backfindr`, description: DESCRIPTION,');   // meta e og usam a mesma frase
-    expect(page).toContain("openGraph: { title: `${TITLE} | Backfindr`");
+    // meta e og usam a MESMA frase (a da página 1 é exatamente DESCRIPTION; da 2 em diante ganha «Página N», para não serem cópias)
+    expect(page).toContain("const description = page === 1 ? DESCRIPTION : `${DESCRIPTION} Página ${page}.`;");
+    expect(page).toMatch(/\n\s+description,\n\s+alternates/); expect(page).toContain('openGraph: { title: `${title} | Backfindr`, description, url: canonical,');
+    expect(page).toContain("const title = page === 1 ? TITLE : `${TITLE} — página ${page}`;");
   });
   it('chamada curta «Perdeu ou encontrou algo?» com «Perdi» e «Encontrei» só na página 1; o caminho «Roubaram algo meu» continua nos menus', async () => {
     expect(page).toContain('{page === 1 && (');

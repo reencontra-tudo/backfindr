@@ -70,14 +70,22 @@ describe.skipIf(!TEST_DB)('B/C/E. com Postgres real', () => {
   const consulta = (t: string, p?: unknown[]) => pool.query(t, p);
   const tx = async <T>(f: (c: { query: (t: string, p?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }> }) => Promise<T>) => { const c = await pool.connect(); try { return await f(c); } finally { c.release(); } };
   const MIG = (n: string) => readFileSync(path.join(__dirname, `../src/db/migrations/${n}`), 'utf8');
+  const ALFABETO_CODIGO = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
   const novoUsuario = async () => { const id = randomUUID(); await pool.query('INSERT INTO users (id) VALUES ($1)', [id]); return id; };
 
   /** Cenário: colaborador (conta própria) + ocorrência de um dono com o código dele + boost pago por `comprador` (padrão: o dono). */
   async function cenario(o: { estado?: string; interno?: boolean; provider?: string; autocompra?: boolean; donoEhColab?: boolean; semColab?: boolean; verificado?: boolean; valor?: number } = {}) {
     const userColab = await novoUsuario(); const dono = o.donoEhColab ? userColab : await novoUsuario(); const comprador = o.autocompra ? userColab : o.donoEhColab ? await novoUsuario() : dono; // dono = colaborador, mas quem paga é OUTRA pessoa
-    const colabId = randomUUID(); const codigo = randomUUID().replace(/[^2-9A-HJ-NP-Z]/gi, 'A').slice(0, 4).toUpperCase();
-    await pool.query(`INSERT INTO colaboradores (id, user_id, slug, codigo_curto, nome, estado, interno, verificado_em) VALUES ($1,$2,$3,$4,'Colab',$5,$6,$7)`,
-      [colabId, userColab, `c-${randomUUID().slice(0, 8)}`, codigo, o.estado ?? 'ativo', o.interno ?? false, o.verificado === false ? null : new Date().toISOString()]);
+    // Código curto único: o gerador antigo (UUID com os caracteres inválidos trocados por «A», 4 caracteres) tinha poucas dezenas de milhares de valores e
+    // colidia com `uq_colaboradores_codigo` de vez em quando (falha intermitente, ex.: «AAA5»). Agora sorteia no alfabeto inteiro (1 milhão) e tenta de novo se colidir.
+    const colabId = randomUUID(); let codigo = '';
+    for (let tentativa = 0; tentativa < 50; tentativa++) {
+      codigo = Array.from({ length: 4 }, () => ALFABETO_CODIGO[Math.floor(Math.random() * ALFABETO_CODIGO.length)]).join('');
+      const ins = await pool.query(`INSERT INTO colaboradores (id, user_id, slug, codigo_curto, nome, estado, interno, verificado_em) VALUES ($1,$2,$3,$4,'Colab',$5,$6,$7) ON CONFLICT DO NOTHING`,
+        [colabId, userColab, `c-${randomUUID().slice(0, 8)}`, codigo, o.estado ?? 'ativo', o.interno ?? false, o.verificado === false ? null : new Date().toISOString()]);
+      if (ins.rowCount === 1) break;
+      if (tentativa === 49) throw new Error('não achou código curto livre');
+    }
     const objId = randomUUID();
     await pool.query(`INSERT INTO objects (id, user_id, title, colaborador_id, colaborador_codigo) VALUES ($1,$2,'x',$3,$4)`, [objId, dono, o.semColab ? null : colabId, o.semColab ? null : '@x']);
     const pay = String(Math.floor(Math.random() * 1e11));

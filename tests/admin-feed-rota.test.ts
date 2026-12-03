@@ -155,7 +155,7 @@ describe('menu e dashboard do admin', () => {
   it('nada do Feed público mudou: página, API, canonical, robots e cache', () => {
     const p = read('src/app/feed/[[...slug]]/page.tsx');
     expect(p).toContain('export const revalidate = 300');
-    expect(p).toContain("alternates: { canonical: `${APP_URL}/feed` }");
+    expect(p).toContain("const canonical = page === 1 ? `${APP_URL}/feed` : `${APP_URL}/feed/pagina/${page}`"); expect(p).toContain("alternates: { canonical },"); // canonical PRÓPRIO por página (decisão de 03/12/2026; antes: sempre /feed)
     expect(read('src/app/api/v1/feed/route.ts')).toContain('getRankedFeed');
   });
 });

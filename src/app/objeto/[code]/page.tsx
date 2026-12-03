@@ -7,7 +7,7 @@ import { localizacaoPublica } from '@/lib/publicLocation';
 import { getSignalSource } from '@/lib/feed/signalSource';
 import OcorrenciasLista from '@/components/OcorrenciasLista';
 import RodapePublico from '@/components/RodapePublico';
-import { cidadeDoPonto, ocorrenciasNaRegiao, paginaLocalDaCategoria } from '@/lib/ocorrenciasRegionais';
+import { cidadeDoPonto, maisRecentePorCategoria, ocorrenciasDaCategoria, ocorrenciasNaRegiao, paginaLocalDaCategoria } from '@/lib/ocorrenciasRegionais';
 
 /** Para metadados e JSON-LD: sinal público sem o «Fonte: <endereço>» na descrição (o endereço pode trazer nome de pessoa). Usuário e legado: o mesmo objeto. */
 function paraSeo<T extends { source?: string | null; description?: string | null }>(obj: T): T {
@@ -133,6 +133,11 @@ export default async function PublicObjectPage({ params }: { params: { code: str
         excluirCodigo: String(obj.unique_code ?? params.code), proximasDe: (obj.created_at as string | undefined) ?? null, limite: 8,
       })
     : [];
+  // Fila da categoria (anterior, seguinte, ±10, ±100 por ordem de cadastro): não depende de coordenada nem de cidade, então NENHUMA ocorrência (legado inclusive)
+  // fica sem link interno. Mede-se com a consulta de alcançabilidade registrada no BACKFINDR.md.
+  const naCategoria = await ocorrenciasDaCategoria(categoria, String(obj.unique_code ?? params.code));
+  // Porta de entrada de cada outra categoria (a mais recente de cada uma): garante que toda fila de categoria tem link de entrada.
+  const outrasCategorias = await maisRecentePorCategoria(categoria);
   const paginaLocal = paginaLocalDaCategoria(categoria);
   const ligacaoCidade = cidade
     ? { href: paginaLocal ? `/achados-perdidos/${cidade.slug}/${paginaLocal}` : `/achados-perdidos/${cidade.slug}`, texto: `Achados e perdidos em ${cidade.nome}` }
@@ -156,6 +161,16 @@ export default async function PublicObjectPage({ params }: { params: { code: str
         ) : (
           <p className="my-6"><a href={ligacaoCidade.href} className="text-sm font-semibold text-teal-400 hover:underline">{ligacaoCidade.texto}</a></p>
         )}
+        <OcorrenciasLista
+          titulo="Mais desta categoria"
+          apoio="Outras ocorrências públicas da mesma categoria, em ordem de cadastro."
+          itens={naCategoria}
+        />
+        <OcorrenciasLista
+          titulo="Outras categorias"
+          apoio="A ocorrência mais recente de cada uma das outras categorias."
+          itens={outrasCategorias}
+        />
       </div>
       <RodapePublico />
     </>
