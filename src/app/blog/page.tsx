@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { MapPin, ArrowRight, Clock } from 'lucide-react';
+import RodapePublico from '@/components/RodapePublico';
 
 export const metadata: Metadata = {
   // Sem isto a página herda do layout raiz o canonical da home (issue #40).
@@ -191,6 +192,7 @@ export default function BlogPage() {
           </div>
         </div>
       </footer>
+      <RodapePublico />
     </div>
   );
 }

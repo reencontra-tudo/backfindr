@@ -141,7 +141,10 @@ describe('SEO (meta e JSON-LD) de sinal público sem o endereço da fonte; usuá
       const h = await pagina(o, null);
       const direto = txt(renderToString(React.createElement(PublicObjectClient, { obj: { ...maskObjectForPublicPage(o), location: localizacaoPublica(o.location as { address?: string }, { is_legacy: o.is_legacy as boolean | undefined, source: o.source as string | null }) } as unknown as RegisteredObject })));
       // a página renderiza o MESMO que o componente recebendo o objeto (menos o que a página acrescenta: script JSON-LD); o endereço de cadastro de usuário sai reduzido (#116), legado intacto
-      expect(h.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')).toBe(direto);
+      // A página também acrescenta, DEPOIS do componente, o bloco «Ocorrências relacionadas» e o rodapé com links (indexação, 03/12/2026): fica fora desta comparação,
+      // que continua exigindo que o conteúdo do objeto em si seja idêntico ao do componente.
+      const semBlocoDeLinks = h.split('<div class="mx-auto max-w-3xl px-4 pb-6">')[0];
+      expect(semBlocoDeLinks.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')).toBe(direto);
       expect(visivel(h)).toMatch(/https?:\/\//); expect(visivel(h)).toContain('Avisar o dono que encontrei');
     });
   }

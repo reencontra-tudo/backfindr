@@ -1,11 +1,12 @@
 // /feed — «Feed de ocorrências» (Fase 1). INDEXÁVEL pelo Google; renderizada no servidor.
 //
 // Cache: renderização estática incremental com revalidação a cada 5 min (sem force-dynamic, sem no-store).
-// Rotas: /feed (1ª página, a única indexável) e /feed/pagina/N (links «Ver mais» que funcionam sem JavaScript).
+// Rotas: /feed (1ª página) e /feed/pagina/N (links «Ver mais» que funcionam sem JavaScript). TODAS são indexáveis (decisão do fundador, 03/12/2026).
 // Filtros NÃO geram URL: são só estado da tela (o endpoint /api/v1/feed atende o cliente). Logo não existem
 // URLs de filtro para o Google indexar.
-// Variações: canonical sempre aponta para /feed; as páginas numeradas levam também noindex,follow — o Google
-// segue os links dos cards, mas só a página principal compete no índice (todos os /objeto/[code] já estão no sitemap).
+// Cada página tem o PRÓPRIO canonical (/feed, /feed/pagina/2, …) e index,follow (antes: canonical sempre /feed e noindex,follow da página 2 em diante).
+// Só `/feed?q=` (busca) segue noindex, por cabeçalho em next.config.js. O Feed continua SEM o legado (decisão de 12/11/2026); as páginas 2+ têm os mesmos
+// cards elegíveis do Feed, só em lotes de 12.
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -38,12 +39,16 @@ const DESCRIPTION = 'Veja ocorrências de objetos, documentos e pets perdidos, a
 
 export function generateMetadata({ params }: { params: { slug?: string[] } }): Metadata {
   const page = pageFromSlug(params.slug) ?? 1;
+  const canonical = page === 1 ? `${APP_URL}/feed` : `${APP_URL}/feed/pagina/${page}`;
+  // Páginas 2+ ganham «página N» no título e na descrição, para não serem cópias uma da outra.
+  const title = page === 1 ? TITLE : `${TITLE} — página ${page}`;
+  const description = page === 1 ? DESCRIPTION : `${DESCRIPTION} Página ${page}.`;
   return {
-    title: TITLE,
-    description: DESCRIPTION,
-    alternates: { canonical: `${APP_URL}/feed` },
-    robots: page === 1 ? { index: true, follow: true } : { index: false, follow: true },
-    openGraph: { title: `${TITLE} | Backfindr`, description: DESCRIPTION, url: `${APP_URL}/feed`, type: 'website', locale: 'pt_BR', siteName: 'Backfindr' },
+    title,
+    description,
+    alternates: { canonical },
+    robots: { index: true, follow: true },
+    openGraph: { title: `${title} | Backfindr`, description, url: canonical, type: 'website', locale: 'pt_BR', siteName: 'Backfindr' },
   };
 }
 

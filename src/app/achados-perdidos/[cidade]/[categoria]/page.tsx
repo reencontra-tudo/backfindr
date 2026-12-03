@@ -2,8 +2,16 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { query } from '@/lib/db'
+import OcorrenciasLista from '@/components/OcorrenciasLista'
+import RodapePublico from '@/components/RodapePublico'
+import { ocorrenciasNaRegiao, CATEGORIAS_DO_OBJETO_POR_PAGINA_LOCAL } from '@/lib/ocorrenciasRegionais'
 
-export const dynamic = 'force-dynamic'
+// Cache com revalidação (antes: force-dynamic, que refazia a página inteira a cada visita e pesava na CPU da Vercel). Nada aqui depende do visitante.
+export const revalidate = 3600
+// `generateStaticParams` vazio liga o cache sob demanda (ISR): sem ele o Next NÃO guarda páginas com parâmetro na URL e refaz a página a cada visita
+// (verificado: sem ele a resposta saía com `no-store`). Nenhuma página é gerada no build (não depende do banco); cada cidade é gerada na 1ª visita e fica em cache.
+export function generateStaticParams() { return [] }
+export const dynamicParams = true
 
 // `nome` = como a categoria aparece em listas e no caminho de navegação (SEO opção A, 24/11/2026: «Pets e animais»). `label` continua nos títulos e frases («Pet Perdido em…», «Perdi um pet»), que não mudam.
 const CATEGORY_LABELS: Record<string, { label: string; icon: string; nome?: string }> = {
@@ -104,7 +112,15 @@ export default async function CidadeCategoria({ params }: Props) {
     params.categoria === 'bagagem'   ? `O que fazer quando perde bagagem em ${city.name}` :
     `Canais de achados e perdidos em ${city.name}`
 
+  // Ocorrências reais perto da cidade, da categoria da página ("geral" = todas). Só links, sem contagens. Sem ocorrências: o bloco não aparece.
+  const raioKm = Number(city.radius_km) > 0 ? Number(city.radius_km) : 25
+  const ocorrencias = await ocorrenciasNaRegiao({
+    latitude: Number(city.latitude), longitude: Number(city.longitude), raioKm, limite: 12,
+    categorias: CATEGORIAS_DO_OBJETO_POR_PAGINA_LOCAL[params.categoria] ?? null,
+  })
+
   return (
+    <>
     <main className="min-h-screen" style={{ backgroundColor: '#0B0F14', color: '#FFFFFF' }}>
 
       {/* HERO */}
@@ -342,6 +358,13 @@ export default async function CidadeCategoria({ params }: Props) {
           </section>
         )}
 
+        <OcorrenciasLista
+          titulo={`Ocorrências registradas na região de ${city.name}`}
+          apoio="Uma amostra de registros públicos feitos perto da cidade. Não é uma lista completa."
+          itens={ocorrencias}
+          ligacao={{ href: `/achados-perdidos/${params.cidade}`, texto: `Achados e perdidos em ${city.name}` }}
+        />
+
         {/* OUTRAS CATEGORIAS */}
         <section
           className="rounded-2xl p-5"
@@ -373,5 +396,7 @@ export default async function CidadeCategoria({ params }: Props) {
 
       </div>
     </main>
+    <RodapePublico />
+    </>
   )
 }

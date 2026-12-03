@@ -26,6 +26,10 @@ export default function robots(): MetadataRoute.Robots {
           '/parceiro',
           '/terms',
           '/privacy',
+          // Imagem pública de compartilhamento (og:image da página do objeto): a ÚNICA parte de /api liberada para rastreio. Só este formato e só com
+          // `publico=1` (endereço reduzido a bairro e cidade). O cartaz completo (sem `publico=1`) e todo o resto de /api seguem bloqueados pela regra abaixo.
+          // Para o Google, a regra mais específica (mais longa) vence a de `/api/`.
+          '/api/v1/objects/*/poster?format=vertical&publico=1',
         ],
         disallow: [
           '/dashboard/',

@@ -242,7 +242,7 @@ describe('/buscar redireciona para o Feed e o HTML do Feed não muda', () => {
   it('/feed?q= não é indexável (cabeçalho X-Robots-Tag) e a página continua estática (sem searchParams)', () => {
     const cfg = read('next.config.js'); expect(cfg).toMatch(/source: '\/feed', has: \[\{ type: 'query', key: 'q' \}\], headers: \[\{ key: 'X-Robots-Tag', value: 'noindex, follow' \}\]/);
     const page = read('src/app/feed/[[...slug]]/page.tsx'); expect(page).toContain('export const revalidate = 300'); expect(page).not.toMatch(/searchParams/);
-    expect(page).toContain("alternates: { canonical: `${APP_URL}/feed` }");
+    expect(page).toContain("const canonical = page === 1 ? `${APP_URL}/feed` : `${APP_URL}/feed/pagina/${page}`"); expect(page).toContain("alternates: { canonical },"); // canonical PRÓPRIO por página (decisão de 03/12/2026; antes: sempre /feed)
   });
   it('HTML do servidor do Feed igual com e sem busca: o campo só existe no cliente depois de tocar em «Buscar»', async () => {
     const FeedClient = (await import('@/app/feed/FeedClient')).default;
