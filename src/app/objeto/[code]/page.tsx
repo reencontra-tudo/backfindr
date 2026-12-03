@@ -7,6 +7,7 @@ import { localizacaoPublica } from '@/lib/publicLocation';
 import { getSignalSource } from '@/lib/feed/signalSource';
 import OcorrenciasLista from '@/components/OcorrenciasLista';
 import RodapePublico from '@/components/RodapePublico';
+import { TTL_PAGINA_OBJETO, tagDoObjeto } from '@/lib/cacheObjeto';
 import { cidadeDoPonto, maisRecentePorCategoria, ocorrenciasDaCategoria, ocorrenciasNaRegiao, paginaLocalDaCategoria } from '@/lib/ocorrenciasRegionais';
 
 /** Para metadados e JSON-LD: sinal público sem o «Fonte: <endereço>» na descrição (o endereço pode trazer nome de pessoa). Usuário e legado: o mesmo objeto. */
@@ -14,13 +15,23 @@ function paraSeo<T extends { source?: string | null; description?: string | null
   return obj.source === 'public_signal' ? { ...obj, description: semEnderecoDeFonte(obj.description) } : obj;
 }
 
+// CACHE (ISR): a página é guardada por TTL_PAGINA_OBJETO s; o TTL é só a rede de segurança. Edição, arquivamento, remoção e anonimização invalidam NA HORA
+// (`invalidarOcorrencia` em `src/lib/cacheObjeto.ts`, com tag `objeto:<código>` na busca abaixo e o caminho da página). Nada nesta página depende do visitante.
+// `generateStaticParams` vazio liga o cache sob demanda (sem ele o Next refaz a página a cada visita); nada é gerado no build.
+export const revalidate = TTL_PAGINA_OBJETO;
+export const dynamicParams = true;
+export function generateStaticParams() { return []; }
+
 async function getObject(code: string) {
+  // Falha da API NÃO pode virar «não encontrado»: com cache, um 404 por erro passageiro ficaria guardado e o Google o veria como página sumida.
+  // Só 404 de verdade (a API respondeu que o código não existe) vira `null`; qualquer outro erro lança, e o Next não guarda a resposta (mantém a última boa).
   try {
     // Usa o endpoint local do Next.js (não depende do FastAPI)
     const res = await fetch(`${APP_URL}/api/v1/objects/scan/${code}`, {
-      next: { revalidate: 60 },
+      next: { revalidate: TTL_PAGINA_OBJETO, tags: [tagDoObjeto(code)] },
     });
-    if (!res.ok) return null;
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`API do objeto respondeu ${res.status}`);
     const json = await res.json();
     // O endpoint retorna { success: true, data: {...} }
     // Sinal público: nome de pessoa mascarado no servidor (usuário e legado passam sem alteração).
@@ -28,8 +39,9 @@ async function getObject(code: string) {
     // Defesa na própria página: mesmo que a API que ela consulta (em prévia/outro ambiente pode ser outra versão) devolva o endereço completo,
     // o HTML, o título, a descrição, o JSON-LD e o JSON embutido só levam «bairro, cidade - UF» e coordenada arredondada. Legado e sinal: iguais.
     return obj && obj.location ? { ...obj, location: localizacaoPublica(obj.location, { is_legacy: obj.is_legacy as boolean | null, source: obj.source }) } : obj;
-  } catch {
-    return null;
+  } catch (e) {
+    console.error('[objeto] falha ao ler a ocorrência (a resposta não será guardada):', e instanceof Error ? e.message : e);
+    throw e;
   }
 }
 

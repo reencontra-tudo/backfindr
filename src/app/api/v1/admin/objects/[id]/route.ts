@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/adminGuard';
 import { query } from '@/lib/db';
+import { invalidarOcorrencia, codigosDasOcorrencias } from '@/lib/cacheObjeto';
 
 // Lista consolidada em 25/08/2026 — faltava 'protected' aqui (status real e
 // ativamente usado no dashboard/matching, não sinônimo de 'archived'; ver
@@ -40,6 +41,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       [body.status, params.id]
     );
     if (res.rows.length === 0) return NextResponse.json({ detail: 'Objeto não encontrado' }, { status: 404 });
+    invalidarOcorrencia(await codigosDasOcorrencias([params.id]));   // situação mudada pelo admin aparece na página na hora
     return NextResponse.json(res.rows[0]);
   } catch (e) { return NextResponse.json({ detail: 'Erro ao atualizar objeto' }, { status: 500 }); }
 }
@@ -48,7 +50,9 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   const auth = await requireAdmin(req);
   if (auth instanceof NextResponse) return auth;
   try {
+    const codigos = await codigosDasOcorrencias([params.id]);   // antes de apagar
     await query(`DELETE FROM objects WHERE id = $1`, [params.id]);
+    invalidarOcorrencia(codigos);
     return NextResponse.json({ success: true });
   } catch (e) { return NextResponse.json({ detail: 'Erro ao remover objeto' }, { status: 500 }); }
 }
