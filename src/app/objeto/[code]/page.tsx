@@ -5,6 +5,9 @@ import { APP_URL } from '@/lib/constants';
 import { maskObjectForPublicPage, semEnderecoDeFonte } from '@/lib/objectPublicView';
 import { localizacaoPublica } from '@/lib/publicLocation';
 import { getSignalSource } from '@/lib/feed/signalSource';
+import OcorrenciasLista from '@/components/OcorrenciasLista';
+import RodapePublico from '@/components/RodapePublico';
+import { cidadeDoPonto, ocorrenciasNaRegiao, paginaLocalDaCategoria } from '@/lib/ocorrenciasRegionais';
 
 /** Para metadados e JSON-LD: sinal público sem o «Fonte: <endereço>» na descrição (o endereço pode trazer nome de pessoa). Usuário e legado: o mesmo objeto. */
 function paraSeo<T extends { source?: string | null; description?: string | null }>(obj: T): T {
@@ -115,6 +118,26 @@ export default async function PublicObjectPage({ params }: { params: { code: str
   // Texto VISÍVEL da página (e o JSON que o Next embute para ela): sem o endereço da fonte, que pode trazer nome de pessoa no caminho. Só sinal público.
   // Título/descrição do SEO (generateMetadata) e o JSON-LD continuam como estavam (decisão: não mexer neles neste PR).
   const objTela = obj.source === 'public_signal' ? { ...obj, description: semEnderecoDeFonte(obj.description) } : obj;
+
+  // «Ocorrências relacionadas» + link para a página da cidade/categoria: links reais no HTML do servidor, para o Google chegar às outras ocorrências sem depender
+  // só do sitemap. Mesma categoria e mesma região; as vizinhas no TEMPO (anteriores e posteriores) encadeiam as páginas. Legado entra (nunca é ocultado).
+  // Só saem código, título (com máscara de nome), situação e categoria. Sem coordenada ou com falha de leitura: o bloco só não aparece.
+  const loc = obj.location as { lat?: unknown; lng?: unknown } | null | undefined;
+  const lat = Number(loc?.lat), lng = Number(loc?.lng);
+  const temPonto = Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0);
+  const categoria = typeof obj.category === 'string' && obj.category ? obj.category : null;
+  const cidade = temPonto ? await cidadeDoPonto(lat, lng) : null;
+  const relacionadas = temPonto && categoria
+    ? await ocorrenciasNaRegiao({
+        latitude: lat, longitude: lng, raioKm: cidade?.raioKm ?? 25, categorias: [categoria],
+        excluirCodigo: String(obj.unique_code ?? params.code), proximasDe: (obj.created_at as string | undefined) ?? null, limite: 8,
+      })
+    : [];
+  const paginaLocal = paginaLocalDaCategoria(categoria);
+  const ligacaoCidade = cidade
+    ? { href: paginaLocal ? `/achados-perdidos/${cidade.slug}/${paginaLocal}` : `/achados-perdidos/${cidade.slug}`, texto: `Achados e perdidos em ${cidade.nome}` }
+    : { href: '/achados-perdidos', texto: 'Achados e perdidos por cidade' };
+
   return (
     <>
       <script
@@ -122,6 +145,19 @@ export default async function PublicObjectPage({ params }: { params: { code: str
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <PublicObjectClient obj={objTela} {...signalProps} />
+      <div className="mx-auto max-w-3xl px-4 pb-6">
+        {relacionadas.length > 0 ? (
+          <OcorrenciasLista
+            titulo="Ocorrências relacionadas"
+            apoio={cidade ? `Outros registros públicos da mesma categoria perto de ${cidade.nome}.` : 'Outros registros públicos da mesma categoria na região.'}
+            itens={relacionadas}
+            ligacao={ligacaoCidade}
+          />
+        ) : (
+          <p className="my-6"><a href={ligacaoCidade.href} className="text-sm font-semibold text-teal-400 hover:underline">{ligacaoCidade.texto}</a></p>
+        )}
+      </div>
+      <RodapePublico />
     </>
   );
 }

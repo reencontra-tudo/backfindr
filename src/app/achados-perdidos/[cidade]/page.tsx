@@ -2,8 +2,16 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { query } from '@/lib/db'
+import OcorrenciasLista from '@/components/OcorrenciasLista'
+import RodapePublico from '@/components/RodapePublico'
+import { ocorrenciasNaRegiao, CATEGORIAS_DO_OBJETO_POR_PAGINA_LOCAL } from '@/lib/ocorrenciasRegionais'
 
-export const dynamic = 'force-dynamic'
+// Cache com revalidação (antes: force-dynamic, que refazia a página inteira a cada visita e pesava na CPU da Vercel). Nada aqui depende do visitante.
+export const revalidate = 3600
+// `generateStaticParams` vazio liga o cache sob demanda (ISR): sem ele o Next NÃO guarda páginas com parâmetro na URL e refaz a página a cada visita
+// (verificado: sem ele a resposta saía com `no-store`). Nenhuma página é gerada no build (não depende do banco); cada cidade é gerada na 1ª visita e fica em cache.
+export function generateStaticParams() { return [] }
+export const dynamicParams = true
 
 const CATEGORIES = [
   {
@@ -70,7 +78,12 @@ export default async function CidadePage({ params }: Props) {
   const city = result.rows[0]
   if (!city) notFound()
 
+  // Ocorrências reais perto da cidade (raio cadastrado da cidade; padrão do Feed: 25 km). Só links, sem contagens. Sem ocorrências: o bloco não aparece.
+  const raioKm = Number(city.radius_km) > 0 ? Number(city.radius_km) : 25
+  const ocorrencias = await ocorrenciasNaRegiao({ latitude: Number(city.latitude), longitude: Number(city.longitude), raioKm, limite: 12 })
+
   return (
+    <>
     <main className="min-h-screen" style={{ backgroundColor: '#0B0F14', color: '#FFFFFF' }}>
 
       {/* HERO — fundo escuro com acento teal */}
@@ -199,6 +212,13 @@ export default async function CidadePage({ params }: Props) {
           ))}
         </div>
 
+        <OcorrenciasLista
+          titulo={`Ocorrências registradas na região de ${city.name}`}
+          apoio="Uma amostra de registros públicos feitos perto da cidade. Não é uma lista completa."
+          itens={ocorrencias}
+          ligacao={{ href: '/map', texto: 'Ver no mapa' }}
+        />
+
         {/* COMO FUNCIONA */}
         <div
           className="mt-10 rounded-2xl p-6"
@@ -260,5 +280,7 @@ export default async function CidadePage({ params }: Props) {
 
       </div>
     </main>
+    <RodapePublico />
+    </>
   )
 }

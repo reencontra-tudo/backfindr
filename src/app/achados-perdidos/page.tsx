@@ -1,8 +1,10 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { query } from '@/lib/db'
+import RodapePublico from '@/components/RodapePublico'
 
-export const dynamic = 'force-dynamic'
+// Cache com revalidação (antes: force-dynamic, que refazia a página inteira a cada visita e pesava na CPU da Vercel). Nada aqui depende do visitante.
+export const revalidate = 3600
 
 export const metadata: Metadata = {
   // Sem "| Backfindr" manual — mesmo bug/causa das páginas de cidade/categoria.
@@ -37,6 +39,7 @@ export default async function AchadosPerdidosHub() {
   const grandeSP = grandeSPResult.rows
 
   return (
+    <>
     <main style={{ backgroundColor: '#0B0F14', minHeight: '100vh' }} className="text-white">
       <div className="container mx-auto px-4 py-12 max-w-5xl">
 
@@ -181,5 +184,7 @@ export default async function AchadosPerdidosHub() {
 
       </div>
     </main>
+    <RodapePublico />
+    </>
   )
 }

@@ -7,7 +7,7 @@ import { aplicarFiltroDeLinguagem, T1, T3 } from '@/lib/assistantFilter';
 const read = (f: string) => readFileSync(path.join(__dirname, '..', f), 'utf8');
 
 describe('lugares da frase antiga', () => {
-  const lugares = ['src/app/page.tsx', 'src/components/AssistantWidget.tsx', 'src/app/api/v1/assistant/chat/route.ts', 'src/lib/assistantFilter.ts', 'src/app/faq/client.tsx', 'src/app/blog/[slug]/page.tsx', 'src/app/encontrei/page.tsx',
+  const lugares = ['src/app/page.tsx', 'src/app/HomeClient.tsx', 'src/components/AssistantWidget.tsx', 'src/app/api/v1/assistant/chat/route.ts', 'src/lib/assistantFilter.ts', 'src/app/faq/client.tsx', 'src/app/blog/[slug]/page.tsx', 'src/app/encontrei/page.tsx',
     'src/components/flow/FlowLayout.tsx', 'src/app/flow/found/client.tsx', 'src/app/flow/pet/client.tsx', 'src/app/flow/wallet/client.tsx', 'src/app/flow/keys/client.tsx', 'src/app/flow/protect/client.tsx', 'src/app/auth/register/page.tsx', 'src/lib/email.ts'];
   for (const f of lugares) it(`${f}: sem «pelo chat da plataforma» sobre achador e dono`, () => {
     const c = read(f);
@@ -21,7 +21,7 @@ describe('lugares da frase antiga', () => {
   });
   it('textos novos presentes e sem promessa (alerta imediato, chat protegido, resposta)', () => {
     expect(read('src/app/faq/client.tsx')).toContain('push e e-mail saem só quando o dono não é legado');
-    expect(read('src/app/page.tsx')).toContain('O aviso fica registrado na ocorrência; não há garantia de resposta.');
+    expect(read('src/app/HomeClient.tsx')).toContain('O aviso fica registrado na ocorrência; não há garantia de resposta.');
     expect(read('src/app/encontrei/page.tsx')).toContain('O aviso ao dono fica registrado na ocorrência; não há garantia de resposta.');
     expect(read('src/app/blog/[slug]/page.tsx')).toContain('não há garantia de resposta');
     expect(read('src/components/AssistantWidget.tsx')).not.toMatch(/ele pode responder|notificação imediata\\n3\./i);

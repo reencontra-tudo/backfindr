@@ -297,7 +297,7 @@ describe('D. páginas e envio de imagem (sem banco)', () => {
     limpar();
   });
   it('a inscrição não é linkada em menu, rodapé, sitemap nem robots (só por link)', () => {
-    for (const f of ['src/components/home/Navbar.tsx', 'src/app/page.tsx', 'src/app/sitemap.ts', 'src/app/robots.ts', 'src/app/dashboard/layout.tsx']) expect(readFileSync(f, 'utf8'), f).not.toMatch(/colaborador\/seja|colaborador\/politica|dashboard\/colaborador/);
+    for (const f of ['src/components/home/Navbar.tsx', 'src/app/page.tsx', 'src/app/HomeClient.tsx', 'src/app/sitemap.ts', 'src/app/robots.ts', 'src/app/dashboard/layout.tsx']) expect(readFileSync(f, 'utf8'), f).not.toMatch(/colaborador\/seja|colaborador\/politica|dashboard\/colaborador/);
   });
   it('envio de imagem: 404 desligado, 401 sem login, tipo/tamanho/magic bytes, e só então vai ao R2 (pasta partners)', async () => {
     const rota = (await import('@/app/api/v1/colaboradores/imagem/route')).POST; const { resetLimites } = await import('@/lib/colaboradores/rotaInscricao'); resetLimites();
