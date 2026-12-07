@@ -2,6 +2,7 @@
 // O que sai daqui para fora (toPublicItem) é uma lista fixa de campos: nunca owner_id/user_id, telefone,
 // e-mail, endereço exato, coordenadas, descrição bruta, contact_snapshot, match ou score.
 import { query } from '@/lib/db';
+import { ocorrenciaForaDoBrasil } from '@/lib/regiaoBoost';
 import { maskPersonNames } from '@/lib/privacy/maskPersonNames';
 import { feedCategoryKey, feedPertenceAoFiltro, FEED_CATEGORY_LABELS, isFeedCategoryKey, type FeedCategoryKey } from './category';
 import { parseLocation, cityFromCoordinates, bandFor, norm, UF_CODES, NO_LOCATION_LABEL, type Municipality, type Visitor } from './location';
@@ -111,7 +112,10 @@ async function load(): Promise<Loaded> {
   if (truncated) console.warn(`[feed] teto de ${FEED_MAX_CANDIDATES} candidatos atingido; as mais antigas ficaram de fora desta leitura`);
   const muniByName = new Map(munis.map((m) => [norm(m.name), m]));
 
-  const rows: FeedRow[] = res.rows.slice(0, FEED_MAX_CANDIDATES).map((r: any) => {
+  // Ocorrência COMPROVADAMENTE fora do Brasil não aparece no Feed brasileiro (mesma regra do Boost); sem prova, fica.
+  const doBrasil = res.rows.slice(0, FEED_MAX_CANDIDATES)
+    .filter((r: any) => !ocorrenciaForaDoBrasil({ latitude: r.latitude, longitude: r.longitude, location: r.location_text }));
+  const rows: FeedRow[] = doBrasil.map((r: any) => {
     const loc = parseLocation(r.location_text);
     let { cityNorm, uf } = loc;
     const lat = r.latitude != null ? Number(r.latitude) : NaN;

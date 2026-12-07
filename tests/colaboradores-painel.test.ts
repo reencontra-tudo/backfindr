@@ -93,7 +93,7 @@ describe.skipIf(!TEST_DB)('B/D. com Postgres real', () => {
     pool = new Pool({ connectionString: TEST_DB });
     await pool.query('DROP TABLE IF EXISTS auditoria, colaborador_saques, colaborador_dados_pagamento, colaborador_lancamentos, pagamento_eventos, programa_config, colaborador_verificacoes, politica_aceites, boosts, objects, colaboradores, users CASCADE');
     await pool.query('CREATE TABLE users (id uuid PRIMARY KEY)');
-    await pool.query("CREATE TABLE objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, title text, status text DEFAULT 'lost', category text, type text, qr_code text, is_public boolean DEFAULT true, is_legacy boolean DEFAULT false, subject_name text, description text, location text, created_at timestamp DEFAULT now())");
+    await pool.query("CREATE TABLE objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, title text, status text DEFAULT 'lost', category text, type text, qr_code text, is_public boolean DEFAULT true, is_legacy boolean DEFAULT false, subject_name text, description text, location text, latitude numeric, longitude numeric, is_boosted boolean DEFAULT false, created_at timestamp DEFAULT now())");
     await pool.query(`CREATE TABLE boosts (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), object_id uuid NOT NULL, user_id uuid NOT NULL, type varchar NOT NULL, status varchar NOT NULL, amount_paid numeric, provider varchar, provider_ref varchar, starts_at timestamptz, expires_at timestamptz, created_at timestamptz DEFAULT now(), updated_at timestamptz, active boolean NOT NULL DEFAULT true)`);
     for (const m of ['026_colaboradores.sql', '028_colaboradores_comissao.sql', '029_colaboradores_saque.sql', '030_colaboradores_auditoria.sql']) await pool.query(MIG(m));
   });
@@ -155,17 +155,29 @@ describe.skipIf(!TEST_DB)('B/D. com Postgres real', () => {
       expect(await saqueMinimoCentavos(consulta, new Date('2026-12-01'))).toBe(5000); expect(await saqueMinimoCentavos(consulta, new Date('2031-01-01'))).toBe(4000);
       await pool.query(`DELETE FROM programa_config WHERE vigente_desde = '2030-01-01'`);
     });
-    it('ocorrências do link: campos FIXOS, nomes mascarados, só as do próprio colaborador, sem dado de quem cadastrou', async () => {
+    it('ocorrências do link: só o resumo permitido, só as do próprio colaborador, sem título nem dado de quem cadastrou', async () => {
       const a = await novoColab(); const b = await novoColab(); const dono = await novoUsuario();
-      const ins = (colab: string, titulo: string, status = 'lost', extra: Record<string, unknown> = {}) => pool.query(
-        `INSERT INTO objects (user_id, title, status, category, qr_code, colaborador_id, colaborador_codigo, subject_name, description, location, is_public, is_legacy) VALUES ($1,$2,$3,'phone',$4,$5,'@x','Fulano de Tal','telefone 11 99999-0000','Rua A 10, SP',$6,$7)`,
-        [dono, titulo, status, `Q${randomUUID().slice(0, 7).toUpperCase()}`, colab, extra.publica ?? true, extra.legado ?? false]);
-      await ins(a.id, 'Celular azul'); await ins(a.id, 'Carteira de João da Silva Pereira', 'found'); await ins(a.id, 'Arquivada', 'archived'); await ins(a.id, 'Privada', 'lost', { publica: false }); await ins(b.id, 'De outro colaborador'); await ins(a.id, 'Apagada', 'deleted');
+      const ins = async (colab: string, cat: string, status = 'lost', extra: { publica?: boolean; local?: string; lat?: number; lng?: number; ampliada?: boolean; dia?: number } = {}) => (await pool.query(
+        `INSERT INTO objects (user_id, title, status, category, qr_code, colaborador_id, colaborador_codigo, subject_name, description, location, is_public, latitude, longitude, is_boosted, created_at)
+         VALUES ($1,'Carteira de João da Silva Pereira',$2,$3,$4,$5,'@x','Fulano de Tal','telefone 11 99999-0000',$6,$7,$8,$9,$10,$11) RETURNING id`,
+        [dono, status, cat, `Q${randomUUID().slice(0, 7).toUpperCase()}`, colab, extra.local ?? 'Rua A, 10, Tatuapé, São Paulo - SP', extra.publica ?? true, extra.lat ?? null, extra.lng ?? null, extra.ampliada ?? false, `2026-11-${String(extra.dia ?? 1).padStart(2, '0')}T12:00:00Z`])).rows[0].id as string;
+      await ins(a.id, 'phone', 'lost', { dia: 6, ampliada: true });
+      const antiga = await ins(a.id, 'keys', 'found', { dia: 5 });
+      await pool.query(`INSERT INTO boosts (object_id, user_id, type, status) VALUES ($1,$2,'7d','active')`, [antiga, dono]);   // ampliou e já venceu
+      const pendente = await ins(a.id, 'wallet', 'stolen', { dia: 4, publica: false });
+      await pool.query(`INSERT INTO boosts (object_id, user_id, type, status) VALUES ($1,$2,'7d','pending')`, [pendente, dono]);  // pendente não conta
+      await ins(a.id, 'pet', 'returned', { dia: 3 });
+      await ins(a.id, 'phone', 'lost', { dia: 2, lat: 40.7128, lng: -74.006, local: 'Manhattan, New York' });
+      await ins(a.id, 'phone', 'deleted'); await ins(b.id, 'bike');
       const lista = await ocorrenciasDoColaborador(consulta, a.id);
-      expect(lista.map((x) => x.title).sort()).toEqual(['Arquivada', 'Carteira de João da Silva Pereira'.replace(/João da Silva Pereira/, lista.find((x) => x.title.startsWith('Carteira'))!.title.slice('Carteira de '.length)), 'Celular azul', 'Privada'].sort());
+      expect(lista).toHaveLength(5);
       for (const o of lista) expect(Object.keys(o).sort()).toEqual([...CAMPOS_DA_OCORRENCIA].sort());
-      const j = JSON.stringify(lista); expect(j).not.toMatch(/Fulano|99999|Rua A|user_id|subject|description|location|colaborador/); expect(j).not.toContain('De outro colaborador'); expect(j).not.toContain('Apagada');
-      expect(lista.find((x) => x.title === 'Arquivada')).toMatchObject({ status_label: 'Arquivada', visivel_no_feed: false }); expect(lista.find((x) => x.title === 'Privada')?.visivel_no_feed).toBe(false); expect(lista.find((x) => x.title === 'Celular azul')?.visivel_no_feed).toBe(true);
+      expect(lista.map((x) => [x.tipo_label, x.situacao_label, x.ampliou_alcance])).toEqual([
+        ['Perdido', 'No ar', true], ['Achado', 'No ar', true], ['Roubado', 'Fora do Feed', false], [null, 'Devolvida', false], ['Perdido', 'Fora do Feed', false]]);
+      expect(lista[0].location_label).toBe('Tatuapé, São Paulo - SP');
+      const j = JSON.stringify(lista);
+      expect(j).not.toMatch(/Carteira de|João|Fulano|99999|Rua A|user_id|subject|description|colaborador|title|code|photo|latitude|-74\./);
+      expect(await ocorrenciasDoColaborador(consulta, (await novoColab()).id)).toEqual([]);   // colaborador sem nenhuma
     });
     it('painel: sem COLABORADORES_SALDO o saldo é null («Comissão em apuração»); com ele aparece; o saque só com COLABORADORES_SAQUE', async () => {
       const c = await pronto(6000); const base = { COLABORADORES_ATIVO: '1', COLABORADORES_INSCRICAO: '1' };
