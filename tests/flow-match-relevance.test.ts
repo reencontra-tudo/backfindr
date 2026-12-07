@@ -206,8 +206,9 @@ describe.skipIf(!TEST_DB)('rota /api/v1/objects/public com banco real', () => {
     expect(e.items.length).toBe(5);
     expect(e.items.every((i) => /chave de carro/i.test(i.title))).toBe(true);
     expect(titles(e)).toEqual(titles(p));
-    const dias = e.items.map((i) => Math.floor((Date.now() - new Date(i.created_at).getTime()) / 86400000));
-    expect(Math.min(...dias)).toBeGreaterThanOrEqual(46); expect(Math.max(...dias)).toBeLessThanOrEqual(83);
+    // São os 5 sinais que o seed cria com 46 a 83 dias. Conferir pelo código, e não calculando a idade aqui: `created_at` é gravado
+    // sem fuso (hora do banco, UTC) e lido como hora local, o que fazia 46 dias virarem 45 em máquinas a oeste de UTC.
+    expect(e.items.map((i) => i.unique_code).sort()).toEqual(['SIG00001', 'SIG00002', 'SIG00003', 'SIG00004', 'SIG00005']);
   });
   it('/flow/found · «Celular Samsung preto»: só itens de celular; «recuperado» fora; nenhum animal', async () => {
     const e = await flowFoundStrict('Celular Samsung preto');
