@@ -263,8 +263,8 @@ Fonte: Marcos, segunda tarefa escrita de 07/12/2026. Linguagem simples, sem nume
 
 | Decisão | Estado |
 |---|---|
-| Fora do Brasil o Boost (ampliar alcance) fica suprimido e o uso é gratuito. A parte financeira internacional será decidida depois, conforme o tráfego | DECIDIDO; implementado no PR #222 (rascunho, não publicado) |
-| "Fora do Brasil" é decidido pela localização da OCORRÊNCIA. Localização desconhecida ou ambígua mantém o comportamento atual (tratar como Brasil) | DECIDIDO; implementado no PR #222 |
+| Fora do Brasil o Boost (ampliar alcance) fica suprimido e o uso é gratuito. A parte financeira internacional será decidida depois, conforme o tráfego | DECIDIDO; implementado no PR #222 (rascunho, não publicado). **PUBLICADO em 07/12/2026** (#222 mesclado às 17h04) |
+| "Fora do Brasil" é decidido pela localização da OCORRÊNCIA. Localização desconhecida ou ambígua mantém o comportamento atual (tratar como Brasil) | DECIDIDO; implementado no PR #222. **PUBLICADO em 07/12/2026** |
 | Contas internacionais são vitrine de conteúdo genérico, sem dados de usuários e sem cobrança, com critério de parada de 60 dias | DECIDIDO (ver a seção anterior) |
 | Meta numérica dos 60 dias | PENDENTE (o fundador vai definir) |
 | Próxima etapa: página `backfindr.com/us` em inglês, com exemplos rotulados como exemplos (nunca como casos reais) e lista de espera por cidade (e-mail e cidade, com aviso curto de privacidade), sem cadastro de ocorrência por ali | DECIDIDO como próxima etapa; NÃO implementado |
