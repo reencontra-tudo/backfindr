@@ -8,6 +8,7 @@
 > - Guardar o registro de cada comissão, pagamento e estorno de dados reais.
 > - Começar com poucos colaboradores e valores baixos.
 > - Sem mudança: 25% do valor bruto pago, centavo para baixo, código por ocorrência; a comissão é gerada e fica retida até o canal ser verificado.
+> - **Segunda rodada de 07/12/2026:** comissão sobre o efetivamente pago (100 % de desconto = sem comissão); quem sai, ou é encerrado sem fraude comprovada, saca o saldo liberado mesmo abaixo de R$ 50; no máximo 10 colaboradores ativos, e quem saiu reativa quando houver vaga, em fila por ordem de pedido (muda a frase «a qualquer momento» da §8); a retenção da 3ª compra do mesmo pagador é mantida, com prazo de análise a definir.
 >
 > **BLOQUEIO antes da abertura pública:** o texto abaixo é o de 23/11/2026, o mesmo que o site mostra e que o teste confere. Site, código e teste precisam ser alinhados junto com a revisão humana.
 
