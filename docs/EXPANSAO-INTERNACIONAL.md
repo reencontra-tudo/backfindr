@@ -70,7 +70,7 @@ Atenção para a regra "sem dados de usuário fora do Brasil": a fila do Telegra
 
 - Pede conta no Backfindr, @nome, nome do grupo, endereço `https` do canal e aceite da política (descrição e imagem opcionais). **Não pede CPF, país nem residência** (`src/lib/colaboradores/inscricao.ts`). [V]
 - O que hoje limita alguém de fora no modo teste: apenas não conhecer o endereço da inscrição (sem divulgação, fora dos buscadores) e as telas em português. A página entra no ar logo após o cadastro. [V no código; interruptor ligado desde 25/11 é R]
-- A verificação manual do canal segura a liberação da comissão, não a página. CPF **ou CNPJ** só são pedidos nos dados de pagamento, junto com o saque (registrado como desligado em 25/11). [R]
+- A verificação manual do canal segura a liberação da comissão, não a página. CPF **ou CNPJ** só são pedidos nos dados de pagamento, junto com o saque (registrado como desligado em 25/11). [R] Pela regra provisória de 07/12/2026, o CNPJ não é aceito por ora (só pessoa física com CPF e conta no Brasil; sem MEI, empresa ou residente no exterior); o sistema ainda não impõe isso.
 
 ## 8. Página `/@nome` e painel, comparados com a regra de 07/12
 
@@ -106,6 +106,6 @@ Atenção para a regra "sem dados de usuário fora do Brasil": a fila do Telegra
 | Medir "cadastros vindos daquele país" | Hoje não há país no cadastro. A origem (UTM e referência) só é gravada no cadastro por e-mail e senha, não no por Google, Facebook ou link mágico. Seriam precisos um link marcado por país e a origem registrada em todas as formas de cadastro |
 | Meta de 60 dias | O Marcos definir os números (seguidores e cadastros) e a data de início |
 | Boost e colaboradores só no Brasil | Decidir se basta a regra escrita ou se o sistema deve impedir |
-| Colaborador só com CPF e conta no Brasil | Confirmar o tratamento do CNPJ (ver DECISOES.md) |
+| Colaborador só com CPF e conta no Brasil | Respondido em 07/12/2026: CNPJ não, por ora. Falta o sistema exigir CPF e conta no Brasil e recusar CNPJ, MEI e residente no exterior, antes da abertura pública e dos saques |
 | Endereço de fora do Brasil | Decidir se ocorrências de fora serão aceitas bem ou continuam fora do escopo |
 | Página e painel do colaborador | Ajustar às diferenças da seção 8, quando houver ordem |

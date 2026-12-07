@@ -2,7 +2,9 @@
 
 > Para o Marcos. Resume o que está pronto, o que está ligado ou desligado e a ordem exata para abrir ao público. Detalhes técnicos: `DESENHO.md`. Regras: `POLITICA.md`. Decisões: PC-14 em `DECISOES.md`.
 
-> **07/12/2026:** o programa, as comissões e os saques ficam somente no Brasil até o fim do piloto e o parecer jurídico e contábil; colaborador com CPF e conta no Brasil (o sistema ainda não exige). A página `/@nome` e o painel têm regra nova de exibição, ainda não aplicada. Ver `DECISOES.md` e `docs/EXPANSAO-INTERNACIONAL.md`.
+> **Atualização de 07/12/2026:** regras PROVISÓRIAS em `REGRAS-PROVISORIAS-07-12-2026.md`. Na sequência da seção 5, antes do saque (passo 7) é obrigatório corrigir o pedido de saque de quem saiu; antes da abertura pública (passo 9) é obrigatório alinhar site, código e teste da Política, com a revisão humana. O texto abaixo é o de 25/11 e não foi reverificado.
+
+> **07/12/2026:** o programa, as comissões e os saques ficam somente no Brasil até o fim do piloto e o parecer jurídico e contábil; só pessoa física com CPF e conta no Brasil, sem MEI, empresa ou residente no exterior (o sistema ainda não exige). A página `/@nome` e o painel têm regra nova de exibição, ainda não aplicada. Ver `DECISOES.md` e `docs/EXPANSAO-INTERNACIONAL.md`.
 
 ## 1. Em uma frase
 O programa está **todo construído** (etapas E0 a E8). Para o público só existe o piloto (a página do colaborador e o link com `@nome`). **Desde 25/11/2026 (MODO TESTE, sem divulgação) estão LIGADOS em produção:** antifraude, contador de visitas, inscrição (só por endereço, `noindex`, link só no admin) e saldo. **Seguem DESLIGADOS: o saque e a chave de cifragem do PIX (ainda não configurada).** A abertura pública continua dependendo do parecer jurídico e contábil. Cada interruptor só liga com ordem sua, um por vez.
