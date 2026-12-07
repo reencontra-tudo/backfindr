@@ -31,7 +31,7 @@ export default function PainelColaborador() {
   const [painel, setPainel] = useState<Painel | null>(null);
   const [pix, setPix] = useState({ tipo_chave: 'cpf', chave: '', titular_nome: '', documento: '' });
   const [indisponivel, setIndisponivel] = useState(false);
-  const [msg, setMsg] = useState(''); const [novoCanal, setNovoCanal] = useState(''); const [ocupado, setOcupado] = useState(false);
+  const [msg, setMsg] = useState(''); const [erroPix, setErroPix] = useState(''); const [novoCanal, setNovoCanal] = useState(''); const [ocupado, setOcupado] = useState(false);
   const [copiado, setCopiado] = useState<number | null>(null);
 
   const carregar = useCallback(async () => {
@@ -47,11 +47,13 @@ export default function PainelColaborador() {
 
   async function acao(caminho: string, corpo?: unknown, confirmar?: string, metodo: 'POST' | 'PUT' = 'POST') {
     const h = hdr(); if (!h) return; if (confirmar && !window.confirm(confirmar)) return;
-    setOcupado(true); setMsg('');
+    setOcupado(true); setMsg(''); setErroPix('');
+    // O erro dos dados de pagamento aparece junto do formulário; os demais, no fim da tela.
+    const avisar = caminho === 'dados-pagamento' ? setErroPix : setMsg;
     try {
       const r = await fetch(`/api/v1/colaboradores/minha/${caminho}`, { method: metodo, headers: h, body: corpo ? JSON.stringify(corpo) : undefined });
-      const j = await r.json(); if (!r.ok || !j?.ok) setMsg(String(j?.erro ?? 'Não foi possível concluir.')); else { setNovoCanal(''); setPix({ tipo_chave: 'cpf', chave: '', titular_nome: '', documento: '' }); await carregar(); }
-    } catch { setMsg('Não foi possível concluir agora.'); } finally { setOcupado(false); }
+      const j = await r.json(); if (!r.ok || !j?.ok) avisar([...new Set(Object.values((j?.campos ?? {}) as Record<string, string>))].join(' ') || String(j?.erro ?? 'Não foi possível concluir.')); else { setNovoCanal(''); setPix({ tipo_chave: 'cpf', chave: '', titular_nome: '', documento: '' }); await carregar(); }
+    } catch { avisar('Não foi possível concluir agora.'); } finally { setOcupado(false); }
   }
 
   if (indisponivel) return <main className="mx-auto max-w-2xl px-4 py-10 text-sm text-white/60">O Programa de Colaboradores ainda não está disponível.</main>;
@@ -147,19 +149,20 @@ export default function PainelColaborador() {
       {painel?.saque && !dados.interno && (
         <section className="rounded-2xl border border-white/10 p-4" aria-labelledby="saque">
           <h2 id="saque" className="text-base font-semibold text-white">Dados de pagamento e saque</h2>
-          <p className="mt-1">O repasse é feito pelo Backfindr, manualmente, por PIX, em até {painel.saque.prazoDiasUteis} dias úteis depois do pedido. Valor mínimo para saque: <strong className="text-white">{reais(painel.saque.minimoCentavos)}</strong>. Seus dados de pagamento são usados só para o repasse e ficam guardados cifrados.</p>
+          <p className="mt-1">O repasse é feito pelo Backfindr, manualmente, por PIX, em até {painel.saque.prazoDiasUteis} dias úteis depois do pedido. Valor mínimo para saque: <strong className="text-white">{reais(painel.saque.minimoCentavos)}</strong>. Seus dados de pagamento são usados só para o repasse e ficam guardados cifrados. Por enquanto o programa aceita apenas pessoa física, com CPF.</p>
           {painel.saque.dadosPagamento ? (
             <p className="mt-2">Chave PIX ({painel.saque.dadosPagamento.tipoChave}) terminada em <strong className="text-white">{painel.saque.dadosPagamento.chaveFinal}</strong> · titular {painel.saque.dadosPagamento.titularNome} · documento terminado em {painel.saque.dadosPagamento.documentoFinal}.</p>
           ) : <p className="mt-2 text-white/60">Nenhum dado de pagamento cadastrado.</p>}
           <div className="mt-3 grid grid-cols-1 gap-2">
             <label className="sr-only" htmlFor="pix-tipo">Tipo da chave PIX</label>
             <select id="pix-tipo" value={pix.tipo_chave} onChange={(e) => setPix({ ...pix, tipo_chave: e.target.value })} className="min-h-[44px] rounded-xl border border-white/15 bg-white/5 px-3 text-base text-white">
-              <option value="cpf">CPF</option><option value="cnpj">CNPJ</option><option value="email">E-mail</option><option value="telefone">Telefone</option><option value="aleatoria">Chave aleatória</option>
+              <option value="cpf">CPF</option><option value="email">E-mail</option><option value="telefone">Telefone</option><option value="aleatoria">Chave aleatória</option>
             </select>
             <input aria-label="Chave PIX" value={pix.chave} onChange={(e) => setPix({ ...pix, chave: e.target.value })} placeholder="Chave PIX" autoCapitalize="off" className="min-h-[44px] rounded-xl border border-white/15 bg-white/5 px-3 text-base text-white placeholder:text-white/30" />
             <input aria-label="Nome completo do titular" value={pix.titular_nome} onChange={(e) => setPix({ ...pix, titular_nome: e.target.value })} placeholder="Nome completo do titular" className="min-h-[44px] rounded-xl border border-white/15 bg-white/5 px-3 text-base text-white placeholder:text-white/30" />
-            <input aria-label="CPF ou CNPJ do titular" value={pix.documento} onChange={(e) => setPix({ ...pix, documento: e.target.value })} placeholder="CPF ou CNPJ do titular" inputMode="numeric" className="min-h-[44px] rounded-xl border border-white/15 bg-white/5 px-3 text-base text-white placeholder:text-white/30" />
+            <input aria-label="CPF do titular" value={pix.documento} onChange={(e) => setPix({ ...pix, documento: e.target.value })} placeholder="CPF do titular" inputMode="numeric" className="min-h-[44px] rounded-xl border border-white/15 bg-white/5 px-3 text-base text-white placeholder:text-white/30" />
             <button type="button" disabled={ocupado || !pix.chave || !pix.titular_nome || !pix.documento} onClick={() => acao('dados-pagamento', pix, undefined, 'PUT')} className="min-h-[44px] rounded-xl bg-white/10 px-4 font-semibold text-white hover:bg-white/15 disabled:opacity-50">Salvar dados de pagamento</button>
+            {erroPix && <p className="text-red-300" role="alert">{erroPix}</p>}
           </div>
           <div className="mt-4 border-t border-white/10 pt-3">
             {painel.saque.pedidos.some((p) => p.estado === 'solicitado')

@@ -2,7 +2,7 @@
 >
 > ## ⚠️ REGRAS PROVISÓRIAS de 07/12/2026 (a revisar com advogado e contador)
 > Onde o texto abaixo divergir, valem estas. Detalhe e histórico: `REGRAS-PROVISORIAS-07-12-2026.md`.
-> - Só participa pessoa física com CPF e conta no Brasil (por ora, sem MEI, pessoa jurídica ou residente no exterior).
+> - Só participa pessoa física com CPF e conta no Brasil (por ora, sem MEI, pessoa jurídica ou residente no exterior). Nos dados de pagamento o sistema recusa CNPJ; conta no Brasil e residência não são conferidas.
 > - Perda de saldo só em caso de fraude comprovada; saída voluntária ou outra exclusão mantém o saldo já liberado.
 > - Mudança nas regras de comissão exige aviso prévio de 30 dias e vale só para frente; comissões já geradas ficam preservadas.
 > - Guardar o registro de cada comissão, pagamento e estorno de dados reais.

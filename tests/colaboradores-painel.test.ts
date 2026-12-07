@@ -12,7 +12,7 @@ if (TEST_DB) process.env.DATABASE_URL = TEST_DB;
 vi.mock('@/lib/jwt', () => ({ extractTokenFromHeader: (h: string | null) => (h?.startsWith('Bearer ') ? h.slice(7) : null), verifyToken: (t: string) => (t === 'invalido' ? null : { sub: t }) }));
 vi.spyOn(console, 'error').mockImplementation(() => {});
 
-import { CifragemIndisponivel, cifrar, cifragemConfigurada, cnpjValido, cpfValido, decifrar, finalDe, validarDadosPagamento } from '@/lib/colaboradores/pagamento';
+import { CifragemIndisponivel, cifrar, cifragemConfigurada, cpfValido, decifrar, finalDe, validarDadosPagamento, MSG_SO_PESSOA_FISICA } from '@/lib/colaboradores/pagamento';
 import { PRAZO_SAQUE_DIAS_UTEIS_PADRAO, saldoVisivel, saqueAtivo, somarDiasUteis, SAQUE_MINIMO_PADRAO_CENTAVOS, salvarDadosPagamento, lerDadosPagamento, solicitarSaque, cancelarSaque, saqueMinimoCentavos } from '@/lib/colaboradores/saque';
 import { CAMPOS_DA_OCORRENCIA, ocorrenciasDoColaborador, painelDoColaborador } from '@/lib/colaboradores/painel';
 import { saldoDoColaborador } from '@/lib/colaboradores/comissao';
@@ -40,10 +40,9 @@ describe('A. cifragem, validação e prazos (sem banco)', () => {
     }
     expect(cifragemConfigurada(ENV)).toBe(true);
   });
-  it('CPF e CNPJ: dígitos verificadores', () => {
-    expect(cpfValido(CPF_OK)).toBe(true); expect(cnpjValido(CNPJ_OK)).toBe(true);
+  it('CPF: dígitos verificadores', () => {
+    expect(cpfValido(CPF_OK)).toBe(true);
     for (const x of ['111.111.111-11', '529.982.247-24', '123', '', 'abc']) expect(cpfValido(x), x).toBe(false);
-    for (const x of ['11.111.111/1111-11', '11.222.333/0001-82', '123', '']) expect(cnpjValido(x), x).toBe(false);
   });
   it('dados de pagamento: normaliza e valida por tipo de chave; documento do titular obrigatório', () => {
     const ok = validarDadosPagamento(PIX); expect(ok.ok).toBe(true); if (ok.ok) expect(ok.dados).toEqual({ tipoChave: 'cpf', chave: '52998224725', titularNome: 'Maria da Silva', documentoTipo: 'cpf', documento: '52998224725' });
@@ -52,8 +51,16 @@ describe('A. cifragem, validação e prazos (sem banco)', () => {
     expect(e({ tipo_chave: 'email', chave: 'a@b.co' })).toEqual({}); expect(e({ tipo_chave: 'email', chave: 'sem-arroba' }).chave).toBeTruthy();
     expect(e({ tipo_chave: 'telefone', chave: '(11) 91234-5678' })).toEqual({}); expect(e({ tipo_chave: 'telefone', chave: '123' }).chave).toBeTruthy();
     expect(e({ tipo_chave: 'aleatoria', chave: randomUUID() })).toEqual({}); expect(e({ tipo_chave: 'aleatoria', chave: 'xyz' }).chave).toBeTruthy();
-    expect(e({ tipo_chave: 'cnpj', chave: CNPJ_OK, documento: CNPJ_OK })).toEqual({});
     expect(finalDe('52998224725')).toBe('4725');
+  });
+  it('só pessoa física: CNPJ é recusado como documento e como chave PIX, com a mensagem própria', () => {
+    expect(MSG_SO_PESSOA_FISICA).toBe('Por enquanto o programa aceita apenas pessoa física, com CPF.');
+    const e = (o: Record<string, unknown>) => { const v = validarDadosPagamento({ ...PIX, ...o }); return v.ok ? {} : v.erros; };
+    // numérico com e sem pontuação, inválido nos dígitos verificadores, e o formato com letras
+    for (const documento of [CNPJ_OK, '11222333000181', '11.222.333/0001-82', '12.ABC.345/01DE-35', '12ABC34501DE35']) expect(e({ documento }), documento).toEqual({ documento: MSG_SO_PESSOA_FISICA });
+    expect(e({ tipo_chave: 'cnpj', chave: CNPJ_OK })).toEqual({ tipo_chave: MSG_SO_PESSOA_FISICA });
+    // o que não parece CNPJ continua com a mensagem de CPF inválido
+    for (const documento of ['123', '', 'abc', '529.982.247-24']) expect(e({ documento }).documento, documento).toBe('CPF do titular inválido.');
   });
   it('10 dias ÚTEIS: só segunda a sexta, sem feriados', () => {
     expect(PRAZO_SAQUE_DIAS_UTEIS_PADRAO).toBe(10); expect(SAQUE_MINIMO_PADRAO_CENTAVOS).toBe(5000);
@@ -213,6 +220,9 @@ describe.skipIf(!TEST_DB)('B/D. com Postgres real', () => {
       expect((await q('SELECT count(*)::int n FROM colaborador_dados_pagamento WHERE colaborador_id = $1', [c.id]))[0].n).toBe(0);
       flags({ saldo: true, saque: true, chave: true });
       const ruim = await R.dados(req('/x', { method: 'PUT', auth: c.user, corpo: { ...PIX, chave: '000' } })); expect(ruim.status).toBe(400); expect((await ruim.json()).campos.chave).toBeTruthy();
+      const empresa = await R.dados(req('/x', { method: 'PUT', auth: c.user, corpo: { ...PIX, documento: CNPJ_OK } })); expect(empresa.status).toBe(400);
+      expect((await empresa.json()).campos).toEqual({ documento: MSG_SO_PESSOA_FISICA });
+      expect((await q('SELECT count(*)::int n FROM colaborador_dados_pagamento WHERE colaborador_id = $1', [c.id]))[0].n).toBe(0);
       const ok = await R.dados(req('/x', { method: 'PUT', auth: c.user, corpo: PIX })); expect(ok.status).toBe(200);
       const texto = JSON.stringify(await ok.json()); expect(texto).toContain('4725'); expect(texto).not.toContain('52998224725'); expect(texto).not.toContain(CHAVE);
       const sem = await novoUsuario(); expect((await R.dados(req('/x', { method: 'PUT', auth: sem, corpo: PIX }))).status).toBe(409);
