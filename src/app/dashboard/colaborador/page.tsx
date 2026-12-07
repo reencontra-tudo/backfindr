@@ -31,7 +31,7 @@ export default function PainelColaborador() {
   const [painel, setPainel] = useState<Painel | null>(null);
   const [pix, setPix] = useState({ tipo_chave: 'cpf', chave: '', titular_nome: '', documento: '' });
   const [indisponivel, setIndisponivel] = useState(false);
-  const [msg, setMsg] = useState(''); const [novoCanal, setNovoCanal] = useState(''); const [ocupado, setOcupado] = useState(false);
+  const [msg, setMsg] = useState(''); const [erroPix, setErroPix] = useState(''); const [novoCanal, setNovoCanal] = useState(''); const [ocupado, setOcupado] = useState(false);
   const [copiado, setCopiado] = useState<number | null>(null);
 
   const carregar = useCallback(async () => {
@@ -47,11 +47,13 @@ export default function PainelColaborador() {
 
   async function acao(caminho: string, corpo?: unknown, confirmar?: string, metodo: 'POST' | 'PUT' = 'POST') {
     const h = hdr(); if (!h) return; if (confirmar && !window.confirm(confirmar)) return;
-    setOcupado(true); setMsg('');
+    setOcupado(true); setMsg(''); setErroPix('');
+    // O erro dos dados de pagamento aparece junto do formulário; os demais, no fim da tela.
+    const avisar = caminho === 'dados-pagamento' ? setErroPix : setMsg;
     try {
       const r = await fetch(`/api/v1/colaboradores/minha/${caminho}`, { method: metodo, headers: h, body: corpo ? JSON.stringify(corpo) : undefined });
-      const j = await r.json(); if (!r.ok || !j?.ok) setMsg([...new Set(Object.values((j?.campos ?? {}) as Record<string, string>))].join(' ') || String(j?.erro ?? 'Não foi possível concluir.')); else { setNovoCanal(''); setPix({ tipo_chave: 'cpf', chave: '', titular_nome: '', documento: '' }); await carregar(); }
-    } catch { setMsg('Não foi possível concluir agora.'); } finally { setOcupado(false); }
+      const j = await r.json(); if (!r.ok || !j?.ok) avisar([...new Set(Object.values((j?.campos ?? {}) as Record<string, string>))].join(' ') || String(j?.erro ?? 'Não foi possível concluir.')); else { setNovoCanal(''); setPix({ tipo_chave: 'cpf', chave: '', titular_nome: '', documento: '' }); await carregar(); }
+    } catch { avisar('Não foi possível concluir agora.'); } finally { setOcupado(false); }
   }
 
   if (indisponivel) return <main className="mx-auto max-w-2xl px-4 py-10 text-sm text-white/60">O Programa de Colaboradores ainda não está disponível.</main>;
@@ -160,6 +162,7 @@ export default function PainelColaborador() {
             <input aria-label="Nome completo do titular" value={pix.titular_nome} onChange={(e) => setPix({ ...pix, titular_nome: e.target.value })} placeholder="Nome completo do titular" className="min-h-[44px] rounded-xl border border-white/15 bg-white/5 px-3 text-base text-white placeholder:text-white/30" />
             <input aria-label="CPF do titular" value={pix.documento} onChange={(e) => setPix({ ...pix, documento: e.target.value })} placeholder="CPF do titular" inputMode="numeric" className="min-h-[44px] rounded-xl border border-white/15 bg-white/5 px-3 text-base text-white placeholder:text-white/30" />
             <button type="button" disabled={ocupado || !pix.chave || !pix.titular_nome || !pix.documento} onClick={() => acao('dados-pagamento', pix, undefined, 'PUT')} className="min-h-[44px] rounded-xl bg-white/10 px-4 font-semibold text-white hover:bg-white/15 disabled:opacity-50">Salvar dados de pagamento</button>
+            {erroPix && <p className="text-red-300" role="alert">{erroPix}</p>}
           </div>
           <div className="mt-4 border-t border-white/10 pt-3">
             {painel.saque.pedidos.some((p) => p.estado === 'solicitado')
