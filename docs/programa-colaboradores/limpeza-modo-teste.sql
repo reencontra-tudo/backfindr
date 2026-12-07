@@ -11,6 +11,14 @@
 -- O QUE NÃO TOCA: colaborador interno (@backfindr) e tudo dele; usuários e ocorrências reais; eventos de pagamento de outros pagamentos; `programa_config` (regras: se mudaram para o teste, voltar por fora, com nova vigência).
 -- DEPOIS DE APAGAR: não reenviar notificações do Mercado Pago dos pagamentos de teste (ver análise na decisão PC-16).
 -- Reversão: ROLLBACK antes do COMMIT; depois do COMMIT, só restaurando o backup (e a exportação do passo 1).
+--
+-- TRAVA DA OCORRÊNCIA PROTEGIDA (07/12/2026). Há uma ocorrência que o fundador mandou manter intacta, com tudo o que está ligado a ela.
+--   O identificador é informado ao rodar e fica só no registro privado: NUNCA escrever neste repositório (ele é público).
+--     psql <conexão> -v protegida=<identificador> -f limpeza-modo-teste.sql
+--   ENQUANTO A OCORRÊNCIA PROTEGIDA EXISTIR, O SCRIPT ABORTA POR DESENHO (ela está ligada a um colaborador de teste, e esse vínculo não muda).
+--   Também aborta sem o identificador, com identificador mal escrito ou que não exista no banco.
+-- LIMITES CONHECIDOS: (a) a exportação do passo 1 NÃO cobre a ocorrência nem os eventos dela (leva o Boost, o livro e o aviso de pagamento);
+--   (b) NENHUMA guarda confere se um pagamento foi real, apesar do que diz «QUANDO», acima.
 
 \set ON_ERROR_STOP on
 
@@ -28,6 +36,24 @@ CREATE TEMP TABLE alvo_ids_texto ON COMMIT DROP AS
   UNION SELECT id::text FROM colaborador_verificacoes WHERE colaborador_id IN (SELECT id FROM alvo_colab)
   UNION SELECT id::text FROM colaborador_saques WHERE colaborador_id IN (SELECT id FROM alvo_colab)
   UNION SELECT id::text FROM colaborador_sinais WHERE colaborador_id IN (SELECT id FROM alvo_colab);
+
+-- TRAVA: antes de qualquer apagamento. Não mostra o identificador nas mensagens.
+\if :{?protegida}
+\else
+  \set protegida ''
+\endif
+CREATE TEMP TABLE protegida_informada ON COMMIT DROP AS SELECT btrim(:'protegida') AS id;
+DO $$
+DECLARE v TEXT; o RECORD;
+BEGIN
+  SELECT id INTO v FROM protegida_informada;
+  IF v = '' THEN RAISE EXCEPTION 'ABORTADO: informe a ocorrência protegida ao rodar (-v protegida=<identificador>).'; END IF;
+  IF v !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN RAISE EXCEPTION 'ABORTADO: o identificador informado não tem o formato esperado.'; END IF;
+  SELECT user_id, colaborador_id INTO o FROM objects WHERE id = v::uuid;
+  IF NOT FOUND THEN RAISE EXCEPTION 'ABORTADO: não existe ocorrência com o identificador informado (confira se foi digitado certo).'; END IF;
+  IF o.colaborador_id IN (SELECT id FROM alvo_colab) THEN RAISE EXCEPTION 'ABORTADO: a ocorrência protegida e o colaborador ligado a ela estão entre os alvos.'; END IF;
+  IF o.user_id IN (SELECT id FROM alvo_users) THEN RAISE EXCEPTION 'ABORTADO: a ocorrência protegida e a conta dona dela estão entre os alvos.'; END IF;
+END $$;
 
 DO $$
 DECLARE n INT;
