@@ -30,14 +30,14 @@ export function cpfValido(t: string): boolean {
   const dv = (n: number) => { let s = 0; for (let i = 0; i < n; i++) s += Number(d[i]) * (n + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r; };
   return dv(9) === Number(d[9]) && dv(10) === Number(d[10]);
 }
-export function cnpjValido(t: string): boolean {
-  const d = digitos(t); if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) return false;
-  const dv = (n: number) => { const p = n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]; let s = 0; for (let i = 0; i < n; i++) s += Number(d[i]) * p[i]; const r = s % 11; return r < 2 ? 0 : 11 - r; };
-  return dv(12) === Number(d[12]) && dv(13) === Number(d[13]);
-}
+// Regra provisória de 07/12/2026: só participa pessoa física, com CPF. CNPJ não é aceito nem como documento do titular nem como chave PIX.
+// (A coluna do banco ainda admite 'cnpj'; não há migration.)
+export const MSG_SO_PESSOA_FISICA = 'Por enquanto o programa aceita apenas pessoa física, com CPF.';
+/** Parece CNPJ: 14 caracteres entre dígitos e letras (o CNPJ passou a admitir letras em 2026) ou o formato com barra. */
+const pareceCnpj = (t: string) => t.includes('/') || t.replace(/[^a-z0-9]/gi, '').length === 14;
 
-export type TipoChave = 'cpf' | 'cnpj' | 'email' | 'telefone' | 'aleatoria';
-export interface DadosPagamento { tipoChave: TipoChave; chave: string; titularNome: string; documentoTipo: 'cpf' | 'cnpj'; documento: string }
+export type TipoChave = 'cpf' | 'email' | 'telefone' | 'aleatoria';
+export interface DadosPagamento { tipoChave: TipoChave; chave: string; titularNome: string; documentoTipo: 'cpf'; documento: string }
 export type ErrosPagamento = Partial<Record<'tipo_chave' | 'chave' | 'titular_nome' | 'documento', string>>;
 
 const semControle = (t: string) => t.replace(/[\u0000-\u001F\u007F‪-‮⁦-⁩]/g, '').replace(/\s+/g, ' ').trim();
@@ -46,18 +46,20 @@ export function validarDadosPagamento(corpo: unknown): { ok: true; dados: DadosP
   const b = (corpo && typeof corpo === 'object' ? corpo : {}) as Record<string, unknown>; const erros: ErrosPagamento = {};
   const tipo = b.tipo_chave as TipoChave; const chaveBruta = typeof b.chave === 'string' ? b.chave.trim() : '';
   let chave = chaveBruta;
-  if (!['cpf', 'cnpj', 'email', 'telefone', 'aleatoria'].includes(String(tipo))) erros.tipo_chave = 'Escolha o tipo da chave PIX.';
+  if (String(b.tipo_chave) === 'cnpj') erros.tipo_chave = MSG_SO_PESSOA_FISICA;
+  else if (!['cpf', 'email', 'telefone', 'aleatoria'].includes(String(tipo))) erros.tipo_chave = 'Escolha o tipo da chave PIX.';
   else if (tipo === 'cpf') { chave = digitos(chaveBruta); if (!cpfValido(chave)) erros.chave = 'CPF inválido.'; }
-  else if (tipo === 'cnpj') { chave = digitos(chaveBruta); if (!cnpjValido(chave)) erros.chave = 'CNPJ inválido.'; }
   else if (tipo === 'email') { chave = chaveBruta.toLowerCase(); if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(chave) || chave.length > 254) erros.chave = 'E-mail inválido.'; }
   else if (tipo === 'telefone') { chave = digitos(chaveBruta); if (!/^\d{10,13}$/.test(chave)) erros.chave = 'Telefone inválido (com DDD).'; }
   else if (!/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(chaveBruta)) erros.chave = 'Chave aleatória inválida.';
   const titular = typeof b.titular_nome === 'string' ? semControle(b.titular_nome) : '';
   if (titular.length < 2 || titular.length > 120) erros.titular_nome = 'Informe o nome completo do titular (2 a 120 caracteres).';
-  const doc = digitos(typeof b.documento === 'string' ? b.documento : ''); const docTipo: 'cpf' | 'cnpj' = doc.length === 14 ? 'cnpj' : 'cpf';
-  if (!(docTipo === 'cpf' ? cpfValido(doc) : cnpjValido(doc))) erros.documento = 'CPF ou CNPJ do titular inválido.';
+  const docBruto = typeof b.documento === 'string' ? b.documento.trim() : '';
+  const doc = digitos(docBruto);
+  if (pareceCnpj(docBruto)) erros.documento = MSG_SO_PESSOA_FISICA;
+  else if (!cpfValido(doc)) erros.documento = 'CPF do titular inválido.';
   if (Object.keys(erros).length > 0) return { ok: false, erros };
-  return { ok: true, dados: { tipoChave: tipo, chave, titularNome: titular, documentoTipo: docTipo, documento: doc } };
+  return { ok: true, dados: { tipoChave: tipo, chave, titularNome: titular, documentoTipo: 'cpf', documento: doc } };
 }
 
 /** Final mostrável (últimos 4 caracteres): a tela NUNCA mostra a chave inteira. */
