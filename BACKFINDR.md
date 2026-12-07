@@ -281,6 +281,8 @@ Todas as sprints concluídas em 26–27/06/2026:
 
 **Expansão internacional (07/12/2026):** contas de outros países são vitrine de conteúdo genérico, sem dados de usuários e sem cobrança; Boost e Programa de Colaboradores só no Brasil. Decisão em `DECISOES.md`; o que a automação e o site suportam hoje em `docs/EXPANSAO-INTERNACIONAL.md`.
 
+**Boost fora do Brasil (07/12/2026):** suprimido para ocorrência comprovadamente fora do Brasil, com uso gratuito (PR #222, ainda não publicado). Próxima etapa decidida: página `/us` em inglês; feed em inglês fica para o futuro.
+
 **Facebook pages:** pet `1058341297366140` | celular `472039546624261` | bicicleta `301459970061606` | veículo `607774492681517` | geral+protect `229182413876628`
 **R2:** bucket `backfindr-media`, `autopost/{timestamp}.jpg`
 
