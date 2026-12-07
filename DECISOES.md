@@ -257,6 +257,19 @@ Fonte: Marcos, tarefa escrita de 07/12/2026 (citada como regra já decidida; nã
 - Refina o que a etapa E6 construiu (que mostra também o título) e o desenho da página (que mostra abaixo as ocorrências da região). O texto da Política do Programa não foi alterado.
 
 
+## Programa de Colaboradores: só CPF, página, painel e fora do Brasil (07/12/2026)
+
+Fonte: Marcos, tarefa escrita de 07/12/2026. Linguagem simples, sem numeração. Estado: **em rascunho, não publicado**.
+
+| Decisão | Estado |
+|---|---|
+| Só participa pessoa física com CPF e conta no Brasil; CNPJ é recusado nos dados de pagamento | APLICADO no PR #229 (conta e residência não são conferidas; a inscrição não pede documento) |
+| Página `/@nome`: as ocorrências do código primeiro; abaixo, em posição inferior, as demais já públicas | APLICADO no PR #230 (até 24 de cada; o restante fica no Feed; acervo antigo continua fora, como no Feed) |
+| Painel: só categoria, tipo, bairro ou cidade, data, situação e se houve "ampliar alcance" | APLICADO no PR #230 (o tipo original não é guardado quando a ocorrência é devolvida ou arquivada) |
+| Ocorrência comprovadamente fora do Brasil não aparece no Feed brasileiro nem em `/@nome` | APLICADO no PR #230. Antecipa, só para esses dois lugares, o item que estava como "futuro"; mapa, busca pública e demais listas não mudaram |
+
+Levantamento das outras regras: `docs/programa-colaboradores/LEVANTAMENTO-REGRAS-PROVISORIAS-07-12-2026.md`. **A confirmar com o fundador:** se a comissão em Boosts repetidos continua decidida (como está nas regras provisórias) ou volta a ficar pendente.
+
 ## Expansão internacional: Boost, página dos EUA e feed em inglês (07/12/2026, segunda ordem)
 
 Fonte: Marcos, segunda tarefa escrita de 07/12/2026. Linguagem simples, sem numeração. Levantamento em `docs/EXPANSAO-INTERNACIONAL.md`, seções 10 e 11.
