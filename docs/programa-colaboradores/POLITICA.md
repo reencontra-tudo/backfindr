@@ -1,4 +1,15 @@
 > **Fonte oficial:** documento aprovado pelo fundador em 23/11/2026 (Claude Docs: https://claude.ai/artifact/EAc8HoRFFHzm2QLftRNXNX). Esta cópia no repositório serve de referência para os textos do produto (E5 em diante). **Pendente:** revisão por advogado e contador. Não redigir política nova: alterações só com ordem do fundador.
+>
+> ## ⚠️ REGRAS PROVISÓRIAS de 07/12/2026 (a revisar com advogado e contador)
+> Onde o texto abaixo divergir, valem estas. Detalhe e histórico: `REGRAS-PROVISORIAS-07-12-2026.md`.
+> - Só participa pessoa física com CPF e conta no Brasil (por ora, sem MEI, pessoa jurídica ou residente no exterior).
+> - Perda de saldo só em caso de fraude comprovada; saída voluntária ou outra exclusão mantém o saldo já liberado.
+> - Mudança nas regras de comissão exige aviso prévio de 30 dias e vale só para frente; comissões já geradas ficam preservadas.
+> - Guardar o registro de cada comissão, pagamento e estorno de dados reais.
+> - Começar com poucos colaboradores e valores baixos.
+> - Sem mudança: 25% do valor bruto pago, centavo para baixo, código por ocorrência; a comissão é gerada e fica retida até o canal ser verificado.
+>
+> **BLOQUEIO antes da abertura pública:** o texto abaixo é o de 23/11/2026, o mesmo que o site mostra e que o teste confere. Site, código e teste precisam ser alinhados junto com a revisão humana.
 
 # Política do Programa de Colaboradores Backfindr
 
