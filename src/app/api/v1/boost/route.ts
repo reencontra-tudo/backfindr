@@ -4,6 +4,7 @@ import { query } from '@/lib/db';
 import { verifyToken, extractTokenFromHeader } from '@/lib/jwt';
 import { successResponse, errorResponse, internalErrorResponse } from '@/lib/response';
 import { APP_URL } from '@/lib/constants';
+import { ocorrenciaForaDoBrasil, MSG_BOOST_FORA_DO_BRASIL } from '@/lib/regiaoBoost';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,6 +14,9 @@ const DEFAULT_PRICES: Record<string, number> = {
   '30d':   24.90,
   'alert': 14.90,
 };
+
+// Falha segura (07/12/2026): sem uma resposta clara da configuração de pagamentos, nada é ativado nem cobrado.
+const MSG_PAGAMENTO_NAO_CONFIRMADO = 'Não foi possível confirmar o pagamento agora. Nada foi ativado nem cobrado. Tente novamente em alguns minutos.';
 
 const BOOST_META: Record<string, { title: string; days: number; boost_type: string }> = {
   '7d':    { title: 'Boost 7 dias',   days: 7,  boost_type: 'boost_7' },
@@ -69,7 +73,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// POST /api/v1/boost — criar boost (modo teste: aprova automaticamente)
+// POST /api/v1/boost — criar boost (modo teste, só com payments_enabled = 'false' gravado: aprova sem cobrança)
 export async function POST(req: NextRequest) {
   try {
     const authHeader = req.headers.get('Authorization');
@@ -86,22 +90,34 @@ export async function POST(req: NextRequest) {
 
     // Verificar se o objeto pertence ao usuário
     const objResult = await query(
-      `SELECT id, title FROM objects WHERE id = $1 AND user_id = $2`,
+      `SELECT id, title, latitude, longitude, location FROM objects WHERE id = $1 AND user_id = $2`,
       [object_id, payload.sub]
     );
     if (objResult.rows.length === 0) return errorResponse('Objeto não encontrado', 404);
 
+    // Ocorrência comprovadamente fora do Brasil: sem Boost (nem cobrança, nem ativação de teste).
+    if (ocorrenciaForaDoBrasil(objResult.rows[0])) return errorResponse(MSG_BOOST_FORA_DO_BRASIL, 403);
+
     const prices = await getBoostPrices();
     const amount = prices[type];
 
-    // Verificar se payments estão habilitados
-    let paymentsEnabled = false;
+    // Configuração de pagamentos: só 'true' (cobrar) ou 'false' (modo teste) são respostas válidas.
+    // Erro de leitura, linha ausente ou outro valor NÃO ativam o Boost.
+    let configuracao: unknown;
     try {
       const settingResult = await query(
         `SELECT value FROM payment_settings WHERE key = 'payments_enabled'`
       );
-      paymentsEnabled = settingResult.rows[0]?.value === 'true';
-    } catch { /* tabela não existe ainda */ }
+      configuracao = settingResult.rows[0]?.value;
+    } catch (e) {
+      console.error('[boost] não foi possível ler payments_enabled; nada ativado', e instanceof Error ? e.message : 'erro');
+      return errorResponse(MSG_PAGAMENTO_NAO_CONFIRMADO, 503);
+    }
+    if (configuracao !== 'true' && configuracao !== 'false') {
+      console.error('[boost] payments_enabled ausente ou inválido; nada ativado');
+      return errorResponse(MSG_PAGAMENTO_NAO_CONFIRMADO, 503);
+    }
+    const paymentsEnabled = configuracao === 'true';
 
     const meta = BOOST_META[type];
 

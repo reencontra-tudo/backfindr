@@ -11,6 +11,7 @@ import {
 import RecoveredCelebration from '@/components/RecoveredCelebration';
 import LocationMap from '@/components/LocationMap';
 import BoostRenewalSuggestion from '@/components/BoostRenewalSuggestion';
+import { ocorrenciaForaDoBrasil, MSG_BOOST_FORA_DO_BRASIL } from '@/lib/regiaoBoost';
 import ActivityCenterCard from '@/components/object-detail/ActivityCenterCard';
 import { toast } from 'sonner';
 import { format, formatDistanceToNow } from 'date-fns';
@@ -1010,8 +1011,18 @@ export default function ObjectDetailPage() {
                 </div>
               </div>
 
+              {/* Fora do Brasil não há oferta de Boost (um Boost já ativo continua informado) */}
+              {(obj.status === 'lost' || obj.status === 'stolen') && ocorrenciaForaDoBrasil(obj) && (
+                <div id="boost" className="glass rounded-2xl p-4 sm:p-5 border border-white/10">
+                  <p className="text-slate-300 text-sm">{MSG_BOOST_FORA_DO_BRASIL}</p>
+                  {activeBoost && (
+                    <p className="text-slate-500 text-xs mt-2">Boost ativo até {new Date(activeBoost.expires_at).toLocaleDateString('pt-BR')}.</p>
+                  )}
+                </div>
+              )}
+
               {/* Boost — apenas para perdidos/roubados */}
-              {(obj.status === 'lost' || obj.status === 'stolen') && (
+              {(obj.status === 'lost' || obj.status === 'stolen') && !ocorrenciaForaDoBrasil(obj) && (
                 <div className="relative overflow-hidden glass rounded-2xl p-4 sm:p-5 border border-amber-500/20 bg-amber-500/5 group">
                   <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity pointer-events-none">
                     <Zap className="w-20 h-20 text-amber-500" />
@@ -1085,7 +1096,7 @@ export default function ObjectDetailPage() {
         </div>
 
         {/* ── Banner de renovação de boost ── */}
-        {activeBoost && (
+        {activeBoost && !ocorrenciaForaDoBrasil(obj) && (
           <BoostRenewalSuggestion
             objectId={id}
             activeBoost={activeBoost}

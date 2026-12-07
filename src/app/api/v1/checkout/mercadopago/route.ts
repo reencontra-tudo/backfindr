@@ -3,6 +3,7 @@ import { MercadoPagoConfig, Preference } from "mercadopago";
 import { verifyToken } from "@/lib/jwt";
 import { query } from "@/lib/db";
 import { assinaturasPausadas, MSG_ASSINATURAS_PAUSADAS } from "@/lib/modoCrescimento";
+import { ocorrenciaForaDoBrasil, MSG_BOOST_FORA_DO_BRASIL, CODIGO_BOOST_FORA_DO_BRASIL } from "@/lib/regiaoBoost";
 
 const getMP = () => {
   const token = process.env.MP_ACCESS_TOKEN;
@@ -96,11 +97,15 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Objeto não informado" }, { status: 400 });
       }
       const dono = await query(
-        "SELECT 1 FROM objects WHERE id::text = $1 AND user_id::text = $2 AND status <> 'deleted' LIMIT 1",
+        "SELECT latitude, longitude, location FROM objects WHERE id::text = $1 AND user_id::text = $2 AND status <> 'deleted' LIMIT 1",
         [String(resolvedObjectId), String(user.sub)],
       );
       if (dono.rows.length === 0) {
         return NextResponse.json({ error: "Objeto não encontrado" }, { status: 404 });
+      }
+      // Ocorrência comprovadamente fora do Brasil: o servidor não cria cobrança de Boost.
+      if (ocorrenciaForaDoBrasil(dono.rows[0])) {
+        return NextResponse.json({ error: MSG_BOOST_FORA_DO_BRASIL, codigo: CODIGO_BOOST_FORA_DO_BRASIL }, { status: 403 });
       }
 
       items = [{

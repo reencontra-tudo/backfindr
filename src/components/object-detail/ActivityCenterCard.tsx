@@ -5,6 +5,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { CheckCircle2, Loader2, Zap, Activity, QrCode, GitMerge } from 'lucide-react';
 import Cookies from 'js-cookie';
+import { ocorrenciaForaDoBrasil } from '@/lib/regiaoBoost';
 
 interface ActivityCenterCardProps {
   object: {
@@ -14,6 +15,7 @@ interface ActivityCenterCardProps {
     created_at: string;
     updated_at: string;
     is_boosted?: boolean;
+    location?: unknown;
   };
   matchCount?: number;
 }
@@ -185,7 +187,7 @@ export default function ActivityCenterCard({
         </div>
       )}
 
-      {isActive && !object.is_boosted && summary && (() => {
+      {isActive && !object.is_boosted && !ocorrenciaForaDoBrasil(object) && summary && (() => {
         const daysSince = Math.floor((Date.now() - new Date(object.created_at).getTime()) / 86400000);
         const momento3 = summary.total_ai_runs >= 5 && daysSince >= 3 && summary.total_matches === 0;
         const momento2 = summary.total_ai_runs >= 1;
@@ -211,7 +213,7 @@ export default function ActivityCenterCard({
         );
       })()}
 
-      {isActive && !object.is_boosted && summary && summary.total_ai_runs === 0 && (
+      {isActive && !object.is_boosted && !ocorrenciaForaDoBrasil(object) && summary && summary.total_ai_runs === 0 && (
         <div className="mt-4 pt-3 border-t border-surface-border flex items-center gap-2">
           <Zap className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
           <span className="text-slate-500 text-[11px] leading-tight">

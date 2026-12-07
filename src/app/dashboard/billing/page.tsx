@@ -3,6 +3,7 @@ import { useEffect, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import Cookies from 'js-cookie';
+import { ocorrenciaForaDoBrasil, MSG_BOOST_FORA_DO_BRASIL } from '@/lib/regiaoBoost';
 import {
   Zap, ArrowRight, Loader2, CreditCard,
   Calendar, AlertTriangle, Building2, Gift, Clock, Shield,
@@ -36,6 +37,7 @@ interface LostObject {
   title: string;
   status: string;
   category: string;
+  location?: unknown;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -86,6 +88,7 @@ function BillingContent() {
   const [lostObjects, setLostObjects] = useState<LostObject[]>([]);
   const [loadingObjects, setLoadingObjects] = useState(false);
   const [boostLoading, setBoostLoading] = useState<string | null>(null);
+  const [soForaDoBrasil, setSoForaDoBrasil] = useState(false);
 
   const fetchBilling = () => {
     const token = Cookies.get('access_token');
@@ -174,7 +177,10 @@ function BillingContent() {
       });
       const data = await res.json();
       const all: LostObject[] = data.data || data.objects || data || [];
-      setLostObjects(all.filter(o => o.status === 'lost' || o.status === 'stolen'));
+      const ativos = all.filter(o => o.status === 'lost' || o.status === 'stolen');
+      // Fora do Brasil não há Boost: a ocorrência não é oferecida (o servidor também recusa).
+      setLostObjects(ativos.filter(o => !ocorrenciaForaDoBrasil(o)));
+      setSoForaDoBrasil(ativos.length > 0 && ativos.every(o => ocorrenciaForaDoBrasil(o)));
     } catch {
       toast.error('Erro ao carregar objetos');
     } finally {
@@ -452,6 +458,8 @@ function BillingContent() {
               <div className="flex items-center justify-center py-6">
                 <Loader2 className="w-5 h-5 text-orange-400 animate-spin" />
               </div>
+            ) : lostObjects.length === 0 && soForaDoBrasil ? (
+              <p className="text-white/40 text-sm text-center py-6">{MSG_BOOST_FORA_DO_BRASIL}</p>
             ) : lostObjects.length === 0 ? (
               <div className="text-center py-6">
                 <Package
