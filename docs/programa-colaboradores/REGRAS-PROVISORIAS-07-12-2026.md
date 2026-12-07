@@ -23,7 +23,7 @@ Onde este arquivo divergir de `POLITICA.md`, valem estas regras provisórias. O 
 4. Guardar o registro de cada comissão, pagamento e estorno **de dados reais**. A limpeza dos dados do modo teste, já decidida em 25/11/2026, continua valendo (só com pedido do fundador).
 5. Começar com **poucos colaboradores e valores baixos** (números ainda não definidos).
 
-**Proteção de dados específicos:** uma ocorrência indicada pelo fundador, e tudo o que está ligado a ela, fica **intacta até autorização expressa dele**. O identificador está no registro privado, não neste repositório. **O script `limpeza-modo-teste.sql` não tem exceção para ela:** antes de qualquer execução, conferir (só leitura) que ela não está entre os alvos; se estiver, não executar.
+**Proteção de dados específicos:** uma ocorrência indicada pelo fundador, e tudo o que está ligado a ela, fica **intacta até autorização expressa dele**. O identificador está no registro privado, não neste repositório. **Trava no script de limpeza:** o PR #224 (07/12/2026), que entra logo depois deste, faz o `limpeza-modo-teste.sql` abortar enquanto a ocorrência protegida existir. Antes de qualquer execução, confirmar que o arquivo tem o bloco «TRAVA DA OCORRÊNCIA PROTEGIDA»; sem ele, não executar.
 
 ## 2. Histórico da mudança
 
