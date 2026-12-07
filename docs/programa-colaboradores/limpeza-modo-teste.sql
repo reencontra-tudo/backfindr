@@ -1,6 +1,8 @@
 -- LIMPEZA DOS DADOS DE TESTE do Programa de Colaboradores (modo teste). ENSAIADA em banco descartável; NUNCA executada em produção.
 --
 -- ATENÇÃO — NÃO EXECUTAR sem ordem expressa do fundador. O script termina em ROLLBACK de propósito: para valer, troque a ÚLTIMA linha por COMMIT, só com ordem.
+-- ATENÇÃO (07/12/2026): há uma ocorrência protegida pelo fundador, com identificador no registro privado. A trava contra apagá-la é o bloco «TRAVA DA OCORRÊNCIA PROTEGIDA» (PR #224):
+--   se esse bloco não estiver neste arquivo, NÃO executar.
 -- Rodar com `psql` (os comandos \copy do passo 1 não existem no console do Supabase nem em chamadas de SQL por API).
 --
 -- QUANDO: só se NÃO existir colaborador real nem pagamento real (as guardas do passo 0 abortam tudo se existir). Se existir algo real, NÃO use este script: aposentar (opção 2 da decisão PC-16).
