@@ -96,6 +96,8 @@ Atenção para a regra "sem dados de usuário fora do Brasil": a fila do Telegra
 | "Tipo" (perdido, achado, roubado) e "situação" saem num campo só: ao devolver ou arquivar, o tipo some | Painel |
 | O texto da tela e a Política §7 dizem "como já aparecem publicamente"; a regra nova é mais restrita | Painel e política |
 
+**Atualização (07/12/2026):** as diferenças acima são tratadas no PR #230 (rascunho, não publicado).
+
 ## 9. Lacunas e o que cada uma exigiria (sem propor implementação)
 
 | Lacuna | O que seria preciso |
