@@ -252,3 +252,21 @@ Fonte: Marcos, tarefa escrita de 07/12/2026 (citada como regra já decidida; nã
 - **Painel do colaborador:** só as ocorrências do código dele, em versão reduzida (categoria, tipo, bairro ou cidade, data, situação e se houve "ampliar alcance"), sem nome, telefone, e-mail, foto, descrição detalhada nem local exato.
 - Refina o que a etapa E6 construiu (que mostra também o título) e o desenho da página (que mostra abaixo as ocorrências da região). O texto da Política do Programa não foi alterado.
 
+
+## Expansão internacional: Boost, página dos EUA e feed em inglês (07/12/2026, segunda ordem)
+
+Fonte: Marcos, segunda tarefa escrita de 07/12/2026. Linguagem simples, sem numeração. Levantamento em `docs/EXPANSAO-INTERNACIONAL.md`, seções 10 e 11.
+
+| Decisão | Estado |
+|---|---|
+| Fora do Brasil o Boost (ampliar alcance) fica suprimido e o uso é gratuito. A parte financeira internacional será decidida depois, conforme o tráfego | DECIDIDO; implementado no PR #222 (rascunho, não publicado) |
+| "Fora do Brasil" é decidido pela localização da OCORRÊNCIA. Localização desconhecida ou ambígua mantém o comportamento atual (tratar como Brasil) | DECIDIDO; implementado no PR #222 |
+| Contas internacionais são vitrine de conteúdo genérico, sem dados de usuários e sem cobrança, com critério de parada de 60 dias | DECIDIDO (ver a seção anterior) |
+| Meta numérica dos 60 dias | PENDENTE (o fundador vai definir) |
+| Próxima etapa: página `backfindr.com/us` em inglês, com exemplos rotulados como exemplos (nunca como casos reais) e lista de espera por cidade (e-mail e cidade, com aviso curto de privacidade), sem cadastro de ocorrência por ali | DECIDIDO como próxima etapa; NÃO implementado |
+| Feed em inglês: ocorrências do país primeiro; abaixo, rotuladas (ex.: "Also from Backfindr in Brazil") e em quantidade limitada, as brasileiras, só com dados já públicos (categoria, tipo, cidade, data), sem foto nem descrição detalhada; o texto livre do usuário não é traduzido | FUTURO (depende de país gravado na ocorrência e de ocorrências reais de fora); não implementar agora |
+| Ocorrência estrangeira nunca aparece no feed brasileiro | FUTURO, junto do feed em inglês; **o sistema ainda não garante isso** |
+| Sem ocorrências do país, a página abre direto na seção brasileira, sem inventar movimento | FUTURO |
+| Quantidade máxima de ocorrências brasileiras no feed em inglês | PENDENTE |
+
+A pergunta "CPF ou CNPJ?" da seção "Expansão internacional" foi respondida pelas regras provisórias do Programa de Colaboradores (PC-17, PR #221, rascunho): por ora, só pessoa física com CPF.

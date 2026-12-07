@@ -105,7 +105,50 @@ Atenção para a regra "sem dados de usuário fora do Brasil": a fila do Telegra
 | Site só em português | Decidir se a vitrine aponta para o site em português ou se precisa de uma página de chegada no idioma |
 | Medir "cadastros vindos daquele país" | Hoje não há país no cadastro. A origem (UTM e referência) só é gravada no cadastro por e-mail e senha, não no por Google, Facebook ou link mágico. Seriam precisos um link marcado por país e a origem registrada em todas as formas de cadastro |
 | Meta de 60 dias | O Marcos definir os números (seguidores e cadastros) e a data de início |
-| Boost e colaboradores só no Brasil | Decidir se basta a regra escrita ou se o sistema deve impedir |
-| Colaborador só com CPF e conta no Brasil | Confirmar o tratamento do CNPJ (ver DECISOES.md) |
+| Boost e colaboradores só no Brasil | Boost: o fundador decidiu que o sistema impede (07/12, PR #222, ver seção 10). Colaboradores: a decidir |
+| Colaborador só com CPF e conta no Brasil | CNPJ respondido: por ora, só CPF (PC-17, PR #221). Falta aplicar no produto |
 | Endereço de fora do Brasil | Decidir se ocorrências de fora serão aceitas bem ou continuam fora do escopo |
 | Página e painel do colaborador | Ajustar às diferenças da seção 8, quando houver ordem |
+
+## 10. Boost fora do Brasil (07/12/2026, segunda ordem)
+
+Atualiza a seção 6, que descreve a `main` em `0193822`. A mudança está no PR #222 (rascunho, **não publicada**).
+
+- Ocorrência comprovadamente fora do Brasil: sem oferta, sem cobrança e com a mensagem "O uso é gratuito nesta região por enquanto." [V em testes e em servidor local]
+- Como se decide: pelas coordenadas, com um retângulo folgado em volta do Brasil. Sem coordenadas, ou com dados contraditórios, vale como Brasil. [V]
+- Limites: não há país gravado; vizinhos dentro do retângulo valem como Brasil; endereço digitado é procurado só no Brasil, então uma ocorrência estrangeira digitada tende a valer como Brasil. [V no código]
+- Comissão de colaborador: sem cobrança não há pagamento nem comissão. Exceção: um pagamento iniciado antes da publicação, ou antes de o local ser alterado, ainda ativa e pode gerar comissão (o aviso do Mercado Pago não foi alterado). [V no código]
+- Não alterados: lembretes de vencimento de Boost já comprado, textos gerais de preços e o assistente. [V]
+
+## 11. Levantamento para o feed em inglês (futuro; só descrição)
+
+Base: `main` em `0193822`.
+
+### Como o Feed atual escolhe e ordena [V]
+
+- Entra: ocorrência pública, que não é do acervo antigo, com situação perdido, achado ou roubado e com código QR (`src/lib/feed/query.ts`). Até 1.000 candidatas, as mais novas; o resultado fica em memória por cerca de 2 minutos.
+- Ordem (`src/lib/feed/order.ts`): Boost ativo; mesma cidade e depois mesmo estado (se o visitante informou o local); cadastro de usuário antes de sinal público; com foto antes de sem foto; mais recente.
+- Local e "perto de mim" reconhecem só cidades e estados do Brasil (`geo.ts`, `location.ts`).
+- Não há filtro por país: uma ocorrência estrangeira que cumpra as regras acima **aparece hoje no Feed brasileiro**.
+
+### O que seria preciso para gravar e filtrar por país
+
+1. Um campo de país na ocorrência.
+2. Preencher no cadastro e na edição, a partir da resposta do serviço de endereços ou das coordenadas.
+3. Tirar o limite `country=br` da busca de endereço (`LocationPicker.tsx` e `api/v1/objects`), com cuidado para não passar a posicionar endereço brasileiro em outro país.
+4. Decidir o que fazer com os registros já existentes: país vazio continua valendo como Brasil.
+5. Aplicar o filtro em todos os lugares que listam ocorrências, não só no Feed: mapa, busca pública, lista da página inicial, páginas de cidade, sugestões de semelhantes e correspondências, página do colaborador, sitemap.
+6. Para a seção brasileira do feed em inglês: uma saída própria só com categoria, tipo, cidade e data. A saída atual do Feed inclui título, foto e código.
+
+### O que depende de idioma [V]
+
+Textos das telas do Feed, rótulos de situação e categoria, tempo relativo ("há 2 dias"), formato de data, rótulo de local, título e descrição para buscadores (`pt-BR`), mensagens de compartilhamento, menus e rodapé comuns, e-mails e a página pública da ocorrência (para onde o cartão leva).
+
+### Riscos de regressão
+
+- Filtrar por país e, por engano, esconder do Brasil ocorrências sem país ou sem coordenadas.
+- Mudar a busca de endereço e piorar os resultados dos usuários brasileiros.
+- Esquecer um dos lugares que listam ocorrências e deixar uma estrangeira no lado brasileiro.
+- Mexer nas páginas indexadas (`/feed` e páginas numeradas) e afetar o Google.
+- A memória de 2 minutos do Feed misturar as duas versões se a chave não separar país e idioma.
+- A foto ou o título brasileiro vazar para a versão em inglês por reaproveitar o cartão atual.
