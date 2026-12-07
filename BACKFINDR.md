@@ -278,6 +278,8 @@ Todas as sprints concluídas em 26–27/06/2026:
 - Workflow «Backfindr Matching - Cron 15 min» (id `UHTA3WoSvRvi4Lsr`): criado em 15/11/2026, DESATIVADO, sem credencial correta; chama `GET /api/v1/cron/matching` com Bearer `CRON_SECRET`. Só ativar com ordem do Marcos e com `MATCHING_ATIVO` ligado.
 - **⚠️ 5 tokens Meta em texto puro nos nodes HTTP do workflow (não no cofre de credenciais do n8n) — tratar como comprometidos.** Confirmados válidos e funcionando em 28/08/2026 (execução real retornou `post_id`); a doc antiga dizia que expiravam ~30/07/2026, isso estava errado. Pendência completa e ação necessária: ver seção 17, 🔴 Alto.
 
+**Expansão internacional (07/12/2026):** contas de outros países são vitrine de conteúdo genérico, sem dados de usuários e sem cobrança; Boost e Programa de Colaboradores só no Brasil. Decisão em `DECISOES.md`; o que a automação e o site suportam hoje em `docs/EXPANSAO-INTERNACIONAL.md`.
+
 **Facebook pages:** pet `1058341297366140` | celular `472039546624261` | bicicleta `301459970061606` | veículo `607774492681517` | geral+protect `229182413876628`
 **R2:** bucket `backfindr-media`, `autopost/{timestamp}.jpg`
 

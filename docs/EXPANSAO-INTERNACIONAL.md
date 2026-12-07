@@ -1,0 +1,111 @@
+# Expansão internacional — decisão e levantamento (07/12/2026)
+
+Base lida: `main` em `0193822`. Só leitura. Nada foi alterado em código, fluxos do n8n, variáveis, interruptores ou dados. A decisão está em `DECISOES.md`, seção "Expansão internacional".
+
+**Não consultado:** banco de produção, variáveis da Vercel, versão atual dos fluxos no n8n (eles têm chaves dentro e não foram abertos), painel do Mercado Pago, Meta Business. Os testes não foram executados: o que se diz sobre o comportamento vem da leitura do código.
+
+**Marcas:** [V] verificado em 07/12/2026 · [R] registro anterior, não verificado hoje · [NV] não verificado.
+
+## 1. Motor de distribuição (Facebook e Instagram)
+
+Não há documento próprio com o nome "Motor de Distribuição Inteligente" no repositório. O que existe é o item "Motor de Distribuição" (BACKFINDR.md, seção 3) e a automação descrita na seção 12. [V]
+
+| Ponto | O que há | Marca |
+|---|---|---|
+| Onde publica | 5 páginas do Facebook (pet, celular, bicicleta, veículo e geral) e o Instagram @backfindroficial | [R] BACKFINDR.md §12 (31/08) |
+| Frequência | A cada 5 dias | [R] 31/08 |
+| Onde o texto é definido | Dentro do próprio fluxo: um passo sorteia o nicho e um modelo de IA escreve o texto e gera a imagem | [R] cópia exportada em 12/06 (só nomes dos passos) |
+| O que fica fixo no fluxo | Lista de nichos e identificação das páginas | [R] §12 |
+| Vários idiomas | Não há parâmetro de idioma conhecido. O texto das instruções à IA não foi lido | [NV] |
+| Várias contas | O fluxo ativo publica numa lista fixa. Existe uma cópia inativa ("Central de Mídia") que lê as contas de uma tabela (`media_personas`, repositório `m2r-media`), sem campo de idioma ou país | [V] esquema da tabela; [R] estado da cópia (27/10) |
+| Cópia "multi-conta" pronta para uso? | Não: estava inativa, com pendências de configuração e usando um modelo de imagem já desligado pela OpenAI | [R] 27/10 |
+| Última publicação real | Não conferida | [NV] |
+
+Há também um canal no código do site: ao cadastrar uma ocorrência, ela pode entrar numa fila para o Telegram (`src/lib/socialPost.ts`). Facebook e Instagram não são enviados por esse caminho. Texto em português, um único destino configurável. [V]
+
+## 2. @backfindrusa
+
+| Ponto | O que há | Marca |
+|---|---|---|
+| Conta | "Backfindr USA \| Lost & Found", em inglês: 7 publicações, 1 seguidor, 3 seguindo | [V] perfil público, 07/12/2026 (ponto de partida para a meta de 60 dias) |
+| Conteúdo | Cenas genéricas do dia a dia (carteira, chaves, fones, luva), a mais recente de 06/12. As legendas lidas não citam usuários nem ocorrências | [V] |
+| Como os Reels são criados e publicados | Não há registro no repositório, nos arquivos locais pesquisados nem no Drive; os destinos conhecidos da automação não incluem essa conta | [NV] o que é manual e o que é automático |
+| Facebook da versão EUA | Não conferido | [NV] |
+
+## 3. Site em outros idiomas
+
+Não há internacionalização. [V]
+
+- Nenhuma biblioteca de tradução e nenhuma rota por idioma; o site inteiro declara `pt-BR`.
+- Só em português: todas as telas (início, Feed, mapa, busca, cadastro, página do objeto e do QR, painel, colaborador, administração), e-mails (`src/lib/email.ts`), cartazes, textos de compartilhamento, blog, páginas de cidade, termos e privacidade. Não encontrei tela em inglês (busca no código; as telas não foram abertas uma a uma).
+- Presos ao Brasil: busca de endereço limitada a `country=br` (`LocationPicker.tsx` e `api/v1/objects`), "Perto de mim" do Feed só reconhece o Brasil (`src/lib/feed/geo.ts`), exemplos de telefone com +55, valores em R$, sinais públicos e notícias só do Brasil.
+- Consequência para quem está fora: pode se cadastrar, mas um endereço **digitado** não é encontrado no país dele (pode ficar sem posição ou ser posicionado no Brasil). Escolher o ponto no mapa não tem esse limite. [V no código; não testado]
+- O assistente responde que o Backfindr "pode ser usado em qualquer lugar do mundo" e que "não há restrição de uso por país" (`api/v1/assistant/chat`). Isso é verdade para o cadastro; ver o item 6 sobre pagamento.
+
+## 4. Páginas de SEO local
+
+- `/achados-perdidos/[cidade]/[categoria]`, a partir das tabelas `municipalities` e `local_pages`; o texto é gerado por IA a pedido do administrador (`api/v1/local-pages/generate`), com instruções em português para o Brasil. [V]
+- Cidade brasileira nova entra só pelo banco. [R] BACKFINDR.md §13
+- Fora do Brasil não há suporte: não vi nenhum uso de campo de país, o modelo é cidade + estado, os títulos dizem "no Brasil" e os contatos de referência são de polícia estadual. [V no código; o desenho atual das tabelas no banco é NV]
+
+## 5. Publicações automáticas e dados de usuário
+
+| Publicação | Dados de usuário que entram |
+|---|---|
+| Posts de nicho no Facebook/Instagram (n8n) | Nenhum, pela estrutura conhecida: não há passo que leia o banco ou o site [R] cópia de 12/06; versão atual [NV] |
+| Fila do Telegram (código), se ligada | Título escrito pelo usuário, categoria, situação, bairro e cidade, recompensa, link da ocorrência e a primeira foto. Não entram nome do cadastro, telefone, e-mail, descrição nem endereço completo [V]. Se está ligada em produção: [NV]. Não há agendamento no `vercel.json` |
+| Imagem de pré-visualização e botão "Compartilhar" (a pedido da pessoa, não automático) | Título, descrição, categoria, situação, data, recompensa, foto e bairro/cidade (versão pública) [V] |
+| @backfindrusa | Nenhum nas legendas lidas [V]; processo de publicação [NV] |
+
+Atenção para a regra "sem dados de usuário fora do Brasil": a fila do Telegram usa ocorrências reais; ela não pode ser apontada para um canal de outro país. O título é texto livre e pode conter nome de pessoa.
+
+## 6. Pagamento (Boost)
+
+- Com os pagamentos ligados, o Boost é cobrado pelo Mercado Pago, em reais (`api/v1/boost` e `api/v1/checkout/mercadopago`). [V] O registro de 23/11 indicava pagamentos ligados (`docs/programa-colaboradores/DESENHO.md`, seção 2.3). [R]
+- O Stripe do código é só de assinatura de plano, e novas assinaturas estão pausadas. [V]
+- **Usuário de fora do Brasil:** não existe verificação de país. Ele vê a oferta em português e em R$ e é levado ao mesmo checkout do Mercado Pago. Se o Mercado Pago aceita o cartão ou o pagador estrangeiro: [NV].
+- Portanto a regra "Boost só no Brasil" **não é imposta pelo sistema hoje**.
+
+## 7. Inscrição de colaborador
+
+- Pede conta no Backfindr, @nome, nome do grupo, endereço `https` do canal e aceite da política (descrição e imagem opcionais). **Não pede CPF, país nem residência** (`src/lib/colaboradores/inscricao.ts`). [V]
+- O que hoje limita alguém de fora no modo teste: apenas não conhecer o endereço da inscrição (sem divulgação, fora dos buscadores) e as telas em português. A página entra no ar logo após o cadastro. [V no código; interruptor ligado desde 25/11 é R]
+- A verificação manual do canal segura a liberação da comissão, não a página. CPF **ou CNPJ** só são pedidos nos dados de pagamento, junto com o saque (registrado como desligado em 25/11). [R]
+
+## 8. Página `/@nome` e painel, comparados com a regra de 07/12
+
+**(a) Página pública** (`src/app/colaborador/[slug]`)
+
+- Topo: nome, imagem, descrição e link do grupo (dados informados pelo próprio colaborador).
+- Cada ocorrência: foto, situação, categoria, título (nomes de pessoas mascarados), bairro/cidade e há quanto tempo; o cartão abre a página pública da ocorrência.
+- Primeiro as do código do colaborador; abaixo, **só as da região configurada**; no máximo 24 no total.
+
+**(b) Painel** (`/dashboard/colaborador`)
+
+- Por ocorrência: título (nomes mascarados), situação, categoria, data e "fora do Feed". O código vem na resposta da API, mas não aparece na tela.
+- Sem nome, telefone, e-mail, foto, descrição ou local.
+- Dados do próprio colaborador: nome da página, link, código curto, situação, verificação, saldo; com o saque ligado, chave PIX e documento mascarados e nome do titular.
+
+| Diferença para a regra | Onde |
+|---|---|
+| Abaixo das ocorrências do código aparecem só as da região, não "as ocorrências já públicas do Backfindr" | Página |
+| A inscrição não grava região; para quem se inscreve sozinho, a parte de baixo fica vazia (salvo região preenchida depois no banco) | Página |
+| Mostra o **título** (texto livre do usuário), que não está na lista permitida | Painel |
+| Falta bairro ou cidade | Painel |
+| Falta indicar se houve "ampliar alcance" | Painel |
+| "Tipo" (perdido, achado, roubado) e "situação" saem num campo só: ao devolver ou arquivar, o tipo some | Painel |
+| O texto da tela e a Política §7 dizem "como já aparecem publicamente"; a regra nova é mais restrita | Painel e política |
+
+## 9. Lacunas e o que cada uma exigiria (sem propor implementação)
+
+| Lacuna | O que seria preciso |
+|---|---|
+| Publicar o mesmo conteúdo em 2 ou 3 idiomas e várias páginas, sem trabalho manual | Escolher países e idiomas; ter as contas e os acessos; destino e idioma configuráveis na automação; aviso automático de falha |
+| Processo do @backfindrusa desconhecido | O Marcos informar como os vídeos são feitos e publicados |
+| Site só em português | Decidir se a vitrine aponta para o site em português ou se precisa de uma página de chegada no idioma |
+| Medir "cadastros vindos daquele país" | Hoje não há país no cadastro. A origem (UTM e referência) só é gravada no cadastro por e-mail e senha, não no por Google, Facebook ou link mágico. Seriam precisos um link marcado por país e a origem registrada em todas as formas de cadastro |
+| Meta de 60 dias | O Marcos definir os números (seguidores e cadastros) e a data de início |
+| Boost e colaboradores só no Brasil | Decidir se basta a regra escrita ou se o sistema deve impedir |
+| Colaborador só com CPF e conta no Brasil | Confirmar o tratamento do CNPJ (ver DECISOES.md) |
+| Endereço de fora do Brasil | Decidir se ocorrências de fora serão aceitas bem ou continuam fora do escopo |
+| Página e painel do colaborador | Ajustar às diferenças da seção 8, quando houver ordem |
