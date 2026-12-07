@@ -68,5 +68,3 @@ Banco de produção (inclusive os valores atuais das regras e se há dados de te
 
 ## 7. Relação com o PR #220 (expansão internacional, aberto em 07/12/2026)
 O PR #220 registra que Boost, colaboradores, comissões e saques ficam só no Brasil e deixa como pergunta se o CNPJ continua aceito. **A resposta é a regra 1 acima: por ora, não** (só pessoa física com CPF). Ele também registra uma regra de exibição da página `/@nome` e do painel do colaborador, que não faz parte deste registro. Os dois PRs editam os mesmos documentos: o segundo a entrar precisa conciliar o texto e marcar a pergunta do CNPJ como respondida.
-
-**Conciliado em 07/12/2026 no PR #220:** a pergunta do CNPJ está marcada como respondida (por ora, não) em `DECISOES.md` e em `docs/EXPANSAO-INTERNACIONAL.md`.
