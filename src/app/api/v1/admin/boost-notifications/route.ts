@@ -4,6 +4,7 @@ import { requireAdmin } from '@/lib/adminGuard';
 import { esc } from '@/lib/email';
 import { deliverEmail } from '@/lib/emailSend';
 import { successResponse, internalErrorResponse } from '@/lib/response';
+import { ocorrenciaForaDoBrasil } from '@/lib/regiaoBoost';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,7 +43,7 @@ export async function POST(req: NextRequest) {
       // Buscar objetos com status lost/stolen, sem boost ativo, criados há ~X dias
       // e que ainda não receberam notificação desse dia
       const result = await query(
-        `SELECT o.id as object_id, o.title, o.created_at,
+        `SELECT o.id as object_id, o.title, o.created_at, o.latitude, o.longitude, o.location,
                 u.id as user_id, u.email, u.name
          FROM objects o
          JOIN users u ON o.user_id = u.id
@@ -57,7 +58,8 @@ export async function POST(req: NextRequest) {
          LIMIT 100`
       );
 
-      for (const row of result.rows) {
+      // Fora do Brasil não há Boost: não se oferece.
+      for (const row of result.rows.filter((r) => !ocorrenciaForaDoBrasil(r))) {
         try {
           const msg = MESSAGES[day];
 
@@ -113,7 +115,7 @@ export async function GET(req: NextRequest) {
 
     for (const day of NOTIFICATION_DAYS) {
       const result = await query(
-        `SELECT COUNT(*) as count
+        `SELECT o.latitude, o.longitude, o.location
          FROM objects o
          WHERE o.status IN ('lost', 'stolen')
            AND (o.is_boosted = false OR o.boost_expires_at < NOW())
@@ -124,7 +126,7 @@ export async function GET(req: NextRequest) {
              WHERE bn.object_id = o.id AND bn.day = ${day}
            )`
       );
-      preview.push({ day, count: parseInt(result.rows[0]?.count || '0') });
+      preview.push({ day, count: result.rows.filter((r) => !ocorrenciaForaDoBrasil(r)).length });
     }
 
     return successResponse({ preview });
