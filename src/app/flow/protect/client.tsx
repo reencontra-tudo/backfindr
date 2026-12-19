@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { analytics } from '@/providers/PostHogProvider';
 import { ArrowRight, CheckCircle2, Shield, QrCode, Smartphone, Wallet, Key, Briefcase, Dog, Car, Bike } from 'lucide-react';
 import FlowLayout from '@/components/flow/FlowLayout';
+import { categoriaDoFormulario, itemPreselecionado } from '@/lib/protectPrefill';
 
 type ItemType = 'celular' | 'carteira' | 'chaves' | 'mochila' | 'pet' | 'veiculo' | 'bicicleta' | 'outro';
 
@@ -36,6 +37,11 @@ export default function ProtectFlowClient() {
     return () => window.removeEventListener('beforeunload', handleUnload);
   }, [step]);
   const [selectedItems, setSelectedItems] = useState<ItemType[]>([]);
+  // `?item=celular` (vindo das páginas /furtos-e-roubos) já deixa o item marcado; sem o parâmetro nada muda.
+  useEffect(() => {
+    const item = itemPreselecionado(window.location.search, ITEM_OPTIONS.map(o => o.value));
+    if (item) setSelectedItems([item as ItemType]);
+  }, []);
   const [name, setName] = useState('');
 
   function toggleItem(val: ItemType) {
@@ -54,7 +60,7 @@ export default function ProtectFlowClient() {
     analytics.flowCompleted('protect', false);
     const params = new URLSearchParams();
     params.set('intent', 'protect');
-    if (selectedItems.length > 0) params.set('prefill_category', selectedItems[0]);
+    if (selectedItems.length > 0) params.set('prefill_category', categoriaDoFormulario(selectedItems[0]));
     if (name) params.set('prefill_name', name);
     router.push(`/auth/register?${params.toString()}`);
   }

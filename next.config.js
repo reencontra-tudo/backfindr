@@ -27,6 +27,8 @@ const nextConfig = {
     return [
       { source: '/feed', has: [{ type: 'query', key: 'q' }], headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }] },
       { source: '/feed/pagina/:n', has: [{ type: 'query', key: 'q' }], headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }] },
+      // Mapa de furtos e roubos (piloto ESCONDIDO): noindex também no cabeçalho, só para esta raiz. Retirar esta regra é parte da abertura ao Google (aprovação própria).
+      { source: '/furtos-e-roubos/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
     ];
   },
 };
