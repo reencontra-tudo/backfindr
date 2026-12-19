@@ -30,6 +30,7 @@ describe('seção 8', () => {
     for (const t of ['Google Analytics 4', 'Microsoft Clarity', 'PostHog']) expect(s8).toContain(t);
     expect(s8).toContain('modo de mascaramento rígido, em que todo o texto da tela é mascarado');
     expect(s8).toContain('o PostHog não grava sessões');
+    expect(s8).toContain('Desde julho de 2026, o PostHog recebe apenas esse identificador interno, sem e-mail nem nome; dados de cadastro enviados antes dessa data podem continuar armazenados no PostHog.');
     expect(s8).toContain('bf_acquisition');
     expect(s8).toContain('atribuição de origem da visita');
     expect(s8).toContain('vale por 90 dias, sem ser renovado a cada visita');
