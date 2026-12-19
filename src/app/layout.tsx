@@ -5,6 +5,7 @@ import Script from 'next/script';
 import AssistantWidget from '@/components/AssistantWidget';
 import ClarityLoader from '@/components/ClarityLoader';
 import TrackingScripts from '@/components/TrackingScripts';
+import ConsentimentoBanner from '@/components/ConsentimentoBanner';
 import { PostHogProvider } from '@/providers/PostHogProvider';
 import CapturaCodigoColaborador from '@/components/colaboradores/CapturaCodigoColaborador';
 import { colaboradoresAtivoNoCliente } from '@/lib/colaboradores/cliente';
@@ -155,6 +156,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
         {/* Assistente Findr — disponível em toda a plataforma */}
         <AssistantWidget />
+
+        {/* Aviso de cookies: só existe com NEXT_PUBLIC_CONSENTIMENTO_ATIVO=1 (desligado, não renderiza nada). */}
+        <ConsentimentoBanner />
 
         {/* Google Analytics 4 e Meta Pixel — não carregam em páginas com token na URL (src/lib/trackingGuard.ts) */}
         <TrackingScripts
