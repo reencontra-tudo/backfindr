@@ -44,7 +44,7 @@ export const CELULAR: CategoriaConteudo = {
     'Contamos boletins de ocorrência, não linhas da planilha: cada BO entra uma única vez, mesmo quando tem mais de um aparelho registrado. O número principal é o total de boletins de furto e roubo de celular; perda ou extravio não entra nessa conta. Furto e roubo aparecem separados, porque são situações diferentes. Como um mesmo boletim pode registrar os dois tipos, a soma de furtos e roubos pode passar o total por uma diferença pequena — o total de boletins é o número que vale.',
     'O bairro e o município são os do local onde o fato aconteceu. Não publicamos endereço exato nem dados pessoais.',
     'Três avisos honestos: a SSP-SP informa que essa base é bruta e não constitui estatística oficial; nem todo furto ou roubo vira boletim, então os números são um piso, não o total real; e a base é atualizada com defasagem — aqui não é tempo real.',
-    'Esta página mostra quantos celulares foram furtados e roubados em cada lugar. Ela não identifica um aparelho específico: quem faz isso é o cadastro preventivo no Backfindr.',
+    'Esta página mostra quantos celulares foram furtados e roubados em cada lugar. Ela não identifica nenhum aparelho específico.',
   ],
   // Cada passo vem de página oficial lida em 19/12/2026 (ver docs/furtos-e-roubos/FONTES-DO-BLOCO-PRATICO.md). O que não foi verificado ficou de fora.
   passosPraticos: [

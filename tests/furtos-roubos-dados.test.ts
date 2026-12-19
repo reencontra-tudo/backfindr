@@ -38,4 +38,11 @@ describe('furtos-e-roubos: dados', () => {
     expect(c.textoPraticoAprovado).toBe(false);
     for (const p of c.passosPraticos) expect(p.fonte.url).toMatch(/^https:\/\//);
   });
+  it('último parágrafo de «Como contamos» travado (sem promessa de identificar aparelho) e nenhum texto diz «gratuito» ou «grátis»', () => {
+    const c = conteudoDe('celular')!;
+    expect(c.comoContamos).toHaveLength(5);
+    expect(c.comoContamos[4]).toBe('Esta página mostra quantos celulares foram furtados e roubados em cada lugar. Ela não identifica nenhum aparelho específico.');
+    const tudo = JSON.stringify(c) + readFileSync('src/components/furtos-roubos/cta.ts', 'utf8') + readFileSync('src/components/furtos-roubos/Pagina.tsx', 'utf8');
+    expect(tudo).not.toMatch(/gratuit|gr[aá]tis/i);
+  });
 });
