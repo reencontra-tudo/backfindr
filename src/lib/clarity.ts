@@ -23,6 +23,8 @@ export const CLARITY_EXCLUDED_PREFIXES = [
   '/delivery',
   '/b2b',
   '/condominio',
+  // Piloto escondido do mapa de furtos e roubos (19/12/2026): sem gravação de sessão até o consentimento (Entrega B) ser aprovado e publicado. Decisão de passar para as públicas é do Marcos.
+  '/furtos-e-roubos',
 ] as const;
 
 /** Rotas públicas em que o Clarity pode carregar. Existe para o teste obrigar uma decisão sempre
@@ -105,13 +107,19 @@ export function isClarityExcludedPath(pathname: string | null | undefined): bool
   return CLARITY_EXCLUDED_PREFIXES.some((pre) => p === pre || p.startsWith(`${pre}/`));
 }
 
+/** Chave para DESLIGAR o Clarity por variável de ambiente (fixada no build; mudar exige novo deploy). DESATIVADA por padrão: sem a variável, nada muda.
+ *  Com NEXT_PUBLIC_CLARITY_DESLIGADO=1 o Clarity não carrega em nenhuma rota (mesmo efeito de remover o ID do projeto, sem perder o ID). */
+export const clarityDesligadoPorVariavel = (): boolean => process.env.NEXT_PUBLIC_CLARITY_DESLIGADO === '1';
+
 export function shouldLoadClarity(opts: {
+  desligado?: boolean;
   projectId?: string | null;
   hostname?: string | null;
   pathname?: string | null;
   nodeEnv?: string | null;
 }): boolean {
   return (
+    !opts.desligado &&
     isValidClarityId(opts.projectId) &&
     opts.nodeEnv === 'production' &&
     isClarityHost(opts.hostname) &&

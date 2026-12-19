@@ -1,0 +1,6 @@
+categoria,nivel,slug,nome,municipio,periodo_inicio,periodo_fim,bos_furto_mais_roubo,bos_furto,bos_roubo,bos_com_furto_e_roubo,bos_furto_art156,fonte
+celular,estado,sao-paulo,Estado de São Paulo,,2026-01,2026-10,189184,121023,68217,56,40,SSP-SP celulares subtraídos (deduplicado)
+celular,municipio,sao-paulo,São Paulo (capital),São Paulo,2026-01,2026-10,125666,81944,43751,29,8,SSP-SP celulares subtraídos (deduplicado)
+celular,municipio,guarulhos,Guarulhos,Guarulhos,2026-01,2026-10,3942,2144,1799,1,0,SSP-SP celulares subtraídos (deduplicado)
+celular,bairro,pinheiros,Pinheiros,São Paulo,2026-01,2026-10,5468,4174,1297,3,0,SSP-SP celulares subtraídos (deduplicado)
+celular,bairro,bela-vista,Bela Vista,São Paulo,2026-01,2026-10,4514,3689,825,0,0,SSP-SP celulares subtraídos (deduplicado)

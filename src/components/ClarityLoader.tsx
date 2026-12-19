@@ -2,7 +2,9 @@
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { shouldLoadClarity, isClarityExcludedPath, isClarityHost } from '@/lib/clarity';
+import { shouldLoadClarity, isClarityExcludedPath, isClarityHost, clarityDesligadoPorVariavel } from '@/lib/clarity';
+import { instalarGuardaDeNavegacao } from '@/lib/clarityNavegacao';
+import { useMedicaoPermitida } from '@/components/ConsentimentoBanner';
 
 // Carrega o Microsoft Clarity (gravação de sessão + mapa de calor) só quando as regras de
 // src/lib/clarity.ts permitem: variável definida, produção, host oficial e rota pública.
@@ -10,7 +12,8 @@ import { shouldLoadClarity, isClarityExcludedPath, isClarityHost } from '@/lib/c
 
 declare global {
   interface Window {
-    clarity?: ((...args: unknown[]) => void) & { q?: unknown[] };
+    // `v` só existe enquanto o clarity.js está rodando (a versão); some quando ele para ou se suspende.
+    clarity?: ((...args: unknown[]) => void) & { q?: unknown[]; v?: string };
   }
 }
 
@@ -30,6 +33,16 @@ function injectClarity(id: string) {
     const y = l.getElementsByTagName(r)[0];
     y.parentNode?.insertBefore(t, y);
   })(window as Window & Record<string, any>, document, 'clarity', 'script', id);
+
+  // O clarity.js reinicia sozinho (250 ms depois) a cada mudança de URL por pushState/replaceState e, depois de 5 min sem
+  // «heartbeat» (aba em segundo plano no iPhone), suspende-se e volta a gravar no próximo toque/rolagem, em QUALQUER URL.
+  // Por isso não basta parar depois que o React troca de rota: (1) para ANTES de a navegação para área excluída chegar ao
+  // Clarity; (2) idem no voltar/avançar do navegador; (3) vigia: se, numa rota excluída, o Clarity estiver rodando, para de novo.
+  instalarGuardaDeNavegacao(window.history, window.location.href, stopClarity);
+  window.addEventListener('popstate', () => { if (isClarityExcludedPath(window.location.pathname)) stopClarity(); });
+  window.setInterval(() => {
+    if (window.clarity?.v && isClarityExcludedPath(window.location.pathname)) stopClarity();
+  }, 500);
 }
 
 // Navegação do app (sem recarregar): se o visitante saiu de uma página pública para uma área
@@ -49,9 +62,12 @@ function stopClarity() {
 
 export default function ClarityLoader({ projectId }: { projectId?: string }) {
   const pathname = usePathname();
+  const medicaoPermitida = useMedicaoPermitida(); // sempre true sem NEXT_PUBLIC_CONSENTIMENTO_ATIVO=1
 
   useEffect(() => {
     if (!projectId) return;
+    if (!medicaoPermitida) { stopClarity(); return; }
+    if (clarityDesligadoPorVariavel()) { stopClarity(); return; } // chave de desligar, DESATIVADA por padrão
     if (!isClarityHost(window.location.hostname)) return;
 
     if (isClarityExcludedPath(pathname)) {
@@ -69,6 +85,7 @@ export default function ClarityLoader({ projectId }: { projectId?: string }) {
           hostname: window.location.hostname,
           pathname: window.location.pathname,
           nodeEnv: process.env.NODE_ENV,
+          desligado: clarityDesligadoPorVariavel(),
         })
       ) {
         injectClarity(id);
@@ -89,7 +106,7 @@ export default function ClarityLoader({ projectId }: { projectId?: string }) {
       cancelled = true;
       window.removeEventListener('load', schedule);
     };
-  }, [pathname, projectId]);
+  }, [pathname, projectId, medicaoPermitida]);
 
   return null;
 }

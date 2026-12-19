@@ -1,0 +1,19 @@
+{
+  "categoria": "celular",
+  "rotulo": "Celulares",
+  "fonte_nome": "SSP-SP, base pública de celulares subtraídos (dado público)",
+  "fonte_url": "https://geo.ssp.sp.gov.br/assets/estatistica/transparencia/baseDados/celularesSub/CelularesSubtraidos_2026.xlsx",
+  "aba": "CELULAR_2026",
+  "rubricas": {
+    "Furto (art. 155)": "furto",
+    "Furto de coisa comum (art. 156)": "furto_art156",
+    "Roubo (art. 157)": "roubo"
+  },
+  "lugares": [
+    { "nivel": "estado", "slug": "sao-paulo", "nome": "Estado de São Paulo", "municipio": "" },
+    { "nivel": "municipio", "slug": "sao-paulo", "nome": "São Paulo (capital)", "municipio": "São Paulo", "cidades": ["S.PAULO", "SAO PAULO"] },
+    { "nivel": "municipio", "slug": "guarulhos", "nome": "Guarulhos", "municipio": "Guarulhos", "cidades": ["GUARULHOS"] },
+    { "nivel": "bairro", "slug": "pinheiros", "nome": "Pinheiros", "municipio": "São Paulo", "municipio_slug": "sao-paulo", "cidades": ["S.PAULO", "SAO PAULO"], "bairro": "PINHEIROS" },
+    { "nivel": "bairro", "slug": "bela-vista", "nome": "Bela Vista", "municipio": "São Paulo", "municipio_slug": "sao-paulo", "cidades": ["S.PAULO", "SAO PAULO"], "bairro": "BELA VISTA" }
+  ]
+}
