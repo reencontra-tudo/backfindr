@@ -25,8 +25,10 @@ describe('política de privacidade, seção 8', () => {
     expect(readFileSync('src/components/ClarityMask.tsx', 'utf8')).toContain('data-clarity-mask="True"');
     const cl = readFileSync('src/lib/clarity.ts', 'utf8');
     for (const r of ['/admin', '/dashboard', '/auth', '/checkout']) expect(cl).toContain(`'${r}'`);
-    expect(secao8).toMatch(/PostHog mascara textos e campos de formulário/);
-    expect(secao8).toMatch(/Clarity não grava as áreas logadas, administrativas, de login e de pagamento/);
+    expect(secao8).toContain('A gravação de sessões do PostHog está desativada na configuração do projeto.');
+    expect(secao8).toContain('é configurado para não iniciar nas áreas logadas do Backfindr (por exemplo, administração, painel do usuário e checkout)');
+    // sem afirmar gravação ou captura: a exclusão ainda não foi confirmada no painel do Clarity
+    expect(secao8).not.toMatch(/Clarity não grava|não captura/);
   });
   it('seção 5: texto do revisor travado palavra por palavra', () => {
     const secao5 = src.match(/title: '5\. Compartilhamento de Dados',[\s\S]*?content: '([^']*)'/)![1];
