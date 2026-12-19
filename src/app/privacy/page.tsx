@@ -47,7 +47,8 @@ export default function PrivacyPage() {
     },
     {
       title: '8. Cookies',
-      content: 'Utilizamos apenas cookies essenciais para autenticação e preferências de sessão. Não utilizamos cookies de rastreamento ou publicidade.',
+      // TEXTO A REVISAR por quem responde pela política (19/12/2026). Decisão do Marcos: consentimento adiado; Meta Pixel só para medir; dados usados internamente, não vendidos.
+      content: 'Utilizamos cookies essenciais para autenticação e preferências de sessão e um cookie próprio que registra de onde você chegou ao Backfindr (por até 90 dias). Também usamos ferramentas de medição de terceiros para entender como o serviço é usado e melhorá-lo: Google Analytics 4 (GA4), Meta Pixel, Microsoft Clarity (gravação de sessão e mapa de calor) e PostHog. Elas podem gravar cookies ou dados no seu navegador e receber informações como páginas visitadas, tipo de aparelho e interações. Procuramos mascarar textos e campos de formulário nas gravações de sessão, e o Clarity não grava as áreas logadas, administrativas, de login e de pagamento. Esses dados são usados internamente para medir o uso e o fluxo do serviço. Não vendemos dados pessoais. Você pode bloquear ou limitar cookies e rastreadores nas configurações do seu navegador.',
     },
     {
       title: '9. Contato DPO',
@@ -70,7 +71,7 @@ export default function PrivacyPage() {
         <div className="mb-10">
           <p className="text-teal-500 text-xs uppercase tracking-widest mb-3">Legal</p>
           <h1 className="text-3xl font-bold text-white tracking-tight mb-2">Política de Privacidade</h1>
-          <p className="text-white/30 text-sm">Última atualização: Junho de 2026</p>
+          <p className="text-white/30 text-sm">Última atualização: Dezembro de 2026</p>
         </div>
 
         <div className="space-y-8">
