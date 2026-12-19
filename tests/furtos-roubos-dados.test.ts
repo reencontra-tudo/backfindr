@@ -32,10 +32,10 @@ describe('furtos-e-roubos: dados', () => {
     expect(formataNumero(5468)).toBe('5.468');
     expect(urlCanonica(caminhoDe(achaLugar('celular')!))).toBe('https://backfindr.com/furtos-e-roubos/celular');
   });
-  it('«Como contamos» tem o aviso de que furto + roubo pode passar do total, e o bloco prático nasce pendente', () => {
+  it('«Como contamos» tem o aviso de que furto + roubo pode passar do total, e o bloco prático está aprovado (19/12/2026)', () => {
     const c = conteudoDe('celular')!;
     expect(c.comoContamos.join(' ')).toMatch(/pode passar|passar do total|maior que o total/i);
-    expect(c.textoPraticoAprovado).toBe(false);
+    expect(c.textoPraticoAprovado).toBe(true); // aprovado pelo Cido em 19/12/2026
     for (const p of c.passosPraticos) expect(p.fonte.url).toMatch(/^https:\/\//);
   });
   it('último parágrafo de «Como contamos» travado (sem promessa de identificar aparelho) e nenhum texto diz «gratuito» ou «grátis»', () => {
@@ -44,5 +44,13 @@ describe('furtos-e-roubos: dados', () => {
     expect(c.comoContamos[4]).toBe('Esta página mostra quantos celulares foram furtados e roubados em cada lugar. Ela não identifica nenhum aparelho específico.');
     const tudo = JSON.stringify(c) + readFileSync('src/components/furtos-roubos/cta.ts', 'utf8') + readFileSync('src/components/furtos-roubos/Pagina.tsx', 'utf8');
     expect(tudo).not.toMatch(/gratuit|gr[aá]tis/i);
+  });
+  it('aprovado: a marca «pendente de aprovação» só aparece se o texto NÃO estiver aprovado; o piloto continua escondido (noindex em metadados, layout e cabeçalho)', () => {
+    expect(conteudoDe('celular')!.textoPraticoAprovado).toBe(true);
+    expect(readFileSync('src/components/furtos-roubos/Pagina.tsx', 'utf8')).toMatch(/\{!c\.textoPraticoAprovado && <div[^>]*>[^]*pendente de aprovação/);
+    expect(readFileSync('src/app/furtos-e-roubos/layout.tsx', 'utf8')).toMatch(/robots: \{ index: false, follow: false \}/);
+    expect(readFileSync('src/lib/furtos-roubos/meta.ts', 'utf8')).toMatch(/robots: \{ index: false, follow: false \}/);
+    expect(readFileSync('src/app/furtos-e-roubos/page.tsx', 'utf8')).toMatch(/robots: \{ index: false, follow: false \}/);
+    expect(readFileSync('next.config.js', 'utf8')).toContain("{ source: '/furtos-e-roubos/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }");
   });
 });

@@ -69,7 +69,7 @@ export const CELULAR: CategoriaConteudo = {
       fonte: anatel,
     },
   ],
-  textoPraticoAprovado: false,
+  textoPraticoAprovado: true, // aprovado pelo Cido em 19/12/2026 (decisão registrada em DECISOES.md, MO-03); o piloto segue ESCONDIDO (noindex)
 };
 
 export const CATEGORIAS: Record<string, CategoriaConteudo> = { celular: CELULAR };
