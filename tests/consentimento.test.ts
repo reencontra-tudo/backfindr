@@ -49,10 +49,10 @@ describe('guarda: toda ferramenta não essencial passa pela decisão', () => {
   it('sem a variável o padrão é desligado (nada muda em produção ao fazer merge)', () => {
     expect(le('src/lib/consentimento.ts')).toMatch(/NEXT_PUBLIC_CONSENTIMENTO_ATIVO === '1'/);
   });
-  it('o evento do chamado não leva dado pessoal: só categoria, nível e origem', () => {
+  it('o evento do chamado não leva dado pessoal: só categoria, nível, posição do botão e origem', () => {
     const a = le('src/lib/feed/analytics.ts');
     const m = a.match(/furtosRoubosEvents = \{[\s\S]*?\n\};/)![0];
-    expect(m).toContain("{ categoria, nivel, origem: feedOrigin() }");
+    expect(m).toContain("{ categoria, nivel, posicao, origem: feedOrigin() }");
     expect(m).not.toMatch(/email|nome|telefone|user|titulo/i);
   });
 });

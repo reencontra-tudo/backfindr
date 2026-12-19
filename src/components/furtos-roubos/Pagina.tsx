@@ -2,12 +2,10 @@
 import Link from 'next/link';
 import s from './furtos.module.css';
 import CopiarTexto from './CopiarTexto';
-import CtaLink from './CtaLink';
-import { CTA_BOTAO, CTA_DESTINO, CTA_TEXTO, CTA_TITULO } from './cta';
-import { agregadoDe, caminhoDe, diasDoPeriodo, formataNumero, lugaresDe, mediaPorDia, mediaPorMes, periodoPorExtenso, type Lugar } from '@/lib/furtos-roubos/dados';
+import { BotaoCadastro, ComoFunciona, emLugar, Fecho, Futuros, tituloAbertura } from './Blocos';
+import { CTA_TITULO, PERGUNTA } from './cta';
+import { caminhoDe, diasDoPeriodo, formataNumero, lugaresDe, mediaPorDia, mediaPorMes, periodoPorExtenso, type Lugar } from '@/lib/furtos-roubos/dados';
 import { urlCanonica, type CategoriaConteudo } from '@/lib/furtos-roubos/categorias';
-
-export const tituloH1 = (c: CategoriaConteudo, l: Lugar) => c.tituloDoLugar(l.nome, l.nivel === 'estado');
 
 export function textoParaColar(c: CategoriaConteudo, l: Lugar): string {
   const periodo = periodoPorExtenso(l.periodo_inicio, l.periodo_fim);
@@ -15,7 +13,6 @@ export function textoParaColar(c: CategoriaConteudo, l: Lugar): string {
 }
 
 export default function Pagina({ c, l }: { c: CategoriaConteudo; l: Lugar }) {
-  const ag = agregadoDe(c.slug)!;
   const periodo = periodoPorExtenso(l.periodo_inicio, l.periodo_fim);
   const dias = diasDoPeriodo(l.periodo_inicio, l.periodo_fim);
   const outros = lugaresDe(c.slug).filter((x) => x !== l);
@@ -34,43 +31,26 @@ export default function Pagina({ c, l }: { c: CategoriaConteudo; l: Lugar }) {
             <span aria-hidden="true">📍</span>
             <span>Backfindr<small>FURTOS E ROUBOS · DADOS PÚBLICOS</small></span>
           </Link>
-          <h1>{tituloH1(c, l)}</h1>
-          <p className={s.lede}>Quantos boletins de ocorrência de furto e roubo de {c.objetoSingular} foram registrados {l.nivel === 'estado' ? 'no' : 'em'} {l.nome}, com base no dado público da SSP-SP.</p>
-          <span className={s.periodo}>{periodo} · só {c.objetoPlural} · dado público da SSP-SP</span>
-          <div className={s.totais}>
-            <div className={s.total}>
-              <div className={s.rot}>Boletins de furto e roubo</div>
-              <div className={s.num}>{formataNumero(l.total)}</div>
-              <div className={s.sub}>≈ {formataNumero(mediaPorMes(l))} por mês e ≈ {formataNumero(mediaPorDia(l))} por dia, em média, em {l.meses} meses ({dias} dias)</div>
-            </div>
-            <div className={s.total}>
-              <div className={s.rot}>Furtos</div>
-              <div className={`${s.num} ${s.numMenor}`}>{formataNumero(l.furto)}</div>
-              <div className={s.sub}>boletins com furto</div>
-            </div>
-            <div className={s.total}>
-              <div className={s.rot}>Roubos</div>
-              <div className={`${s.num} ${s.numMenor}`}>{formataNumero(l.roubo)}</div>
-              <div className={s.sub}>boletins com roubo</div>
-            </div>
-          </div>
-          <p className={s.nota}>O total é o número que vale: um mesmo boletim pode registrar furto e roubo, então a soma dos dois pode passar o total por uma diferença pequena. Fonte: SSP-SP, dado público. Dados de {ag.periodo_inicio.split('-').reverse().join('/')} a {ag.periodo_fim.split('-').reverse().join('/')}.</p>
+          <h1>{tituloAbertura(c, l)}</h1>
+          <span className={s.periodo}>{periodo[0].toUpperCase() + periodo.slice(1)} · boletins de ocorrência · dado público da SSP-SP</span>
+          <p className={s.pergunta}>{PERGUNTA}</p>
+          <BotaoCadastro c={c} l={l} posicao="abertura" />
         </div>
       </header>
 
       <main className={s.wrap}>
-        <section aria-labelledby="t-lugares">
-          <h2 id="t-lugares">{filhos.length ? `${niveis} desta página e outros lugares` : 'Outros lugares'}</h2>
-          <p className={s.secSub}>Cada lugar tem a sua própria página. Os recortes são diferentes entre si e não se somam.</p>
-          <ul className={s.chips}>
-            {[...filhos, ...outros.filter((x) => !filhos.includes(x))].map((x) => (
-              <li key={`${x.nivel}-${x.municipio_slug ?? ''}-${x.slug}`}><Link className={s.chip} href={caminhoDe(x)}>{x.nome}</Link></li>
-            ))}
-          </ul>
+        <section aria-labelledby="t-numeros" className={s.numeros}>
+          <h2 id="t-numeros">{l.nome} em números</h2>
+          <p>{formataNumero(l.total)} boletins de furto e roubo de {c.objetoSingular} — cerca de {formataNumero(mediaPorMes(l))} por mês, {formataNumero(mediaPorDia(l))} por dia.</p>
+          <p>Furtos: {formataNumero(l.furto)} · Roubos: {formataNumero(l.roubo)}. O total é o número que vale: um mesmo boletim pode registrar furto e roubo, então a soma dos dois pode passar do total.</p>
+          <p className={s.secSub}>As médias usam o período real da base: {periodo} ({dias} dias). Fonte: SSP-SP, dado público. Não é tempo real.</p>
         </section>
 
+        <Futuros c={c} l={l} />
+        <ComoFunciona l={l} />
+
         <section aria-labelledby="t-cartao">
-          <h2 id="t-cartao">Cartão para compartilhar</h2>
+          <h2 id="t-cartao">Manda para quem mora {emLugar(l)}</h2>
           <p className={s.secSub}>O número, o período, a fonte e o backfindr.com ficam dentro da própria imagem.</p>
           <div className={s.cartaoArea}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -85,6 +65,16 @@ export default function Pagina({ c, l }: { c: CategoriaConteudo; l: Lugar }) {
               </div>
             </div>
           </div>
+        </section>
+
+        <section aria-labelledby="t-lugares">
+          <h2 id="t-lugares">{filhos.length ? `${niveis} desta página e outros lugares` : 'Outros lugares'}</h2>
+          <p className={s.secSub}>Cada lugar tem a sua própria página. Os recortes são diferentes entre si e não se somam.</p>
+          <ul className={s.chips}>
+            {[...filhos, ...outros.filter((x) => !filhos.includes(x))].map((x) => (
+              <li key={`${x.nivel}-${x.municipio_slug ?? ''}-${x.slug}`}><Link className={s.chip} href={caminhoDe(x)}>{x.nome}</Link></li>
+            ))}
+          </ul>
         </section>
 
         <section aria-labelledby="t-pratico">
@@ -102,24 +92,14 @@ export default function Pagina({ c, l }: { c: CategoriaConteudo; l: Lugar }) {
           </ol>
         </section>
 
-        <div className={s.cta}>
-          <div>
-            <h2>{CTA_TITULO}</h2>
-            <p>{CTA_TEXTO}</p>
-          </div>
-          <div className={s.caixa}>
-            <div className={s.dom}>backfindr.com</div>
-            <p>Cadastro do seu celular no Backfindr.</p>
-            <CtaLink className={s.btn} href={CTA_DESTINO} categoria={c.slug} nivel={l.nivel}>{CTA_BOTAO}</CtaLink>
-          </div>
-        </div>
-
         <section aria-labelledby="t-metodo">
           <h2 id="t-metodo">Como contamos</h2>
           <div className={s.metodo}>
             {c.comoContamos.map((p, i) => <p key={i}>{p.replace('{periodo}', periodo)}</p>)}
           </div>
         </section>
+
+        <Fecho c={c} l={l} />
 
         <footer className={s.rodape}>
           Fonte: <a href={c.fonteUrl} rel="noopener noreferrer" target="_blank">{c.fonteNome}</a>. Os números mudam a cada atualização mensal da base. Não é tempo real.
