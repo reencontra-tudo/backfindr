@@ -305,11 +305,12 @@ function RegisterForm() {
               }
             </button>
 
-            <p className="text-white/20 text-xs text-center leading-relaxed">
-              Ao criar conta, você concorda com os{' '}
-              <Link href="/terms" className="text-white/40 hover:text-white transition-colors underline underline-offset-2">Termos de Uso</Link>
-              {' '}e{' '}
-              <Link href="/privacy" className="text-white/40 hover:text-white transition-colors underline underline-offset-2">Política de Privacidade</Link>.
+            <p className="text-white/50 text-xs text-center leading-relaxed">
+              Ao criar sua conta, você aceita os{' '}
+              <Link href="/terms" className="text-white/70 hover:text-white transition-colors underline underline-offset-2">Termos de Uso</Link>.
+              {' '}Consulte a{' '}
+              <Link href="/privacy" className="text-white/70 hover:text-white transition-colors underline underline-offset-2">Política de Privacidade</Link>
+              {' '}para entender como tratamos seus dados pessoais e como exercer seus direitos.
             </p>
           </form>
         </div>

@@ -1,55 +1,73 @@
-// A política não pode voltar a dizer que não há cookies de rastreamento enquanto GA4, Meta Pixel, Clarity e PostHog carregam (19/12/2026).
+// Política de privacidade: seções 1, 2, 5 e 8 conforme o revisor (19/12/2026). Os trechos «PREENCHER:» ficam até o Marcos/revisor completarem;
+// o teste trava o que já está afirmado e exige que cada afirmação tenha apoio no código.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-const src = readFileSync('src/app/privacy/page.tsx', 'utf8');
-const secao8 = src.match(/title: '8\. Cookies',[\s\S]*?content: '([^']*)'/)![1];
+const le = (p: string) => readFileSync(p, 'utf8');
+const src = le('src/app/privacy/page.tsx');
+const sec = (n: string) => src.match(new RegExp("title: '" + n + "\\. [^']*',[\\s\\S]*?content: '([^']*)'"))![1];
+const [s1, s2, s5, s8] = [sec('1'), sec('2'), sec('5'), sec('8')];
 
-describe('política de privacidade, seção 8', () => {
-  it('não afirma mais «sem cookies de rastreamento»', () => {
-    expect(src).not.toMatch(/Não utilizamos cookies de rastreamento/);
-    expect(src).not.toMatch(/Utilizamos apenas cookies essenciais/);
+describe('política: nada de afirmação antiga e nada que o código não prova', () => {
+  it('não afirma «sem cookies de rastreamento», «anônimos» nem «exclusivamente»; sem «ceder», anunciantes ou Meta Pixel nas seções', () => {
+    expect(src).not.toMatch(/Não utilizamos cookies de rastreamento|Utilizamos apenas cookies essenciais/);
+    for (const t of [s1, s2, s5, s8]) {
+      expect(t).not.toMatch(/an[ôo]nimos|exclusivamente|ceder|anunciante|Meta Pixel|usados internamente/i);
+    }
   });
-  it('cita as três ferramentas que carregam e a finalidade de medir', () => {
-    for (const t of ['Google Analytics 4', 'Microsoft Clarity', 'gravação de sessão', 'mapa de calor', 'PostHog']) expect(secao8).toContain(t);
-    expect(secao8).toMatch(/medir o uso/);
+  it('NÃO afirma que o Clarity exclui áreas logadas (só depois da correção estar no ar)', () => {
+    for (const t of [s1, s2, s5, s8]) expect(t).not.toMatch(/não grava as áreas|áreas logadas|administrativas/i);
   });
-  it('não cita o Meta Pixel (não carrega em produção) e deixa o aviso para reincluir', () => {
-    expect(secao8).not.toMatch(/Meta Pixel/);
+  it('comentários de revisão e de reinclusão do Meta Pixel mantidos', () => {
+    expect(src).toContain('TEXTO A REVISAR por quem responde pela política');
     expect(src).toContain('Reincluir Meta Pixel na política no mesmo dia em que o NEXT_PUBLIC_META_PIXEL_ID for configurado');
+    expect(src.match(/A REVISAR por quem responde pela política \(19\/12\/2026\): esta seção foi alinhada/g)).toHaveLength(2);
   });
-  it('mascaramento descrito confere com o código; áreas sem gravação do Clarity conferem com clarity.ts', () => {
-    const ph = readFileSync('src/providers/PostHogProvider.tsx', 'utf8');
-    expect(ph).toMatch(/mask_all_text:\s+true/);
-    expect(ph).toMatch(/maskAllInputs: true/);
-    expect(readFileSync('src/components/ClarityMask.tsx', 'utf8')).toContain('data-clarity-mask="True"');
-    const cl = readFileSync('src/lib/clarity.ts', 'utf8');
-    for (const r of ['/admin', '/dashboard', '/auth', '/checkout']) expect(cl).toContain(`'${r}'`);
-    expect(secao8).toMatch(/PostHog mascara textos e campos de formulário/);
-    expect(secao8).toMatch(/Clarity não grava as áreas logadas, administrativas, de login e de pagamento/);
-  });
-  it('seção 5: texto do revisor travado palavra por palavra', () => {
-    const secao5 = src.match(/title: '5\. Compartilhamento de Dados',[\s\S]*?content: '([^']*)'/)![1];
-    expect(secao5).toBe('Compartilhamos dados pessoais com fornecedores de hospedagem e e-mail para operar o serviço e com os fornecedores das ferramentas Google Analytics 4, Microsoft Clarity e PostHog para as finalidades de análise de uso descritas na seção 8. O Microsoft Clarity realiza gravação de sessões de navegação. Também podemos compartilhar dados para cumprir obrigações legais ou ordens judiciais e, quando a base legal aplicável for o consentimento, mediante sua obtenção. Não vendemos dados pessoais.');
-    for (const t of ['Google Analytics 4', 'Microsoft Clarity', 'PostHog', 'gravação de sessões', 'Não vendemos dados pessoais.']) expect(secao5).toContain(t);
-    expect(secao5).not.toMatch(/ceder|anunciante|Meta Pixel/i);
-  });
-  it('diz que não vendemos dados pessoais e que o navegador pode bloquear', () => {
-    expect(secao8).toContain('Não vendemos dados pessoais.');
-    expect(secao8).toMatch(/bloquear ou limitar/);
-  });
-  it('sem «ceder», sem anunciantes, sem promessa de banner ou de «só depois do aceite»', () => {
-    expect(secao8).not.toMatch(/ceder|cess[aã]o|anunciante|banner|aceite|aceitar|consentimento/i);
-  });
+});
 
-  it('seções 1 e 2 alinhadas às seções 5 e 8: trechos novos travados, sem «anônimos» nem «exclusivamente»', () => {
-    const sec = (n: string) => src.match(new RegExp("title: '" + n + "\\. [^']*',[\\s\\S]*?content: '([^']*)'"))![1];
-    const s1 = sec('1'); const s2 = sec('2');
-    expect(s1).toContain('dados de uso e de navegação (como páginas visitadas, tipo de aparelho e interações) para medir e melhorar o serviço');
-    expect(s2).toContain('Seus dados são usados para: autenticar sua conta, operar o sistema de QR Codes e matching, enviar notificações sobre seus objetos, mediar comunicações com outros usuários e medir o uso do serviço (seção 8).');
+describe('seção 8', () => {
+  it('cita GA4, Clarity e PostHog e os fatos verificados', () => {
+    for (const t of ['Google Analytics 4', 'Microsoft Clarity', 'PostHog']) expect(s8).toContain(t);
+    expect(s8).toContain('modo de mascaramento rígido, em que todo o texto da tela é mascarado');
+    expect(s8).toContain('o PostHog não grava sessões');
+    expect(s8).toContain('bf_acquisition');
+    expect(s8).toContain('atribuição de origem da visita');
+    expect(s8).toContain('vale por 90 dias, sem ser renovado a cada visita');
+    expect(s8).toContain('O Backfindr utiliza esses dados para medir o uso, analisar os fluxos de navegação e melhorar o serviço, com o apoio dos fornecedores indicados na seção 5. Não vendemos dados pessoais.');
+    expect(s8).toMatch(/bloquear ou limitar cookies/);
+  });
+  it('retenção por ferramenta: PREENCHER (nada inventado)', () => {
+    expect(s8).toContain('Google Analytics 4: PREENCHER: prazo; Microsoft Clarity: PREENCHER: prazo; PostHog: PREENCHER: prazo');
+  });
+  it('confere com o código: cookie de 90 dias gravado só se não existir; PostHog só com id interno; replay não configurado como ligado por nós', () => {
+    const mw = le('src/middleware.ts');
+    expect(mw).toContain('60 * 60 * 24 * 90');
+    expect(mw).toMatch(/if \(existing\) return response;/);
+    expect(le('src/providers/PostHogProvider.tsx')).toMatch(/identify:\s*\(userId: string\)\s*=>\s*\{\s*posthog\.identify\(userId\);\s*\}/);
+    expect(le('src/app/api/v1/auth/register/route.ts')).toContain('landing_page');
+  });
+});
+
+describe('seções 1, 2 e 5', () => {
+  it('seção 1: dados de uso e de navegação, com o identificador interno', () => {
+    expect(s1).toContain('dados de uso e de navegação (como páginas visitadas, tipo de aparelho e interações, associados ao identificador interno da sua conta quando você está conectado) para medir e melhorar o serviço');
+    expect(s1).toContain('Quando você utiliza o login via Google');
+  });
+  it('seção 2: frase do Marcos, base legal a preencher, trechos preservados', () => {
+    expect(s2).toContain('mediar comunicações com outros usuários e medir o uso do serviço (seção 8).');
+    expect(s2).toContain('O Backfindr utiliza esses dados para medir o uso, analisar os fluxos de navegação e melhorar o serviço, com o apoio dos fornecedores indicados na seção 5. Não vendemos dados pessoais.');
+    expect(s2).toContain('PREENCHER: base legal');
     expect(s2).toContain('Nunca vendemos seus dados a terceiros.');
     expect(s2).toMatch(/Google OAuth/);
-    for (const t of [s1, s2]) expect(t).not.toMatch(/an[ôo]nimos|exclusivamente/i);
-    expect(src.match(/A REVISAR por quem responde pela política \(19\/12\/2026\): esta seção foi alinhada/g)).toHaveLength(2);
+  });
+  it('seção 5: texto do revisor intacto + transferência internacional (EUA do PostHog; o resto a preencher)', () => {
+    expect(s5.startsWith('Compartilhamos dados pessoais com fornecedores de hospedagem e e-mail para operar o serviço e com os fornecedores das ferramentas Google Analytics 4, Microsoft Clarity e PostHog para as finalidades de análise de uso descritas na seção 8. O Microsoft Clarity realiza gravação de sessões de navegação. Também podemos compartilhar dados para cumprir obrigações legais ou ordens judiciais e, quando a base legal aplicável for o consentimento, mediante sua obtenção. Não vendemos dados pessoais.')).toBe(true);
+    expect(s5).toContain('o PostHog trata dados nos Estados Unidos');
+    expect(s5).toContain('país de tratamento do Google Analytics 4: PREENCHER: país');
+    expect(s5).toContain('país de tratamento do Microsoft Clarity: PREENCHER: país');
+    expect(s5).toContain('mecanismo de transferência e contratos aplicáveis: PREENCHER: mecanismo e contratos');
+  });
+  it('há exatamente 7 marcas «PREENCHER:» (nada além do pedido); o PR não pode ser mesclado antes de zerá-las', () => {
+    expect(src.match(/PREENCHER:/g)).toHaveLength(7);
   });
 });

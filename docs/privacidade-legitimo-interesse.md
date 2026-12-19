@@ -1,0 +1,33 @@
+# Avaliação de legítimo interesse: medição de uso do Backfindr (modelo)
+
+Estado: **RASCUNHO** de 19/12/2026. Preenchido só com o que o código prova; o restante está marcado «PREENCHER pelo Marcos/revisor». Não é parecer jurídico.
+A decisão sobre manter as ferramentas ligadas está registrada em DECISOES.md (MO-05).
+
+## 1. Finalidade
+- Medir o uso do serviço, analisar os fluxos de navegação e melhorar o serviço (texto da Política, seções 2 e 8).
+- Atribuir a origem da visita (cookie próprio `bf_acquisition`, `src/middleware.ts`).
+- PREENCHER pelo Marcos/revisor: finalidade comercial específica, se houver (ex.: aquisição de usuários).
+
+## 2. Necessidade
+O que cada ferramenta coleta, segundo o código:
+| Ferramenta | O que faz | Prova |
+|---|---|---|
+| Google Analytics 4 | `config` com `page_path` e `send_page_view`; nenhum `user_id`, nenhum evento personalizado | `src/components/TrackingScripts.tsx` |
+| Microsoft Clarity | gravação de interação com a página; mascaramento «Rígido» configurado na conta do Clarity (informado pelo Marcos em 19/12/2026, vale para gravações novas); mascaramento adicional por pasta no código; carrega só em backfindr.com | `src/lib/clarity.ts`, `src/components/ClarityLoader.tsx`, `src/components/ClarityMask.tsx` |
+| PostHog | eventos de uso e `identify` só com o id interno da conta, sem e-mail nem nome; texto e atributos mascarados; replay de sessões nunca ligado no projeto (informado pelo Marcos em 19/12/2026); região EUA (informado pelo Marcos) | `src/providers/PostHogProvider.tsx` (init e `identify`) |
+| Cookie `bf_acquisition` | UTM, site de origem e página de entrada; 90 dias; gravado só se ainda não existe (não renova); copiado para `users` no cadastro | `src/middleware.ts`, `src/app/api/v1/auth/register/route.ts` |
+- PREENCHER pelo Marcos/revisor: por que a medição agregada não bastaria (necessidade de gravar interação).
+
+## 3. Expectativas do titular
+- A Política passa a descrever as ferramentas (seções 1, 2, 5 e 8) e o cadastro informa a Política junto ao botão.
+- PREENCHER pelo Marcos/revisor: avaliação de que o visitante de um site de achados e perdidos espera ser medido; peso da gravação de sessão.
+
+## 4. Salvaguardas (do código)
+- Clarity: lista de rotas em que não carrega (`CLARITY_EXCLUDED_PREFIXES`), guarda de navegação SPA que o interrompe antes da rota excluída (este PR), chave `NEXT_PUBLIC_CLARITY_DESLIGADO` para desligar (desativada por padrão).
+- PostHog: `mask_all_text`, `mask_all_element_attributes`, `maskAllInputs`, saneamento de URL com token (`src/lib/trackingGuard.ts`).
+- GA4 e Meta Pixel: não carregam em páginas com token na URL (`trackingGuard`). O Meta Pixel não roda em produção (ID não configurado em 19/12/2026).
+- Dados não vendidos (decisão do Marcos, 19/12/2026).
+- PREENCHER pelo Marcos/revisor: prazos de retenção por ferramenta; mecanismo de transferência internacional e contratos; como o titular se opõe (canal e prazo); responsável pela revisão e data.
+
+## 5. Decisão
+PREENCHER pelo Marcos/revisor: conclusão da avaliação, data e responsável.
