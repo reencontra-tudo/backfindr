@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
 import { isTrackingBlocked } from '@/lib/trackingGuard';
+import { useMedicaoPermitida } from '@/components/ConsentimentoBanner';
 
 // Google Analytics 4 e Meta Pixel. Os scripts e as estratégias de carregamento são exatamente os que
 // estavam no layout raiz; a única diferença é que NÃO são carregados em páginas com token na URL
@@ -12,12 +13,13 @@ import { isTrackingBlocked } from '@/lib/trackingGuard';
 export default function TrackingScripts({ gaId, pixelId }: { gaId?: string; pixelId?: string }) {
   const pathname = usePathname();
   const [allowed, setAllowed] = useState(false);
+  const medicaoPermitida = useMedicaoPermitida(); // sem NEXT_PUBLIC_CONSENTIMENTO_ATIVO=1 é sempre true (comportamento de antes)
 
   useEffect(() => {
     setAllowed(!isTrackingBlocked(window.location.pathname, window.location.search, window.location.hash));
   }, [pathname]);
 
-  if (!allowed) return null;
+  if (!allowed || !medicaoPermitida) return null;
 
   return (
     <>

@@ -1,14 +1,19 @@
 'use client';
 
-import posthog from 'posthog-js';
+import posthogSdk from 'posthog-js';
 import { PostHogProvider as PHProvider } from 'posthog-js/react';
 import { useEffect, Suspense } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { sanitizePostHogProps, sanitizeTrackedUrl } from '@/lib/trackingGuard';
+import { consentimentoAtivo, EVENTO_CONSENTIMENTO, lerEscolha, medicaoPermitida } from '@/lib/consentimento';
 
 // ─── Init ─────────────────────────────────────────────────────────────────────
-if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_POSTHOG_KEY) {
-  posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY, {
+let iniciado = false;
+function iniciarPostHog() {
+  const chave = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+  if (iniciado || typeof window === 'undefined' || !chave) return;
+  iniciado = true;
+  posthogSdk.init(chave, {
     api_host:          process.env.NEXT_PUBLIC_POSTHOG_HOST ?? 'https://app.posthog.com',
     capture_pageview:  false, // manual via usePageView
     capture_pageleave: true,
@@ -34,6 +39,19 @@ if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_POSTHOG_KEY) {
   });
 }
 
+// Sem NEXT_PUBLIC_CONSENTIMENTO_ATIVO=1 inicia agora, exatamente como antes. Com ele, só inicia com «aceito» (na carga ou quando a pessoa aceitar):
+// antes disso o PostHog não faz NENHUMA chamada de rede e não grava nada no navegador.
+if (!consentimentoAtivo() || lerEscolha() === 'aceito') iniciarPostHog();
+
+// O restante do arquivo continua chamando `posthog.capture(...)`/`identify`/`reset` como antes (testes existentes travam esse texto).
+// `posthog` agora é este envoltório: antes de o SDK iniciar (consentimento ligado e ainda sem «aceito») `capture` é ignorado em silêncio;
+// depois de iniciar (ou sempre, com o consentimento desligado) repassa tudo ao SDK, sem alterar argumentos.
+const posthog = {
+  capture: (...a: Parameters<typeof posthogSdk.capture>) => { if (iniciado) posthogSdk.capture(...a); },
+  identify: (...a: Parameters<typeof posthogSdk.identify>) => { if (iniciado) posthogSdk.identify(...a); },
+  reset: (...a: Parameters<typeof posthogSdk.reset>) => { if (iniciado) posthogSdk.reset(...a); },
+};
+
 // ─── Page view tracker ────────────────────────────────────────────────────────
 function PageViewTrackerInner() {
   const pathname     = usePathname();
@@ -56,11 +74,26 @@ function PageViewTracker() {
   );
 }
 
+// Segue a escolha do banner (só com NEXT_PUBLIC_CONSENTIMENTO_ATIVO=1): «Aceitar» inicia (ou religa) a captura; «Recusar» desliga.
+function ConsentimentoPostHog() {
+  useEffect(() => {
+    if (!consentimentoAtivo()) return;
+    const aplica = () => {
+      if (medicaoPermitida(true, lerEscolha())) { if (iniciado) posthogSdk.opt_in_capturing(); else iniciarPostHog(); }
+      else if (iniciado) posthogSdk.opt_out_capturing();
+    };
+    window.addEventListener(EVENTO_CONSENTIMENTO, aplica);
+    return () => window.removeEventListener(EVENTO_CONSENTIMENTO, aplica);
+  }, []);
+  return null;
+}
+
 // ─── Provider ─────────────────────────────────────────────────────────────────
 export function PostHogProvider({ children }: { children: React.ReactNode }) {
   return (
-    <PHProvider client={posthog}>
+    <PHProvider client={posthogSdk}>
       <PageViewTracker />
+      <ConsentimentoPostHog />
       {children}
     </PHProvider>
   );
