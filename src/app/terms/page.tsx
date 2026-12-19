@@ -36,7 +36,7 @@ export default function TermsPage() {
     },
     {
       title: '5. Privacidade e Dados',
-      content: 'Coletamos apenas os dados necessários para o funcionamento da plataforma: nome, e-mail, descrição dos objetos e localização aproximada. Seus dados de contato nunca são expostos publicamente. A comunicação entre usuários é mediada pelo Backfindr para proteger sua privacidade.',
+      content: 'Coletamos apenas os dados necessários para o funcionamento da plataforma: nome, e-mail, descrição dos objetos e localização aproximada. Seu e-mail e seu telefone não aparecem nas páginas públicas dos objetos. A conversa entre quem achou e o dono acontece na área de mensagens do Backfindr, e o Backfindr não garante a identidade de quem avisa nem que haverá resposta. Veja a Política de Privacidade para os detalhes e os prazos de guarda.',
     },
     {
       title: '6. QR Codes e Objetos',
