@@ -35,7 +35,7 @@ export default function PrivacyPage() {
     },
     {
       title: '5. Compartilhamento de Dados',
-      content: 'Não compartilhamos seus dados pessoais com terceiros, exceto: quando exigido por lei ou ordem judicial, com provedores de serviço essenciais (hospedagem, e-mail) sob acordo de confidencialidade, e mediante seu consentimento explícito.',
+      content: 'Não compartilhamos seus dados pessoais com terceiros, exceto: quando exigido por lei ou ordem judicial, com provedores de serviço essenciais (hospedagem, e-mail) sob acordo de confidencialidade, e mediante seu consentimento explícito. As ferramentas de medição de terceiros descritas na seção 8 recebem dados de navegação para essa finalidade. Não vendemos dados pessoais.',
     },
     {
       title: '6. Seus Direitos (LGPD)',
@@ -47,8 +47,9 @@ export default function PrivacyPage() {
     },
     {
       title: '8. Cookies',
-      // TEXTO A REVISAR por quem responde pela política (19/12/2026). Decisão do Marcos: consentimento adiado; Meta Pixel só para medir; dados usados internamente, não vendidos.
-      content: 'Utilizamos cookies essenciais para autenticação e preferências de sessão e um cookie próprio que registra de onde você chegou ao Backfindr (por até 90 dias). Também usamos ferramentas de medição de terceiros para entender como o serviço é usado e melhorá-lo: Google Analytics 4 (GA4), Meta Pixel, Microsoft Clarity (gravação de sessão e mapa de calor) e PostHog. Elas podem gravar cookies ou dados no seu navegador e receber informações como páginas visitadas, tipo de aparelho e interações. Procuramos mascarar textos e campos de formulário nas gravações de sessão, e o Clarity não grava as áreas logadas, administrativas, de login e de pagamento. Esses dados são usados internamente para medir o uso e o fluxo do serviço. Não vendemos dados pessoais. Você pode bloquear ou limitar cookies e rastreadores nas configurações do seu navegador.',
+      // TEXTO A REVISAR por quem responde pela política (19/12/2026). Decisão do Marcos: consentimento adiado; dados usados internamente, não vendidos.
+      // Reincluir Meta Pixel na política no mesmo dia em que o NEXT_PUBLIC_META_PIXEL_ID for configurado (em 19/12/2026 o pixelId vinha como $undefined em produção).
+      content: 'Utilizamos cookies essenciais para autenticação e preferências de sessão e um cookie próprio que registra de onde você chegou ao Backfindr (por até 90 dias). Também usamos ferramentas de medição de terceiros para entender como o serviço é usado e melhorá-lo: Google Analytics 4 (GA4), Microsoft Clarity (gravação de sessão e mapa de calor) e PostHog. Elas podem gravar cookies ou dados no seu navegador e receber informações como páginas visitadas, tipo de aparelho e interações. Nas gravações de sessão, o PostHog mascara textos e campos de formulário, e o Clarity mascara o conteúdo das páginas de ocorrências e dos fluxos de cadastro; o Clarity não grava as áreas logadas, administrativas, de login e de pagamento. Esses dados são usados internamente para medir o uso e o fluxo do serviço. Não vendemos dados pessoais. Você pode bloquear ou limitar cookies e rastreadores nas configurações do seu navegador.',
     },
     {
       title: '9. Contato DPO',
