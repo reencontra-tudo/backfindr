@@ -49,9 +49,16 @@ describe('guarda de navegação SPA', () => {
     const { h } = fakeHistory();
     let n = 0;
     instalarGuardaDeNavegacao(h, BASE, () => { n++; });
-    for (const rota of ['/feed', '/flow/lost', '/blog/x', '/administradores', '/dashboardx', '/furtos-e-roubos']) h.pushState({}, '', rota);
+    for (const rota of ['/feed', '/flow/lost', '/blog/x', '/administradores', '/dashboardx']) h.pushState({}, '', rota);
     h.pushState({}, '', undefined); h.pushState({}, '', null); h.pushState({}, '', '');
     expect(n).toBe(0);
+  });
+  it('o piloto /furtos-e-roubos também para o Clarity (excluído no PR do piloto)', () => {
+    const { h } = fakeHistory();
+    let n = 0;
+    instalarGuardaDeNavegacao(h, BASE, () => { n++; });
+    h.pushState({}, '', '/furtos-e-roubos/celular/sao-paulo');
+    expect(n).toBe(1);
   });
   it('desfaz a instalação', () => {
     const { h } = fakeHistory();

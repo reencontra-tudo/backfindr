@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import s from './furtos.module.css';
 import CopiarTexto from './CopiarTexto';
+import CtaLink from './CtaLink';
 import { CTA_BOTAO, CTA_DESTINO, CTA_TEXTO, CTA_TITULO } from './cta';
 import { agregadoDe, caminhoDe, diasDoPeriodo, formataNumero, lugaresDe, mediaPorDia, mediaPorMes, periodoPorExtenso, type Lugar } from '@/lib/furtos-roubos/dados';
 import { urlCanonica, type CategoriaConteudo } from '@/lib/furtos-roubos/categorias';
@@ -109,7 +110,7 @@ export default function Pagina({ c, l }: { c: CategoriaConteudo; l: Lugar }) {
           <div className={s.caixa}>
             <div className={s.dom}>backfindr.com</div>
             <p>Cadastro do seu celular no Backfindr.</p>
-            <Link className={s.btn} href={CTA_DESTINO}>{CTA_BOTAO}</Link>
+            <CtaLink className={s.btn} href={CTA_DESTINO} categoria={c.slug} nivel={l.nivel}>{CTA_BOTAO}</CtaLink>
           </div>
         </div>
 
