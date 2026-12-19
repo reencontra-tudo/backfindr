@@ -4,16 +4,15 @@
 // (perdido/roubado × achado), ordem das datas da OCORRÊNCIA, nenhum sinal público, contas diferentes, par avaliado uma vez só.
 // Só roda com IMEI_MATCH_ATIVO=1 + MATCHING_ATIVO=1 + MENSAGENS_ATIVO=1 (ver cripto.ts). Falha aqui nunca derruba quem chamou.
 import { query } from '@/lib/db';
-import { donoRecebeAvisos, notificarSino, registrarSistema, tituloLimpo } from '@/lib/conversas';
+import { donoRecebeAvisos, registrarSistema, tituloLimpo } from '@/lib/conversas';
 import { avisarDono } from '@/lib/conversasAviso';
+import { TEXTO_AVISO_AUTOMATICO } from '@/lib/conversasMarca';
 import { recordEvent } from '@/lib/events';
 import { SYSTEM_ACCOUNT_ID } from '@/lib/systemAccount';
 import { objetoEhNovoParaMatching, ordemDeDatasValida, ehSinalPublico, papeisDoPar, statusDosCandidatos } from '@/lib/matchingFiltro';
 import { imeiMatchAtivo } from './cripto';
 
-export const TEXTO_PRIMEIRA_MENSAGEM_IMEI = 'O número de identificação do aparelho informado no cadastro de um objeto achado coincide com o do seu cadastro. Você decide se quer conversar.';
-export const TEXTO_SINO_ACHADOR = 'O número de identificação do aparelho que você cadastrou coincide com o de outro cadastro. O dono foi avisado e decide se quer conversar. Não há garantia de resposta.';
-export const TITULO_SINO_ACHADOR = 'Aviso enviado ao dono';
+export const TEXTO_PRIMEIRA_MENSAGEM_IMEI = TEXTO_AVISO_AUTOMATICO; // fixo, sem o identificador; quem achou só vê a conversa depois do aceite do dono
 
 interface Linha { id: string; user_id: string | null; status: string; title: string; category: string; source: string | null; is_legacy: boolean | null; created_at: unknown; occurrence_date: unknown }
 
@@ -77,8 +76,9 @@ async function abrirConversaDoPar(perdido: Linha, achado: Linha): Promise<boolea
   await registrarSistema(conversaId, TEXTO_PRIMEIRA_MENSAGEM_IMEI);
   await query(`UPDATE imei_matches SET conversa_id = $1 WHERE id = $2`, [conversaId, marca.rows[0].id]);
   recordEvent({ object_id: perdido.id, type: 'conversa_aviso', title: 'Aviso por identificação do aparelho (aguardando o dono)', source: 'system', metadata: { conversa_id: conversaId, via: 'identificador' } }).catch(() => {});
-  // Os dois lados: o dono (sino + push + e-mail de texto fixo, só se puder receber) e o achador (sino de texto fixo, só se puder receber).
+  // SÓ o dono é avisado (sino + push + e-mail de texto fixo, se puder receber). Quem achou não recebe NADA agora: nem sino, push, e-mail ou mensagem;
+  // saber que houve coincidência antes de o dono decidir permitiria testar se um identificador consta como perdido. Ele só vê algo quando o dono ACEITA
+  // (rota aceitar: sino e push com texto fixo que não cita o identificador).
   if (await donoRecebeAvisos(donoId, perdido.id)) await avisarDono(donoId, conversaId, { id: perdido.id, title: perdido.title, category: perdido.category, status: perdido.status });
-  if (await donoRecebeAvisos(achadorId, achado.id)) await notificarSino(achadorId, { tipo: 'conversa_aviso_achador', titulo: TITULO_SINO_ACHADOR, texto: TEXTO_SINO_ACHADOR, conversaId });
   return true;
 }

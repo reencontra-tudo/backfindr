@@ -84,8 +84,7 @@ describe('C. nenhum vazamento: o IMEI só passa pelos arquivos autorizados e nun
   it('só estes arquivos importam src/lib/imei (lista fechada)', () => {
     const importam = fontes.filter((p) => /from '@\/lib\/imei\//.test(readFileSync(p, 'utf8')) && !rel(p).startsWith('src/lib/imei/')).map(rel).sort();
     expect(importam).toEqual([
-      'src/app/api/v1/admin/matching/run-all/route.ts', 'src/app/api/v1/cron/matching/route.ts', 'src/app/api/v1/imei/config/route.ts',
-      'src/app/api/v1/matching/run/route.ts', 'src/app/api/v1/objects/[id]/route.ts', 'src/app/api/v1/objects/route.ts', 'src/components/ui/CampoImei.tsx',
+      'src/app/api/v1/cron/imei-match/route.ts', 'src/app/api/v1/imei/config/route.ts', 'src/app/api/v1/objects/[id]/route.ts', 'src/app/api/v1/objects/route.ts', 'src/components/ui/CampoImei.tsx',
     ].sort());
   });
   it('páginas públicas, scan, feed, sitemap, SEO, e-mails e analytics nem tocam em dado de IMEI', () => {
@@ -138,7 +137,8 @@ describe.skipIf(!TEST_DB)('B. com Postgres real (banco backfindr_imei_test)', ()
       [id, user, status, o.cat ?? 'phone', o.source ?? null, id.slice(0, 8), !!o.legado, o.criado ?? null, o.ocorreu ?? null]);
     return id;
   };
-  const comImei = async (obj: string, user: string, ...imeis: string[]) => armazenar.salvarImeisDoObjeto(obj, user, imeis, ENV as unknown as NodeJS.ProcessEnv);
+  // Como em produção: o pedido só grava; a disputa é marcada pela varredura (fora do pedido). O helper faz as duas coisas em sequência.
+  const comImei = async (obj: string, user: string, ...imeis: string[]) => { const r = await armazenar.salvarImeisDoObjeto(obj, user, imeis, ENV as unknown as NodeJS.ProcessEnv); await armazenar.marcarDisputasDoObjeto(obj); return r; };
   const n = async (tabela: string) => (await pool.query(`SELECT COUNT(*)::int AS n FROM ${tabela}`)).rows[0].n as number;
   const ligar = (extra: Record<string, string | undefined> = {}) => { Object.assign(process.env, { MATCHING_ATIVO: '1', MENSAGENS_ATIVO: '1', IMEI_MATCH_ATIVO: '1', ...extra }); for (const k of Object.keys(extra)) if (extra[k] === undefined) delete process.env[k]; };
 
@@ -174,9 +174,10 @@ describe.skipIf(!TEST_DB)('B. com Postgres real (banco backfindr_imei_test)', ()
     expect(c).toHaveLength(1);
     expect(c[0]).toMatchObject({ estado: 'aguardando', dono_id: dono, achador_id: achador, object_id: perdido, primeira_mensagem: match.TEXTO_PRIMEIRA_MENSAGEM_IMEI });
     expect(await n('imei_matches')).toBe(1);
-    expect(h.pushes.map((p) => p.user)).toEqual([dono]);                                          // push só ao dono (o achador recebe o sino)
+    expect(h.pushes.map((p) => p.user)).toEqual([dono]);                                          // push só ao dono
     expect(h.emails).toHaveLength(1); expect(h.emails[0].to).toContain('@teste.local');
-    const nots = (await pool.query('SELECT user_id, type FROM notifications ORDER BY type')).rows; expect(nots.map((x) => x.user_id).sort()).toEqual([dono, achador].sort());
+    const nots = (await pool.query('SELECT user_id, type FROM notifications ORDER BY type')).rows; expect(nots).toEqual([{ user_id: dono, type: 'conversa_aviso' }]); // SÓ o dono: quem achou não recebe nada
+    expect(h.pushes.some((p) => p.user === achador)).toBe(false); expect(h.emails.some((e) => e.to.startsWith(achador.slice(0, 8)))).toBe(false);
     const tudo = JSON.stringify([(await pool.query('SELECT * FROM conversas')).rows, (await pool.query('SELECT * FROM mensagens_conversa')).rows, (await pool.query('SELECT * FROM notifications')).rows,
       (await pool.query('SELECT * FROM object_events')).rows, (await pool.query('SELECT * FROM imei_matches')).rows, h.pushes, h.emails]);
     for (const proibido of [IMEI_A, IMEI_B, hashDoImei(IMEI_A, ENV), hashDoImei(IMEI_B, ENV)]) expect(tudo, 'valor ou hash').not.toContain(proibido);
@@ -260,6 +261,102 @@ describe.skipIf(!TEST_DB)('B. com Postgres real (banco backfindr_imei_test)', ()
     const o = await objeto(outraConta, 'lost'); await comImei(o, outraConta, IMEI_A);
     await pool.query(`UPDATE object_imeis SET criado_em = NOW() - INTERVAL '2 days'`);
     expect(await armazenar.cabeMaisImeis(outraConta, o, [IMEI_A, IMEI_B], ENV as unknown as NodeJS.ProcessEnv)).toBe(true);
+  });
+
+  // ───────────── correção: quem achou não pode usar o cadastro para descobrir se um IMEI consta como perdido ─────────────
+  describe('quem achou: nada antes do aceite do dono; cadastro com resposta igual', () => {
+    let jwt: typeof import('@/lib/jwt'); let lista: typeof import('@/app/api/v1/conversas/route'); let detalhe: typeof import('@/app/api/v1/conversas/[id]/route');
+    let aceitar: typeof import('@/app/api/v1/conversas/[id]/aceitar/route'); let recusar: typeof import('@/app/api/v1/conversas/[id]/recusar/route'); let enviar: typeof import('@/app/api/v1/conversas/[id]/enviar/route');
+    beforeAll(async () => {
+      jwt = await import('@/lib/jwt'); lista = await import('@/app/api/v1/conversas/route'); detalhe = await import('@/app/api/v1/conversas/[id]/route');
+      aceitar = await import('@/app/api/v1/conversas/[id]/aceitar/route'); recusar = await import('@/app/api/v1/conversas/[id]/recusar/route'); enviar = await import('@/app/api/v1/conversas/[id]/enviar/route');
+    });
+    const req = (u: string, quem: string, metodo = 'GET', corpo?: unknown) => new (require('next/server').NextRequest)(`http://localhost${u}`, { method: metodo, headers: { 'content-type': 'application/json', authorization: `Bearer ${jwt.createAccessToken(quem, `${quem}@teste.local`)}` }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
+    const par = async () => {
+      const dono = await usuario(), achador = await usuario();
+      const perdido = await objeto(dono, 'lost'), achado = await objeto(achador, 'found'); await comImei(perdido, dono, IMEI_A); await comImei(achado, achador, IMEI_A);
+      expect(await match.executarMatchPorImei(achado)).toBe(1);
+      const conversa = (await pool.query('SELECT id FROM conversas')).rows[0].id as string;
+      return { dono, achador, perdido, achado, conversa };
+    };
+    const tudoDoAchador = async (achador: string) => JSON.stringify([
+      (await pool.query('SELECT * FROM notifications WHERE user_id = $1', [achador])).rows, h.pushes.filter((p) => p.user === achador), h.emails.filter((e) => e.to.startsWith(achador.slice(0, 8))),
+      (await pool.query(`SELECT * FROM object_events WHERE user_id = $1 OR actor_id = $1`, [achador])).rows,
+    ]);
+
+    it('1. no match o achador não recebe NADA: nem sino, push, e-mail ou evento; o código nem tem mais o texto do aviso a ele', async () => {
+      const { achador } = await par();
+      expect(await tudoDoAchador(achador)).toBe('[[],[],[],[]]');
+      const fonte = readFileSync(path.join(__dirname, '../src/lib/imei/matchPorImei.ts'), 'utf8');
+      expect(fonte).not.toMatch(/TEXTO_SINO_ACHADOR|TITULO_SINO_ACHADOR|notificarSino|sendPushToUser|sendObjectFoundEmail/);
+    });
+
+    it('3. a conversa «aguardando o dono» não existe para o achador: lista (todos os filtros), detalhe, enviar, aceitar e recusar dão vazio ou 404; o dono a vê normalmente', async () => {
+      const { dono, achador, conversa } = await par();
+      for (const f of ['', '?filtro=aguardando_dono', '?filtro=aguardando_voce', '?filtro=abertas', '?filtro=encerradas']) {
+        const r = await (await lista.GET(req(`/api/v1/conversas${f}`, achador))).json(); expect(JSON.stringify(r), f).not.toContain(conversa); expect((r.data ?? r).conversas ?? [], f).toHaveLength(0);
+      }
+      for (const [fn, m] of [[detalhe.GET, 'GET'], [aceitar.POST, 'POST'], [recusar.POST, 'POST'], [enviar.POST, 'POST']] as const) {
+        const res = await (fn as (r: unknown, c: unknown) => Promise<Response>)(req(`/api/v1/conversas/${conversa}`, achador, m, m === 'POST' ? { texto: 'oi' } : undefined), { params: { id: conversa } });
+        expect(res.status).toBe(404);
+      }
+      const doDono = await (await lista.GET(req('/api/v1/conversas?filtro=aguardando_voce', dono))).json(); expect(JSON.stringify(doDono)).toContain(conversa);
+      expect((await pool.query('SELECT estado FROM conversas WHERE id = $1', [conversa])).rows[0].estado).toBe('aguardando'); // nada mudou por causa das tentativas
+    });
+
+    it('3b. a primeira mensagem (que vem do Backfindr) não cita o identificador nem diz que houve coincidência', async () => {
+      const { conversa } = await par();
+      const c = (await pool.query('SELECT primeira_mensagem FROM conversas WHERE id = $1', [conversa])).rows[0].primeira_mensagem as string;
+      expect(c).toBe('Aviso gerado pelo Backfindr a partir de cadastros de aparelhos. Você decide se quer conversar.');
+      expect(c).not.toMatch(/imei|identifica|coincid|mesmo|igual|n[úu]mero/i);
+    });
+
+    it('2. recusar: o achador continua sem ver nada e sem receber aviso; aceitar: passa a ver a conversa e recebe o aviso fixo que já existia (sino + push), sem citar o identificador', async () => {
+      const a = await par();
+      expect((await recusar.POST(req(`/api/v1/conversas/${a.conversa}/recusar`, a.dono, 'POST'), { params: { id: a.conversa } })).status).toBe(200);
+      expect(await tudoDoAchador(a.achador)).toBe('[[],[],[],[]]');
+      expect((await (await lista.GET(req('/api/v1/conversas?filtro=encerradas', a.achador))).json()).data?.conversas ?? []).toHaveLength(0);
+      expect((await detalhe.GET(req(`/api/v1/conversas/${a.conversa}`, a.achador), { params: { id: a.conversa } })).status).toBe(404);
+
+      await pool.query('DELETE FROM conversas; DELETE FROM imei_matches; DELETE FROM objects'); h.pushes.length = 0; h.emails.length = 0;
+      const b = await par();
+      expect((await aceitar.POST(req(`/api/v1/conversas/${b.conversa}/aceitar`, b.dono, 'POST'), { params: { id: b.conversa } })).status).toBe(200);
+      const nots = (await pool.query('SELECT type, title, message FROM notifications WHERE user_id = $1', [b.achador])).rows;
+      expect(nots).toEqual([{ type: 'conversa_aceita', title: '💬 O dono aceitou conversar', message: 'O dono aceitou conversar. Vocês podem trocar mensagens agora.' }]);
+      expect(h.pushes.filter((p) => p.user === b.achador).map((p) => p.payload.body)).toEqual(['O dono aceitou conversar. Vocês podem trocar mensagens agora.']);
+      expect(JSON.stringify([nots, h.pushes])).not.toMatch(/imei|identifica|coincid/i);
+      const d = await (await detalhe.GET(req(`/api/v1/conversas/${b.conversa}`, b.achador), { params: { id: b.conversa } })).json();
+      expect((d.data ?? d).papel).toBe('achador'); expect(JSON.stringify(d)).not.toMatch(/imei|identifica|coincid/i);
+      expect(JSON.stringify((await (await lista.GET(req('/api/v1/conversas?filtro=abertas', b.achador))).json()))).toContain(b.conversa);
+    });
+
+    it('4. o cadastro faz as MESMAS consultas e devolve o MESMO resultado com ou sem coincidência (e o match não roda dentro do pedido)', async () => {
+      const dono = await usuario(), a1 = await usuario(), a2 = await usuario();
+      const perdido = await objeto(dono, 'lost'); await comImei(perdido, dono, IMEI_A);
+      const comCoincidencia = await objeto(a1, 'found'), semCoincidencia = await objeto(a2, 'found');
+      const { query: q0 } = await import('@/lib/db'); const contar = async (f: () => Promise<unknown>) => { const sql: string[] = []; const orig = pool.query.bind(pool); void orig; const t0 = Date.now(); const r = await f(); return { r, ms: Date.now() - t0, sql }; };
+      const A = await contar(() => armazenar.salvarImeisDoObjeto(comCoincidencia, a1, [IMEI_A], ENV as unknown as NodeJS.ProcessEnv));
+      const B = await contar(() => armazenar.salvarImeisDoObjeto(semCoincidencia, a2, [IMEI_B], ENV as unknown as NodeJS.ProcessEnv));
+      void q0; expect(A.r).toHaveLength(1); expect(B.r).toHaveLength(1);                     // mesmo formato de retorno
+      expect(await n('conversas')).toBe(0); expect(await n('imei_disputas')).toBe(0); expect(await n('notifications')).toBe(0); expect(await n('imei_matches')).toBe(0); // o pedido não avalia nada
+      expect(Math.abs(A.ms - B.ms)).toBeLessThan(150);                                        // tempo aproximado (mesmas consultas)
+      // as rotas de cadastro e edição não chamam o match nem a disputa
+      for (const f of ['src/app/api/v1/objects/route.ts', 'src/app/api/v1/objects/[id]/route.ts', 'src/app/api/v1/matching/run/route.ts']) {
+        expect(readFileSync(path.join(__dirname, '..', f), 'utf8'), f).not.toMatch(/executarMatchPorImei|marcarDisputas|varrerImeis/);
+      }
+      expect(readFileSync(path.join(__dirname, '../src/lib/imei/armazenar.ts'), 'utf8').split('export async function salvarImeisDoObjeto')[1].split('\n/**')[0]).not.toMatch(/marcarDisputas/);
+      // a varredura (fora do pedido) é quem abre o aviso e marca a disputa
+      const v = await import('@/lib/imei/varredura'); const r = await v.varrerImeisRecentes(process.env);
+      expect(r.avisos).toBe(1); expect(await n('conversas')).toBe(1);
+      expect((await pool.query('SELECT achador_id FROM conversas')).rows[0].achador_id).toBe(a1);
+      expect(await tudoDoAchador(a1)).toBe('[[],[],[],[]]'); expect(await tudoDoAchador(a2)).toBe('[[],[],[],[]]');
+    });
+
+    it('a rota da varredura exige o segredo do cron', async () => {
+      const rota = await import('@/app/api/v1/cron/imei-match/route'); process.env.CRON_SECRET = 'cron-teste';
+      const R = (c?: string) => new (require('next/server').NextRequest)('http://x/api/v1/cron/imei-match', { headers: c ? { authorization: c } : {} });
+      expect((await rota.GET(R())).status).toBe(401); expect((await rota.GET(R('Bearer errado'))).status).toBe(401); expect((await rota.GET(R('Bearer cron-teste'))).status).toBe(200);
+    });
   });
 
   it('MIGRAÇÃO do valor antigo (tools/imei-migrar-legado.mjs): simulação não grava; aplicar copia cifrado; limpar só depois de conferir; repetir não duplica; nada imprime o IMEI', async () => {

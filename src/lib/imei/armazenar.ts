@@ -33,9 +33,8 @@ export async function salvarImeisDoObjeto(objectId: string, userId: string, imei
   for (const n of novos) {
     await query(`INSERT INTO object_imeis (object_id, user_id, posicao, imei_hash, imei_cifrado) VALUES ($1, $2, $3, $4, $5)`, [objectId, userId, n.posicao, n.hash, n.cifrado]);
   }
-  const hashesNovos = novos.map((n) => n.hash).filter((h) => !jaTinha.has(h));
-  await marcarDisputas(objectId, userId, hashesNovos);
-  return hashesNovos;
+  // Disputa e match NÃO são avaliados aqui: a resposta do cadastro faz sempre as mesmas consultas, haja ou não coincidência (a varredura fora do pedido cuida disso).
+  return novos.map((n) => n.hash).filter((h) => !jaTinha.has(h));
 }
 
 /** Os IMEIs do objeto, decifrados, SÓ para o titular (a rota confere o dono antes). Sem segredos ou com valor ilegível: lista vazia. */
@@ -50,6 +49,13 @@ export async function imeisDoTitular(objectId: string, userId: string, env = pro
 const perdidoOuRoubado = (s: unknown) => s === 'lost' || s === 'stolen';
 /** Par perdido/roubado × achado é um MATCH em potencial; qualquer outra combinação entre contas diferentes é uma DISPUTA (revisão interna do admin). */
 export const ehParDeMatch = (a: unknown, b: unknown): boolean => (perdidoOuRoubado(a) && b === 'found') || (a === 'found' && perdidoOuRoubado(b));
+
+/** Marca as disputas de um objeto, a partir dos IMEIs que ele já tem gravados (rodado pela varredura, fora do pedido do usuário). */
+export async function marcarDisputasDoObjeto(objectId: string): Promise<void> {
+  const r = await query(`SELECT user_id, imei_hash FROM object_imeis WHERE object_id = $1`, [objectId]);
+  if (r.rows.length === 0) return;
+  await marcarDisputas(objectId, r.rows[0].user_id as string, (r.rows as { imei_hash: string }[]).map((x) => x.imei_hash));
+}
 
 /** Marca disputa quando o mesmo IMEI existe em OUTRA conta e o par não é perdido×achado. Silencioso: ninguém é avisado nem vê a diferença. */
 export async function marcarDisputas(objectId: string, userId: string, hashes: string[]): Promise<void> {

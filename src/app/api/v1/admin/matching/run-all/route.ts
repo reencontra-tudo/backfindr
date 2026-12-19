@@ -13,7 +13,6 @@ import {
 import { awaitSends, sendWaitBudget } from '@/lib/awaitSends';
 import { tituloPublico } from '@/lib/objectPublicView';
 import { buscarDonoParaAviso, donoPodeSerAvisado } from '@/lib/matchingSeguranca';
-import { executarMatchPorImei } from '@/lib/imei/matchPorImei';
 import { buscarGatilhosNovos, montarBuscaDeCandidatos, parPodeVirarMatch, papeisDoPar, statusDosCandidatos } from '@/lib/matchingFiltro';
 import { Events } from '@/lib/events';
 
@@ -50,7 +49,6 @@ export async function POST(req: NextRequest) {
 
     for (const object of lostObjects.rows) {
       Events.matchingStarted(object.id as string).catch(() => {});
-      await executarMatchPorImei(object.id as string); // desligado por padrão (IMEI_MATCH_ATIVO)
       // Candidatos pelo filtro central (src/lib/matchingFiltro.ts): não legados (objeto e dono) e ordem das datas da OCORRÊNCIA.
       // animal/pet são o mesmo conceito com nome diferente por herança do legado (expandCategoryGroup).
       const categoryGroup = object.category ? expandCategoryGroup(object.category as string) : null;

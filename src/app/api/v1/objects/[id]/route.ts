@@ -9,7 +9,6 @@ import { mascararDigitosLongos, camposDeDocumento, statusIgnoraTitular } from '@
 import { validarListaImeis } from '@/lib/imei/normalizar';
 import { imeiArmazenamentoDisponivel } from '@/lib/imei/cripto';
 import { cabeMaisImeis, categoriaAceitaImei, imeisDoTitular, MSG_LIMITE_IMEI, salvarImeisDoObjeto } from '@/lib/imei/armazenar';
-import { executarMatchPorImei } from '@/lib/imei/matchPorImei';
 
 // Consolidado em 25/08/2026 — esta rota aceitava QUALQUER string em `status`,
 // sem validação nenhuma (achado no mapeamento de status pedido em 23/08).
@@ -226,8 +225,7 @@ export async function PATCH(
       }
     }
 
-    // Depois de salvar: o match por IMEI (desligado por padrão; nunca derruba a edição e a resposta não diz se houve par).
-    if (imeisAlterados || (status && previousStatus && status !== previousStatus)) await executarMatchPorImei(params.id);
+    // O match por IMEI NÃO roda aqui: roda fora do pedido (cron/imei-match), para a resposta e o tempo serem os mesmos haja ou não coincidência.
 
     return successResponse(normalizeObject(linhaFinal));
   } catch (error) {

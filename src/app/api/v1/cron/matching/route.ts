@@ -8,7 +8,6 @@ import { sendPushToUser, matchPayload } from '@/lib/pushNotification';
 import { awaitSends, sendWaitBudget } from '@/lib/awaitSends';
 import { MATCHING_ATIVO, buscarDonoParaAviso, donoPodeSerAvisado } from '@/lib/matchingSeguranca';
 import { comPing, VARIAVEIS_DE_PING } from '@/lib/healthchecksPing';
-import { executarMatchPorImei } from '@/lib/imei/matchPorImei';
 import { buscarGatilhosNovos, montarBuscaDeCandidatos, parPodeVirarMatch, papeisDoPar, statusDosCandidatos } from '@/lib/matchingFiltro';
 import {
   calculateMatchScore as calculateMatchScoreBase,
@@ -73,7 +72,6 @@ async function executar(): Promise<NextResponse> {
     for (const object of objects) {
       // ── Evento: matching iniciado ───────────────────────────────────
       Events.matchingStarted(object.id as string).catch(() => {});
-      await executarMatchPorImei(object.id as string); // desligado por padrão (IMEI_MATCH_ATIVO)
 
       // Categoria é filtro obrigatório; animal/pet são o mesmo conceito (ver expandCategoryGroup).
       const categoryGroup = object.category ? expandCategoryGroup(object.category as string) : null;

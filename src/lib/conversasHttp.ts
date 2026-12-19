@@ -24,6 +24,7 @@ export function tratarErro(e: unknown): NextResponse {
 }
 
 import { carregarConversa, papelNaConversa, type Conversa } from '@/lib/conversas';
+import { ocultaDoAchador } from '@/lib/conversasMarca';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Login + conversa + papel. Quem NÃO é parte recebe 404 (igual a «não existe»: nada de enumerar conversas alheias). */
@@ -34,5 +35,6 @@ export async function exigirParte(request: NextRequest, id: string): Promise<{ u
   if (!conversa) return notFoundResponse();
   const papel = papelNaConversa(conversa, a.userId);
   if (!papel) return notFoundResponse();
+  if (papel === 'achador' && ocultaDoAchador(conversa)) return notFoundResponse(); // aviso automático ainda não aceito: para quem achou «não existe»
   return { userId: a.userId, conversa, papel };
 }
