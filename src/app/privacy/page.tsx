@@ -35,7 +35,7 @@ export default function PrivacyPage() {
     },
     {
       title: '5. Compartilhamento de Dados',
-      content: 'Não compartilhamos seus dados pessoais com terceiros, exceto: quando exigido por lei ou ordem judicial, com provedores de serviço essenciais (hospedagem, e-mail) sob acordo de confidencialidade, e mediante seu consentimento explícito. As ferramentas de medição de terceiros descritas na seção 8 recebem dados de navegação para essa finalidade. Não vendemos dados pessoais.',
+      content: 'Compartilhamos dados pessoais com fornecedores de hospedagem e e-mail para operar o serviço e com os fornecedores das ferramentas Google Analytics 4, Microsoft Clarity e PostHog para as finalidades de análise de uso descritas na seção 8. O Microsoft Clarity realiza gravação de sessões de navegação. Também podemos compartilhar dados para cumprir obrigações legais ou ordens judiciais e, quando a base legal aplicável for o consentimento, mediante sua obtenção. Não vendemos dados pessoais.',
     },
     {
       title: '6. Seus Direitos (LGPD)',

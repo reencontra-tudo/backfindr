@@ -28,10 +28,11 @@ describe('política de privacidade, seção 8', () => {
     expect(secao8).toMatch(/PostHog mascara textos e campos de formulário/);
     expect(secao8).toMatch(/Clarity não grava as áreas logadas, administrativas, de login e de pagamento/);
   });
-  it('seção 5: ressalva sobre as ferramentas de medição, sem «ceder»', () => {
+  it('seção 5: texto do revisor travado palavra por palavra', () => {
     const secao5 = src.match(/title: '5\. Compartilhamento de Dados',[\s\S]*?content: '([^']*)'/)![1];
-    expect(secao5).toContain('As ferramentas de medição de terceiros descritas na seção 8 recebem dados de navegação para essa finalidade. Não vendemos dados pessoais.');
-    expect(secao5).not.toMatch(/ceder|anunciante/i);
+    expect(secao5).toBe('Compartilhamos dados pessoais com fornecedores de hospedagem e e-mail para operar o serviço e com os fornecedores das ferramentas Google Analytics 4, Microsoft Clarity e PostHog para as finalidades de análise de uso descritas na seção 8. O Microsoft Clarity realiza gravação de sessões de navegação. Também podemos compartilhar dados para cumprir obrigações legais ou ordens judiciais e, quando a base legal aplicável for o consentimento, mediante sua obtenção. Não vendemos dados pessoais.');
+    for (const t of ['Google Analytics 4', 'Microsoft Clarity', 'PostHog', 'gravação de sessões', 'Não vendemos dados pessoais.']) expect(secao5).toContain(t);
+    expect(secao5).not.toMatch(/ceder|anunciante|Meta Pixel/i);
   });
   it('diz que não vendemos dados pessoais e que o navegador pode bloquear', () => {
     expect(secao8).toContain('Não vendemos dados pessoais.');
