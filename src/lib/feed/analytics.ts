@@ -58,3 +58,9 @@ export const acheiEvents = {
   /** O botão que leva ao cadastro foi tocado COM contexto do card (sem título, sem código). */
   cadastroClique: (categoria: string, situacao: string) => send('achei_contexto_cadastro_clique', { categoria, situacao }),
 };
+
+/** Páginas /furtos-e-roubos (piloto): clique no chamado «Cadastrar meu celular». Sem dado pessoal: só categoria, nível do lugar (estado/municipio/bairro) e origem da visita.
+ *  Como todo evento deste arquivo, só sai com o PostHog carregado e com captura permitida (com o consentimento ligado, nada sai sem «Aceitar»). */
+export const furtosRoubosEvents = {
+  ctaClique: (categoria: string, nivel: 'estado' | 'municipio' | 'bairro') => send('furtos_roubos_cta_clique', { categoria, nivel, origem: feedOrigin() }),
+};

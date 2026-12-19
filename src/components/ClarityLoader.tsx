@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { shouldLoadClarity, isClarityExcludedPath, isClarityHost } from '@/lib/clarity';
+import { useMedicaoPermitida } from '@/components/ConsentimentoBanner';
 
 // Carrega o Microsoft Clarity (gravação de sessão + mapa de calor) só quando as regras de
 // src/lib/clarity.ts permitem: variável definida, produção, host oficial e rota pública.
@@ -49,9 +50,11 @@ function stopClarity() {
 
 export default function ClarityLoader({ projectId }: { projectId?: string }) {
   const pathname = usePathname();
+  const medicaoPermitida = useMedicaoPermitida(); // sempre true sem NEXT_PUBLIC_CONSENTIMENTO_ATIVO=1
 
   useEffect(() => {
     if (!projectId) return;
+    if (!medicaoPermitida) { stopClarity(); return; }
     if (!isClarityHost(window.location.hostname)) return;
 
     if (isClarityExcludedPath(pathname)) {
@@ -89,7 +92,7 @@ export default function ClarityLoader({ projectId }: { projectId?: string }) {
       cancelled = true;
       window.removeEventListener('load', schedule);
     };
-  }, [pathname, projectId]);
+  }, [pathname, projectId, medicaoPermitida]);
 
   return null;
 }
