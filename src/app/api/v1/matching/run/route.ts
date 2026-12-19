@@ -8,6 +8,7 @@ import { tituloPublico } from '@/lib/objectPublicView';
 import { sendPushToUser, matchPayload } from '@/lib/pushNotification';
 import { awaitSends, sendWaitBudget } from '@/lib/awaitSends';
 import { buscarDonoParaAviso } from '@/lib/matchingSeguranca';
+import { executarMatchPorImei } from '@/lib/imei/matchPorImei';
 import { montarBuscaDeCandidatos, parPodeVirarMatch, papeisDoPar, statusDosCandidatos } from '@/lib/matchingFiltro';
 import { Events, recordEvent } from '@/lib/events';
 import {
@@ -62,6 +63,9 @@ export async function POST(request: NextRequest) {
 
     // ── Evento: matching iniciado ─────────────────────────────────────────
     Events.matchingStarted(objectId).catch(() => {});
+
+    // Match por IMEI (desligado por padrão: com IMEI_MATCH_ATIVO ausente isto não faz nada). Abre conversa pelo fluxo de mensagens; independe do restante do funil.
+    await executarMatchPorImei(objectId);
 
     const lat = parseFloat(object.latitude);
     const lon = parseFloat(object.longitude);

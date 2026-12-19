@@ -17,6 +17,7 @@ import { compressImages } from '@/lib/compressImage';
 import { ObjectCategory, ObjectStatus } from '@/types';
 import { LocationPicker } from '@/components/ui/LocationPicker';
 import { DynamicCategoryFields } from '@/components/ui/DynamicCategoryFields';
+import CampoImei, { imeisInvalidos } from '@/components/ui/CampoImei';
 import { camposEspecificosParaEnvio, descricaoDoTitulo, faltasDoAnimal, passoAnterior, passoInicial, proximoPasso, resumirErros, statusDefinidoPeloIntent } from '@/lib/formularioOcorrencia';
 import CampoCodigoColaborador from '@/components/colaboradores/CampoCodigoColaborador';
 import { codigoInicial, colaboradoresAtivoNoCliente, limparCodigoGuardado } from '@/lib/colaboradores/cliente';
@@ -191,6 +192,7 @@ function NewObjectForm() {
   const pendingDataRef = useRef<FormData | null>(null);
   const [photos, setPhotos] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
+  const [imeis, setImeis] = useState<string[]>(['']); // IMEI: campo próprio (opcional, até 2); nunca entra no RHF nem em category_fields
   const [compressing, setCompressing] = useState(false);
 
   const [offerReward, setOfferReward] = useState(false);
@@ -325,6 +327,8 @@ function NewObjectForm() {
       // Campos específicos da categoria (marca, modelo, IMEI, placa, espécie, cor/pelagem…): TODOS os que o formulário mostra vão no corpo e o servidor os guarda em
       // category_fields. Antes de 24/11/2026 só os de pet iam; os das demais categorias se perdiam em silêncio. Documento tem envio próprio (abaixo).
       Object.assign(payload, camposEspecificosParaEnvio(data.category, getValues() as Record<string, unknown>));
+      const imeisPreenchidos = imeis.map((x) => x.trim()).filter(Boolean);
+      if (imeisPreenchidos.length > 0 && (data.category === 'phone' || data.category === 'electronics')) payload.imeis = imeisPreenchidos;
 
       // Documento: nome do titular (público por escolha do dono), tipo e só os 4 últimos dígitos (o número inteiro nunca é pedido).
       if (data.category === 'document') {
@@ -408,6 +412,7 @@ function NewObjectForm() {
   const onSubmit = (data: FormData) => {
     setFaltando(null);
     const faltasAnimal = faltasDoAnimal(data.category, getValues() as Record<string, unknown>); // só para `animal`; nas demais categorias é sempre null
+    if (imeisInvalidos(imeis)) { toast.error('Confira o IMEI: são 15 dígitos válidos (disque *#06#).'); return; }
     if (faltasAnimal) { onInvalid(faltasAnimal); return; }
     return submitObject(data, false);
   };
@@ -640,6 +645,9 @@ function NewObjectForm() {
                 />
               </div>
             )}
+
+            {/* IMEI (celular e eletrônico): campo próprio, fora do bloco recolhível */}
+            {category && <CampoImei categoria={category} status={status} valores={imeis} onChange={setImeis} />}
 
             {/* Reward section — apenas para status 'lost' */}
             {status === 'lost' && (

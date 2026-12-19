@@ -6,6 +6,10 @@ import { successResponse, errorResponse, unauthorizedResponse, notFoundResponse,
 import { Events } from '@/lib/events';
 import { valoresBrutosDoTitular, validarEdicaoDeCampos } from '@/lib/camposEspecificos';
 import { mascararDigitosLongos, camposDeDocumento, statusIgnoraTitular } from '@/lib/documentPrivacy';
+import { validarListaImeis } from '@/lib/imei/normalizar';
+import { imeiArmazenamentoDisponivel } from '@/lib/imei/cripto';
+import { cabeMaisImeis, categoriaAceitaImei, imeisDoTitular, MSG_LIMITE_IMEI, salvarImeisDoObjeto } from '@/lib/imei/armazenar';
+import { executarMatchPorImei } from '@/lib/imei/matchPorImei';
 
 // Consolidado em 25/08/2026 — esta rota aceitava QUALQUER string em `status`,
 // sem validação nenhuma (achado no mapeamento de status pedido em 23/08).
@@ -84,7 +88,10 @@ export async function GET(
       [params.id, payload.sub]
     );
     if (result.rows.length === 0) return notFoundResponse();
-    return successResponse(normalizeObject(result.rows[0] as Record<string, unknown>));
+    const objeto = normalizeObject(result.rows[0] as Record<string, unknown>) as Record<string, unknown>;
+    // IMEI: só o TITULAR (esta consulta já filtra por dono) recebe os valores, decifrados. Nunca em rota pública.
+    if (categoriaAceitaImei(objeto.category) && imeiArmazenamentoDisponivel()) objeto.imeis = await imeisDoTitular(params.id, payload.sub as string);
+    return successResponse(objeto);
   } catch (error) {
     return internalErrorResponse(error);
   }
@@ -102,7 +109,7 @@ export async function PATCH(
     const body = await request.json();
     const {
       title: tituloBruto, description: descricaoBruta, status, category, type, location, latitude, longitude, images,
-      reward_amount, reward_description,
+      reward_amount, reward_description, imeis: imeisBrutos,
       // found_pending_confirmation: só o dono some com o sinal (confirmando
       // devolução ou descartando via "Ainda não recebi") — ver FoundBanner.
       found_pending_confirmation,
@@ -199,6 +206,18 @@ export async function PATCH(
       }
     }
 
+    // IMEI (celular e eletrônico): só roda quando o corpo traz `imeis` (sem ele, o pedido é IDÊNTICO ao de antes). A lista enviada substitui a anterior.
+    let imeisAlterados = false;
+    if (imeisBrutos !== undefined && atual && atual.source !== 'public_signal' && atual.is_legacy !== true) {
+      const v = validarListaImeis(imeisBrutos);
+      if (!v.ok) return errorResponse(v.erro, 400);
+      if (!categoriaAceitaImei(categoriaFinal)) return errorResponse('O IMEI só vale para celular e eletrônico.', 400);
+      if (!imeiArmazenamentoDisponivel()) return errorResponse('Informar o IMEI não está disponível agora.', 503);
+      if (!(await cabeMaisImeis(payload.sub as string, params.id, v.imeis))) return errorResponse(MSG_LIMITE_IMEI, 429);
+      await salvarImeisDoObjeto(params.id, payload.sub as string, v.imeis);
+      imeisAlterados = true;
+    }
+
     // ── Eventos de status ──────────────────────────────────────────────
     if (status && previousStatus && status !== previousStatus) {
       Events.statusChanged(params.id, previousStatus, status, payload.sub as string).catch(() => {});
@@ -206,6 +225,9 @@ export async function PATCH(
         Events.objectReturned(params.id, payload.sub as string).catch(() => {});
       }
     }
+
+    // Depois de salvar: o match por IMEI (desligado por padrão; nunca derruba a edição e a resposta não diz se houve par).
+    if (imeisAlterados || (status && previousStatus && status !== previousStatus)) await executarMatchPorImei(params.id);
 
     return successResponse(normalizeObject(linhaFinal));
   } catch (error) {

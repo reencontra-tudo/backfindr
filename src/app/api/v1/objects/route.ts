@@ -7,7 +7,10 @@ import { query } from '@/lib/db';
 import { limitesDoPlano, mensagemDeLimite, STATUS_QUE_NAO_CONTAM } from '@/lib/planos';
 import { modoCrescimento } from '@/lib/modoCrescimento';
 import { verifyToken, extractTokenFromHeader } from '@/lib/jwt';
-import { successResponse, unauthorizedResponse, internalErrorResponse } from '@/lib/response';
+import { successResponse, unauthorizedResponse, internalErrorResponse, errorResponse } from '@/lib/response';
+import { validarListaImeis } from '@/lib/imei/normalizar';
+import { imeiArmazenamentoDisponivel } from '@/lib/imei/cripto';
+import { cabeMaisImeis, categoriaAceitaImei, MSG_LIMITE_IMEI, salvarImeisDoObjeto } from '@/lib/imei/armazenar';
 import { enqueueSocialPosts } from '@/lib/socialPost';
 import { Events } from '@/lib/events';
 import { SYSTEM_ACCOUNT_ID } from '@/lib/systemAccount';
@@ -185,7 +188,7 @@ export async function POST(request: NextRequest) {
     // ──────────────────────────────────────────────────────────────────────
 
     const body = await request.json();
-    const { title: tituloBruto, description: descricaoBruta, status, type, category, location, images, reward_amount, reward_description, confirm_duplicate, colaborador_codigo: colaboradorCodigoBruto, ...categoryFields } = body;
+    const { title: tituloBruto, description: descricaoBruta, status, type, category, location, images, reward_amount, reward_description, confirm_duplicate, colaborador_codigo: colaboradorCodigoBruto, imeis: imeisBrutos, ...categoryFields } = body;
     let { latitude, longitude } = body;
 
     // Documento de USUÁRIO: o número nunca fica inteiro (só os 4 últimos dígitos); sequências longas no texto livre são mascaradas.
@@ -207,6 +210,19 @@ export async function POST(request: NextRequest) {
 
     if (!title || (!type && !category)) {
       return successResponse({ detail: 'Title and type/category are required' }, 400);
+    }
+
+    // ── IMEI (celular e eletrônico): campo próprio, cifrado e com hash; nunca vai para `category_fields` nem para o texto do objeto ──
+    // Chaves antigas de IMEI vindas de uma tela em cache são descartadas aqui (o valor nunca é gravado em texto aberto).
+    delete (categoryFields as Record<string, unknown>).phone_imei;
+    delete (categoryFields as Record<string, unknown>).electronics_imei;
+    const imeisValidados = validarListaImeis(imeisBrutos);
+    if (!imeisValidados.ok) return errorResponse(imeisValidados.erro, 400);
+    const imeisDoObjeto = imeisValidados.imeis;
+    if (imeisDoObjeto.length > 0) {
+      if (!categoriaAceitaImei(category || type)) return errorResponse('O IMEI só vale para celular e eletrônico.', 400);
+      if (!imeiArmazenamentoDisponivel()) return errorResponse('Informar o IMEI não está disponível agora. Cadastre sem ele e tente depois.', 503);
+      if (!(await cabeMaisImeis(payload.sub as string, null, imeisDoObjeto))) return errorResponse(MSG_LIMITE_IMEI, 429);
     }
 
     // ── Programa de Colaboradores (E1): código do colaborador, lido de forma EXPLÍCITA (a chave acima sai de `categoryFields`: nunca vai para `category_fields`).
@@ -282,6 +298,12 @@ export async function POST(request: NextRequest) {
     );
 
     const newObject = normalizeObject(result.rows[0] as Record<string, unknown>);
+
+    // IMEI: grava cifrado + hash (antes do gancho do matching, que o usa). Falha aqui não desfaz o cadastro do objeto e nunca registra o valor.
+    if (imeisDoObjeto.length > 0) {
+      try { await salvarImeisDoObjeto(newObject.id as string, payload.sub as string, imeisDoObjeto); }
+      catch (err) { console.error('[imei] gravação falhou:', (err as Error)?.name ?? 'erro'); }
+    }
 
     // ── Registrar eventos no Sistema Vivo (fire-and-forget) ──────────────
     Events.objectCreated(newObject.id as string, payload.sub).catch(() => {});

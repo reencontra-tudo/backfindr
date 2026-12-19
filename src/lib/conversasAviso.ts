@@ -11,7 +11,7 @@ export type ResultadoAviso =
   | { ok: false; status: number; detail: string; conversaId?: string };
 
 /** Aviso ao dono (sino, push de texto fixo, e-mail) — só quando o dono pode receber (não legado, não conta de sistema). Falha de envio não derruba nada. */
-async function avisarDono(donoId: string, conversaId: string, objeto: { id: string; title: string; category: string; status: string }) {
+export async function avisarDono(donoId: string, conversaId: string, objeto: { id: string; title: string; category: string; status: string }) {
   const url = `/dashboard/mensagens/${conversaId}`;
   const titulo = tituloLimpo(objeto.title);
   await notificarSino(donoId, { tipo: 'conversa_aviso', titulo: TEXTOS.tituloAvisoDono, texto: TEXTOS.avisoDono(titulo), conversaId });
