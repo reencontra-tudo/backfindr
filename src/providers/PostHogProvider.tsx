@@ -25,6 +25,8 @@ function iniciarPostHog() {
     mask_all_text:                  true,
     mask_all_element_attributes:    true,
     mask_personal_data_properties:  true,
+    // A política de privacidade diz que a gravação de sessões do PostHog está desativada: o código garante, sem depender do painel.
+    disable_session_recording:      true,
     session_recording: { maskAllInputs: true, maskTextSelector: '*' },
     // Credenciais na URL (F-35): toda URL enviada passa por trackingGuard antes de sair —
     // $pageview, autocapture, saída de página e gravação de sessão (inclusive $set/$set_once
