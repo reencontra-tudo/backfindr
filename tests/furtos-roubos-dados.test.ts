@@ -45,12 +45,8 @@ describe('furtos-e-roubos: dados', () => {
     const tudo = JSON.stringify(c) + readFileSync('src/components/furtos-roubos/cta.ts', 'utf8') + readFileSync('src/components/furtos-roubos/Pagina.tsx', 'utf8');
     expect(tudo).not.toMatch(/gratuit|gr[aá]tis/i);
   });
-  it('aprovado: a marca «pendente de aprovação» só aparece se o texto NÃO estiver aprovado; o piloto continua escondido (noindex em metadados, layout e cabeçalho)', () => {
+  it('aprovado: a marca «pendente de aprovação» só aparece se o texto NÃO estiver aprovado', () => {
     expect(conteudoDe('celular')!.textoPraticoAprovado).toBe(true);
     expect(readFileSync('src/components/furtos-roubos/Pagina.tsx', 'utf8')).toMatch(/\{!c\.textoPraticoAprovado && <div[^>]*>[^]*pendente de aprovação/);
-    expect(readFileSync('src/app/furtos-e-roubos/layout.tsx', 'utf8')).toMatch(/robots: \{ index: false, follow: false \}/);
-    expect(readFileSync('src/lib/furtos-roubos/meta.ts', 'utf8')).toMatch(/robots: \{ index: false, follow: false \}/);
-    expect(readFileSync('src/app/furtos-e-roubos/page.tsx', 'utf8')).toMatch(/robots: \{ index: false, follow: false \}/);
-    expect(readFileSync('next.config.js', 'utf8')).toContain("{ source: '/furtos-e-roubos/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }");
   });
 });

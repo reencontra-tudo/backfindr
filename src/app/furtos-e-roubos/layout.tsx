@@ -1,4 +1,4 @@
-// Raiz das páginas /furtos-e-roubos. PILOTO ESCONDIDO: `noindex` em todas as páginas (aqui) e no cabeçalho X-Robots-Tag (next.config.js, só para esta raiz).
+// Raiz das páginas /furtos-e-roubos. Padrão SEGURO: `noindex` aqui; cada página sobrescreve `robots` pela lista de ondas (src/lib/furtos-roubos/ondas.ts). Cartões: cabeçalho X-Robots-Tag em next.config.js.
 // Fontes servidas pelo próprio site (next/font baixa no build e serve de /_next/static; o visitante não faz pedido ao Google Fonts).
 import type { Metadata } from 'next';
 import { Archivo, IBM_Plex_Mono } from 'next/font/google';
