@@ -23,6 +23,8 @@ export const CLARITY_EXCLUDED_PREFIXES = [
   '/delivery',
   '/b2b',
   '/condominio',
+  // Piloto escondido do mapa de furtos e roubos (19/12/2026): sem gravação de sessão até o consentimento (Entrega B) ser aprovado e publicado. Decisão de passar para as públicas é do Marcos.
+  '/furtos-e-roubos',
 ] as const;
 
 /** Rotas públicas em que o Clarity pode carregar. Existe para o teste obrigar uma decisão sempre
