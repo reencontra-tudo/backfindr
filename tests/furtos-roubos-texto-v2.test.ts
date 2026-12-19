@@ -58,7 +58,7 @@ describe('textos das páginas piloto (19/12/2026)', () => {
   });
 
   it('a linha de garantia só tem frases provadas; «Leva poucos minutos» não entra (tempo não medido)', () => {
-    expect([...GARANTIAS]).toEqual(['Cadastro gratuito', 'Sem cartão de crédito', 'Quem achar entra em contato sem ver seu número']);
+    expect([...GARANTIAS]).toEqual(['Cadastro gratuito', 'Sem cartão de crédito']); // 3ª frase saiu na versão 3 (Q-32: nenhum texto promete contato protegido)
     expect([hub, ...paginas.map((p) => p.html)].join(' ')).not.toMatch(/poucos minutos|em segundos|r[aá]pido/i);
   });
 

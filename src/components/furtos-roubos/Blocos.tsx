@@ -2,7 +2,8 @@
 // Nenhum número do Backfindr aqui (decisão do Marcos, 19/12/2026): os únicos números das páginas são os da SSP-SP, vindos do agregado.
 import s from './furtos.module.css';
 import CtaLink from './CtaLink';
-import { COMO_FUNCIONA, CTA_BOTAO, CTA_DESTINO, FECHO_TITULO, FUTURO_COM, FUTURO_SEM, FUTUROS_SUB, FUTUROS_TITULO, GARANTIAS, GARANTIA_SEPARADOR, type PosicaoCta } from './cta';
+import { comoFunciona, CTA_BOTAO, CTA_DESTINO, FECHO_TITULO, futuroCom, FUTURO_SEM, FUTUROS_SUB, FUTUROS_TITULO, GARANTIAS, GARANTIA_SEPARADOR, type PosicaoCta } from './cta';
+import { imeiNaPagina } from './imeiFlag';
 import { formataNumero, type Lugar } from '@/lib/furtos-roubos/dados';
 import type { CategoriaConteudo } from '@/lib/furtos-roubos/categorias';
 
@@ -29,7 +30,7 @@ export function Futuros({ c, l }: { c: CategoriaConteudo; l: Lugar }) {
       <p className={s.secSub}>{FUTUROS_SUB}</p>
       <div className={s.dois}>
         <div className={s.col}><h3>Sem cadastro</h3><p>{FUTURO_SEM}</p></div>
-        <div className={`${s.col} ${s.colCom}`}><h3>Com cadastro preventivo</h3><p>{FUTURO_COM}</p></div>
+        <div className={`${s.col} ${s.colCom}`}><h3>Com cadastro preventivo</h3><p>{futuroCom(imeiNaPagina())}</p></div>
       </div>
       <BotaoCadastro c={c} l={l} posicao="futuros" />
     </section>
@@ -41,7 +42,7 @@ export function ComoFunciona({ l }: { l?: Lugar }) {
     <section aria-labelledby="t-como">
       <h2 id="t-como">{l ? `Como funciona ${emLugar(l)}` : 'Como funciona'}</h2>
       <ol className={s.passos}>
-        {COMO_FUNCIONA.map((p) => (
+        {comoFunciona(imeiNaPagina()).map((p) => (
           <li key={p.titulo} className={s.passo}>
             <h3>{p.titulo}</h3>
             {p.texto && <p>{p.texto}</p>}
