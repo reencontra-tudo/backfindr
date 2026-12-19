@@ -23,7 +23,7 @@ O que cada ferramenta coleta, segundo o código:
 - PREENCHER pelo Marcos/revisor: avaliação de que o visitante de um site de achados e perdidos espera ser medido; peso da gravação de sessão.
 
 ## 4. Salvaguardas (do código)
-- Clarity: lista de rotas em que não carrega (`CLARITY_EXCLUDED_PREFIXES`), guarda de navegação SPA que o interrompe antes da rota excluída (este PR), chave `NEXT_PUBLIC_CLARITY_DESLIGADO` para desligar (desativada por padrão).
+- Clarity: lista de rotas em que não carrega (`CLARITY_EXCLUDED_PREFIXES`), guarda de navegação SPA e chave `NEXT_PUBLIC_CLARITY_DESLIGADO` para desligar (desativada por padrão), ambas no PR de correção do Clarity (#236), ainda não no ar; até estarem em produção e provadas, a Política não afirma que o Clarity exclui áreas logadas.
 - PostHog: `mask_all_text`, `mask_all_element_attributes`, `maskAllInputs`, saneamento de URL com token (`src/lib/trackingGuard.ts`).
 - GA4 e Meta Pixel: não carregam em páginas com token na URL (`trackingGuard`). O Meta Pixel não roda em produção (ID não configurado em 19/12/2026).
 - Dados não vendidos (decisão do Marcos, 19/12/2026).
