@@ -41,4 +41,15 @@ describe('política de privacidade, seção 8', () => {
   it('sem «ceder», sem anunciantes, sem promessa de banner ou de «só depois do aceite»', () => {
     expect(secao8).not.toMatch(/ceder|cess[aã]o|anunciante|banner|aceite|aceitar|consentimento/i);
   });
+
+  it('seções 1 e 2 alinhadas às seções 5 e 8: trechos novos travados, sem «anônimos» nem «exclusivamente»', () => {
+    const sec = (n: string) => src.match(new RegExp("title: '" + n + "\\. [^']*',[\\s\\S]*?content: '([^']*)'"))![1];
+    const s1 = sec('1'); const s2 = sec('2');
+    expect(s1).toContain('dados de uso e de navegação (como páginas visitadas, tipo de aparelho e interações) para medir e melhorar o serviço');
+    expect(s2).toContain('Seus dados são usados para: autenticar sua conta, operar o sistema de QR Codes e matching, enviar notificações sobre seus objetos, mediar comunicações com outros usuários e medir o uso do serviço (seção 8).');
+    expect(s2).toContain('Nunca vendemos seus dados a terceiros.');
+    expect(s2).toMatch(/Google OAuth/);
+    for (const t of [s1, s2]) expect(t).not.toMatch(/an[ôo]nimos|exclusivamente/i);
+    expect(src.match(/A REVISAR por quem responde pela política \(19\/12\/2026\): esta seção foi alinhada/g)).toHaveLength(2);
+  });
 });

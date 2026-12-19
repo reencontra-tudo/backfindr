@@ -19,11 +19,13 @@ export default function PrivacyPage() {
   const sections = [
     {
       title: '1. Dados que Coletamos',
-      content: 'Coletamos apenas os dados necessários: nome completo, endereço de e-mail, telefone (opcional), descrição e fotos dos objetos registrados, localização aproximada do objeto (com sua permissão), e dados de uso anônimos para melhoria do serviço. Quando você utiliza o login via Google, recebemos apenas seu nome, endereço de e-mail e foto de perfil associados à sua conta Google.',
+      // A REVISAR por quem responde pela política (19/12/2026): esta seção foi alinhada às seções 5 e 8 (decisão do Marcos).
+      content: 'Coletamos apenas os dados necessários: nome completo, endereço de e-mail, telefone (opcional), descrição e fotos dos objetos registrados, localização aproximada do objeto (com sua permissão), e dados de uso e de navegação (como páginas visitadas, tipo de aparelho e interações) para medir e melhorar o serviço. Quando você utiliza o login via Google, recebemos apenas seu nome, endereço de e-mail e foto de perfil associados à sua conta Google.',
     },
     {
       title: '2. Como Usamos seus Dados',
-      content: 'Seus dados são usados exclusivamente para: autenticar sua conta, operar o sistema de QR Codes e matching, enviar notificações sobre seus objetos, e mediar comunicações com outros usuários. Nunca vendemos seus dados a terceiros. Os dados obtidos via Google OAuth são usados estritamente para facilitar seu acesso à plataforma e criar seu perfil de usuário.',
+      // A REVISAR por quem responde pela política (19/12/2026): esta seção foi alinhada às seções 5 e 8 (decisão do Marcos).
+      content: 'Seus dados são usados para: autenticar sua conta, operar o sistema de QR Codes e matching, enviar notificações sobre seus objetos, mediar comunicações com outros usuários e medir o uso do serviço (seção 8). Nunca vendemos seus dados a terceiros. Os dados obtidos via Google OAuth são usados estritamente para facilitar seu acesso à plataforma e criar seu perfil de usuário.',
     },
     {
       title: '3. Privacidade nas Comunicações',
