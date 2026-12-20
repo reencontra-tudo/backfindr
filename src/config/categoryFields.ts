@@ -138,13 +138,7 @@ export const CATEGORY_FIELDS: Record<string, CategoryFieldConfig> = {
       },
     ],
     optionalFields: [
-      {
-        name: 'phone_imei',
-        label: 'IMEI',
-        type: 'text',
-        placeholder: '15 dígitos (encontrado em *#06#)',
-        hint: 'Número IMEI para identificação única',
-      },
+      // O IMEI saiu daqui: tem campo próprio (CampoImei), cifrado, fora deste bloco recolhível. Ver src/lib/imei.
       {
         name: 'phone_serial',
         label: 'Número de Série',
@@ -211,12 +205,6 @@ export const CATEGORY_FIELDS: Record<string, CategoryFieldConfig> = {
         type: 'text',
         placeholder: 'Número de série do dispositivo',
         hint: 'Geralmente encontrado na etiqueta traseira',
-      },
-      {
-        name: 'electronics_imei',
-        label: 'IMEI / Identificador',
-        type: 'text',
-        placeholder: 'Identificador único do dispositivo',
       },
       {
         name: 'electronics_specs',

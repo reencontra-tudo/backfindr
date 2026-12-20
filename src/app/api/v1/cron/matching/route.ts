@@ -8,6 +8,8 @@ import { sendPushToUser, matchPayload } from '@/lib/pushNotification';
 import { awaitSends, sendWaitBudget } from '@/lib/awaitSends';
 import { MATCHING_ATIVO, buscarDonoParaAviso, donoPodeSerAvisado } from '@/lib/matchingSeguranca';
 import { comPing, VARIAVEIS_DE_PING } from '@/lib/healthchecksPing';
+import { imeiArmazenamentoDisponivel, imeiMatchAtivo } from '@/lib/imei/cripto';
+import { varrerImeisRecentes } from '@/lib/imei/varredura';
 import { buscarGatilhosNovos, montarBuscaDeCandidatos, parPodeVirarMatch, papeisDoPar, statusDosCandidatos } from '@/lib/matchingFiltro';
 import {
   calculateMatchScore as calculateMatchScoreBase,
@@ -170,6 +172,13 @@ async function executar(): Promise<NextResponse> {
 
     // Espera os envios (e-mail/push) e os eventos já iniciados antes de responder
     await awaitSends(pendingSends, sendWaitBudget(startedAt.getTime(), 30_000));
+
+    // Varredura do IMEI (disputas e avisos por IMEI igual), DEPOIS do trabalho de sempre e SÓ com o aviso por IMEI ligado (IMEI_MATCH_ATIVO, MATCHING_ATIVO,
+    // MENSAGENS_ATIVO e os dois segredos). Desligado, nada aqui executa e a resposta é a de sempre. Falha da varredura nunca derruba o matching: só registra o tipo do erro.
+    if (imeiMatchAtivo(process.env) && imeiArmazenamentoDisponivel(process.env)) {
+      try { await varrerImeisRecentes(process.env); }
+      catch (e) { console.error('[cron/matching] varredura do IMEI falhou:', (e as Error)?.name ?? 'erro'); }
+    }
 
     const durationMs = Date.now() - startedAt.getTime();
     console.log(`[cron/matching] ${totalObjects} objetos, ${totalMatches} matches, ${durationMs}ms`);

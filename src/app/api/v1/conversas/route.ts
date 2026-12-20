@@ -5,6 +5,7 @@ import { successResponse } from '@/lib/response';
 import { exigirLogin, erro, tratarErro } from '@/lib/conversasHttp';
 import { criarAviso } from '@/lib/conversasAviso';
 import { estadoVisivel, type Filtro } from '@/lib/conversas';
+import { SQL_OCULTA_DO_ACHADOR } from '@/lib/conversasMarca';
 import { NextResponse } from 'next/server';
 
 const FILTROS: Record<Filtro, string> = {
@@ -33,7 +34,8 @@ export async function GET(request: NextRequest) {
     const filtro = url.searchParams.get('filtro') as Filtro | null;
     if (filtro && !(filtro in FILTROS)) return erro('Filtro inválido.', 400);
     const objeto = url.searchParams.get('objeto');
-    const onde = filtro ? FILTROS[filtro] : `(c.dono_id = $1 OR c.achador_id = $1)`;
+    // Aviso automático ainda não aceito pelo dono: invisível para quem achou em qualquer filtro.
+    const onde = `(${filtro ? FILTROS[filtro] : '(c.dono_id = $1 OR c.achador_id = $1)'}) AND NOT (c.achador_id = $1 AND ${SQL_OCULTA_DO_ACHADOR})`;
     const params: unknown[] = [a.userId];
     let extra = '';
     if (objeto) { params.push(objeto); extra = ` AND c.object_id::text = $2`; }

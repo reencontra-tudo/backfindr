@@ -8,6 +8,7 @@ import { objectsApi } from '@/lib/api';
 import { DynamicCategoryFields } from '@/components/ui/DynamicCategoryFields';
 import { getCategoryFieldConfig } from '@/config/categoryFields';
 import { camposAlterados } from '@/lib/camposEspecificos';
+import CampoImei, { imeisInvalidos } from '@/components/ui/CampoImei';
 import { LocationPicker } from '@/components/ui/LocationPicker';
 import type { RegisteredObject, ObjectCategory, ObjectStatus } from '@/types';
 
@@ -49,6 +50,8 @@ export default function EditObjectPage() {
   const [title, setTitle]               = useState('');
   const [description, setDescription]   = useState('');
   const [category, setCategory]         = useState<ObjectCategory>('other');
+  const [imeis, setImeis]               = useState<string[]>(['']);   // IMEI: campo próprio (cifrado no servidor); vem só para o titular
+  const [imeisOriginal, setImeisOriginal] = useState<string[]>([]);
   const [status, setStatus]             = useState<ObjectStatus>('lost');
   const [rewardAmount, setRewardAmount] = useState('');
   const [rewardDesc, setRewardDesc]     = useState('');
@@ -74,6 +77,7 @@ export default function EditObjectPage() {
         setDocFields({ document_type: o.document_type ?? '', document_owner_name: o.document_owner_name ?? '', document_last4: o.document_last4 ?? '' });
         setEspec({ ...(o.campos_especificos ?? {}) });
         setEspecOriginal({ ...(o.campos_especificos ?? {}) });
+        setImeis(Array.isArray(o.imeis) && o.imeis.length ? o.imeis : ['']); setImeisOriginal(Array.isArray(o.imeis) ? o.imeis : []);
         setLocationVal({
           address: o.location?.address ?? '',
           lat: o.location?.lat,
@@ -87,6 +91,10 @@ export default function EditObjectPage() {
   // ── Salvar ───────────────────────────────────────────────────────────────────
   const handleSave = async () => {
     if (!title.trim()) { setError('O título é obrigatório.'); return; }
+    if (imeisInvalidos(imeis)) { setError('Confira o IMEI: são 15 dígitos válidos (disque *#06#).'); return; }
+    // IMEI: só vai no corpo se o titular MUDOU a lista (sem mudança, o pedido é idêntico ao de antes); lista vazia remove.
+    const imeisPreenchidos = imeis.map((x) => x.trim()).filter(Boolean);
+    const imeisMudou = JSON.stringify(imeisPreenchidos) !== JSON.stringify(imeisOriginal) && (category === 'phone' || category === 'electronics');
     setSaving(true);
     setError('');
     try {
@@ -102,6 +110,7 @@ export default function EditObjectPage() {
         reward_description: rewardDesc.trim() || null,
         // Campos específicos: só vai o que o titular MUDOU (sem mudança, o corpo é idêntico ao de antes); vazio remove o campo.
         ...(camposAlterados(category, espec, especOriginal) ? { campos_especificos: camposAlterados(category, espec, especOriginal) } : {}),
+        ...(imeisMudou ? { imeis: imeisPreenchidos } : {}),
         // Documento: mesmo comportamento da criação (titular público por escolha do dono; só os 4 últimos dígitos).
         ...(category === 'document' ? {
           document_type: String(docFields.document_type ?? ''),
@@ -211,6 +220,9 @@ export default function EditObjectPage() {
             />
           </div>
         )}
+
+        {/* IMEI (celular e eletrônico): campo próprio, fora do bloco de campos opcionais */}
+        <CampoImei categoria={category} status={status} valores={imeis} onChange={setImeis} />
 
         {/* Documento: titular (público por escolha do dono) e final do número */}
         {category === 'document' && (
