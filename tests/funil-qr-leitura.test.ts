@@ -1,4 +1,4 @@
-// Leitura dos QR das telas nos 4 temas × 3 tamanhos (21/12/2026): razão de contraste, leitura direta, reduzida e com ruído leve.
+// Leitura dos QR das telas nos 4 temas × 3 tamanhos (20/12/2026): razão de contraste, leitura direta, reduzida e com ruído leve.
 // Leitor de teste: jsQR (biblioteca de decodificação; não é um celular, ver docs/funil-qr-origem.md).
 import { describe, expect, it } from 'vitest';
 import { PNG } from 'pngjs';

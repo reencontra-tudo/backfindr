@@ -1,4 +1,4 @@
-// Tabela completa de casos da origem do cadastro (21/12/2026): para cada pedido, o que o middleware grava em bf_acquisition
+// Tabela completa de casos da origem do cadastro (20/12/2026): para cada pedido, o que o middleware grava em bf_acquisition
 // e o que o cadastro (rota real, banco simulado que só captura os comandos) grava em utm_*, referrer, landing_page e acquisition_ref.
 // O cadastro não grava `source` (a coluna não está no INSERT; conferido no último teste).
 import { describe, expect, it, vi } from 'vitest';

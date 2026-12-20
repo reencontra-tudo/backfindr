@@ -14,8 +14,12 @@ Data: 20/12/2026. PR em rascunho. Nada aplicado em produção.
    - O `ref` (letras, números, `_` e `-`, até 24) passa a ir no cookie `bf_acquisition`. Chegando por botão de uma página nossa (ex.: do /furtos-e-roubos para o /flow/protect), a primeira página vista gravada é a de origem (só o caminho, nunca a URL inteira, nem a query). Quem já tem o cookie de outra origem mantém a primeira visita e só ganha o `ref`, uma vez.
    - No cadastro, o `ref` é gravado na coluna nova `users.acquisition_ref` (migration `035_users_acquisition_ref.sql`, aditiva, anulável, reversível com `DROP COLUMN`; **não aplicada**), só com `ORIGEM_REF_ATIVO=1`. Sem a chave, o cadastro grava exatamente o que gravava. Coluna nova (e não `utm_campaign`) porque `utm_*` é de campanhas externas e misturar falsearia os relatórios.
 
-## Chave
-`ORIGEM_REF_ATIVO` (desligada por padrão; só `1` liga). Ordem: aplicar a migration 035, depois ligar a chave. Ligada sem a migration, o cadastro continua funcionando (o erro é registrado e engolido), mas o `ref` não é gravado.
+## Ordem de ativação e como desfazer (decisão do Marcos: cada passo só com ordem dele)
+1. **Mesclar este PR.** Entram o QR gerado pelo próprio site (sem serviço de terceiros), o QR e o botão «Baixar QR Code» na tela de sucesso, os textos corrigidos e a regra de primeira visita (arquivos auxiliares e pré-carregamento não contam como visita). Sem a chave do passo 3, o cadastro grava exatamente o que gravava. *Desfazer:* reverter o merge (um novo PR de reversão; nada se apaga).
+2. **Aplicar a migration `035_users_acquisition_ref.sql`.** Só acrescenta uma coluna vazia e opcional (`users.acquisition_ref`); não altera dados existentes. *Desfazer:* `ALTER TABLE users DROP COLUMN acquisition_ref` (só se a coluna não for mais necessária; sem a chave ligada ela não é usada).
+3. **Ligar `ORIGEM_REF_ATIVO=1`** (Vercel, Produção; desligada por padrão, só `1` liga). A partir daí o cadastro grava o marcador de origem dos botões das páginas do próprio site. *Desfazer:* remover a variável ou colocar outro valor; os cadastros voltam a não gravar o marcador (o que já foi gravado fica na coluna).
+
+Ligada **antes** do passo 2, o cadastro continua funcionando (o erro é registrado e não interrompe o cadastro), mas o marcador não é gravado.
 
 ## Política de Privacidade
 O `qrserver.com` nunca constou da lista de fornecedores da Política. Como saiu do código, não há fornecedor a acrescentar e nenhuma nova versão da Política foi publicada. A Política descreve o `bf_acquisition` como guardando «parâmetros de campanha, site de origem e página de entrada»; o marcador `ref` é um parâmetro do próprio site. Se o jurídico preferir citá-lo à parte, é ajuste de texto à aprovação do Marcos (não feito aqui).
