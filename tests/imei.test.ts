@@ -84,7 +84,7 @@ describe('C. nenhum vazamento: o IMEI só passa pelos arquivos autorizados e nun
   it('só estes arquivos importam src/lib/imei (lista fechada)', () => {
     const importam = fontes.filter((p) => /from '@\/lib\/imei\//.test(readFileSync(p, 'utf8')) && !rel(p).startsWith('src/lib/imei/')).map(rel).sort();
     expect(importam).toEqual([
-      'src/app/api/v1/cron/imei-match/route.ts', 'src/app/api/v1/imei/config/route.ts', 'src/app/api/v1/objects/[id]/route.ts', 'src/app/api/v1/objects/route.ts', 'src/components/ui/CampoImei.tsx',
+      'src/app/api/v1/cron/imei-match/route.ts', 'src/app/api/v1/cron/matching/route.ts', 'src/app/api/v1/imei/config/route.ts', 'src/app/api/v1/objects/[id]/route.ts', 'src/app/api/v1/objects/route.ts', 'src/components/ui/CampoImei.tsx',
     ].sort());
   });
   it('páginas públicas, scan, feed, sitemap, SEO, e-mails e analytics nem tocam em dado de IMEI', () => {
