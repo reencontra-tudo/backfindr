@@ -191,13 +191,13 @@ describe('Termos de Uso', () => {
     expect(T['8']).toContain('Política de Privacidade'); expect(T['8']).not.toMatch(/nome, e-mail|localização aproximada|descrição dos objetos/);
     expect(T['9']).not.toMatch(/permanente\b/); expect(T['9']).toContain('não garante o funcionamento ininterrupto do serviço nem a permanência do QR Code em qualquer circunstância');
   });
-  it('§10: Pro/Business indisponíveis (código bloqueia as 3 rotas); Boost com as condições reais; reembolso neutro', () => {
+  it('§10: Pro/Business indisponíveis (código bloqueia as 3 rotas); Boost com as condições reais; sem reembolso depois do pagamento (decisão de 20/12/2026)', () => {
     expect(T['10']).toContain('temporariamente indisponíveis'); expect(T['10']).not.toMatch(/oferece recursos adicionais mediante assinatura mensal/);
     for (const f of ['src/app/api/stripe/checkout/route.ts', 'src/app/api/v1/checkout/mercadopago/route.ts', 'src/app/api/v1/billing/route.ts']) expect(le(f), f).toContain('assinaturasPausadas()');
     expect(le('src/lib/modoCrescimento.ts')).toContain("process.env.NEXT_PUBLIC_MODO_CRESCIMENTO !== '0'");
     const b = le('src/app/api/v1/boost/route.ts'); expect(b).toMatch(/'7d':\s*\{ title: 'Boost 7 dias',\s*days: 7/); expect(b).toMatch(/'30d':\s*\{ title: 'Boost 30 dias',\s*days: 30/); expect(b).toMatch(/'alert': \{ title: 'Alerta de Área', days: 7/);
     expect(le('src/app/api/v1/webhooks/mercadopago/route.ts')).toMatch(/starts_at, expires_at[\s\S]*?NOW\(\), \$6/);
-    for (const t of ['pagamento único', 'Mercado Pago', '7 dias, de 30 dias ou, no alerta regional, de 7 dias', 'quando a confirmação do pagamento chega ao Backfindr', 'não garante a recuperação do objeto', 'fora do Brasil', 'Cancelamento, reembolso e direito de arrependimento: conforme a legislação aplicável']) expect(T['10'], t).toContain(t);
+    for (const t of ['pagamento único', 'Mercado Pago', '7 dias ou de 30 dias, conforme o plano escolhido', 'quando a confirmação do pagamento chega ao Backfindr', 'não garante que o objeto seja encontrado', 'fora do Brasil', 'Sem reembolso depois do pagamento']) expect(T['10'], t).toContain(t);
     expect(T['10']).not.toMatch(/R\$|reembolsamos|em até \d+ dias|7 dias para desistir/);
   });
   it('§11 sem limite ao valor pago e com a ressalva legal', () => {

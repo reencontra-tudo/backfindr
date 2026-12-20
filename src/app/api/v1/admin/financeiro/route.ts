@@ -58,7 +58,7 @@ export async function GET(req: NextRequest) {
         COALESCE(SUM(amount_paid), 0) AS total_boost_revenue,
         COUNT(*) AS total_boosts
       FROM boosts
-      WHERE status = 'active'
+      WHERE status IN ('active', 'expired')   -- compras pagas: 'expired' é o 'active' já vencido e encerrado (lib/boostExpiracao.ts); a receita dos 30 dias não pode cair por isso
         AND created_at >= NOW() - INTERVAL '30 days'
     `);
 

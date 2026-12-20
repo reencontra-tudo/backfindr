@@ -1,19 +1,17 @@
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { MercadoPagoConfig, Preference } from 'mercadopago';
 import { query } from '@/lib/db';
 import { verifyToken, extractTokenFromHeader } from '@/lib/jwt';
 import { successResponse, errorResponse, internalErrorResponse } from '@/lib/response';
 import { APP_URL } from '@/lib/constants';
 import { ocorrenciaForaDoBrasil, MSG_BOOST_FORA_DO_BRASIL } from '@/lib/regiaoBoost';
+import { getBoostPrices } from '@/lib/boostPrecos';
+import { boostAlertaAreaVendaAtivo } from '@/lib/boostCopy';
+import { exigirAceiteBoost, vincularPreferenciaAoAceite } from '@/lib/legal/aceiteBoost';
 
 export const dynamic = 'force-dynamic';
 
-// Preços padrão caso payment_settings não exista
-const DEFAULT_PRICES: Record<string, number> = {
-  '7d':    9.90,
-  '30d':   24.90,
-  'alert': 14.90,
-};
+export const MSG_ALERTA_FORA_DA_VENDA = 'O Alerta de Área não está à venda no momento. Escolha o Boost de 7 ou de 30 dias.';
 
 // Falha segura (07/12/2026): sem uma resposta clara da configuração de pagamentos, nada é ativado nem cobrado.
 const MSG_PAGAMENTO_NAO_CONFIRMADO = 'Não foi possível confirmar o pagamento agora. Nada foi ativado nem cobrado. Tente novamente em alguns minutos.';
@@ -23,23 +21,6 @@ const BOOST_META: Record<string, { title: string; days: number; boost_type: stri
   '30d':   { title: 'Boost 30 dias',  days: 30, boost_type: 'boost_30' },
   'alert': { title: 'Alerta de Área', days: 7,  boost_type: 'alert_area' },
 };
-
-async function getBoostPrices(): Promise<Record<string, number>> {
-  try {
-    const result = await query(
-      `SELECT key, value FROM payment_settings WHERE key IN ('boost_price_7d','boost_price_30d','boost_alert_price')`
-    );
-    const prices = { ...DEFAULT_PRICES };
-    for (const row of result.rows) {
-      if (row.key === 'boost_price_7d')    prices['7d']    = parseFloat(row.value) || DEFAULT_PRICES['7d'];
-      if (row.key === 'boost_price_30d')   prices['30d']   = parseFloat(row.value) || DEFAULT_PRICES['30d'];
-      if (row.key === 'boost_alert_price') prices['alert'] = parseFloat(row.value) || DEFAULT_PRICES['alert'];
-    }
-    return prices;
-  } catch {
-    return DEFAULT_PRICES;
-  }
-}
 
 // GET /api/v1/boost?object_id=xxx — status do boost de um objeto
 export async function GET(req: NextRequest) {
@@ -57,7 +38,7 @@ export async function GET(req: NextRequest) {
       query(
         `SELECT id, type, status, starts_at, expires_at, amount_paid
          FROM boosts
-         WHERE object_id = $1 AND user_id = $2 AND status = 'active'
+         WHERE object_id = $1 AND user_id = $2 AND status = 'active' AND (expires_at IS NULL OR expires_at > NOW())
          ORDER BY expires_at DESC LIMIT 1`,
         [objectId, payload.sub]
       ),
@@ -87,6 +68,8 @@ export async function POST(req: NextRequest) {
 
     if (!object_id || !type) return errorResponse('object_id e type são obrigatórios', 400);
     if (!['7d', '30d', 'alert'].includes(type)) return errorResponse('type inválido', 400);
+    // Alerta de Área fora da venda (decisão de 20/12/2026) até existir o envio por proximidade: BOOST_ALERTA_AREA_VENDA_ATIVO. Preço e aceite do plano ficam intactos.
+    if (type === 'alert' && !boostAlertaAreaVendaAtivo()) return errorResponse(MSG_ALERTA_FORA_DA_VENDA, 400);
 
     // Verificar se o objeto pertence ao usuário
     const objResult = await query(
@@ -151,6 +134,10 @@ export async function POST(req: NextRequest) {
       return errorResponse('Pagamento não configurado', 503);
     }
 
+    // Aceite do aviso de «sem reembolso» (BOOST_ACEITE_ATIVO): sem aceite, ou sem conseguir gravá-lo, NÃO se cria a preferência de pagamento.
+    const aceite = await exigirAceiteBoost({ userId: String(payload.sub), objectId: String(object_id), plano: type, corpo: body });
+    if (!aceite.ok) return NextResponse.json({ detail: aceite.mensagem, codigo: aceite.codigo }, { status: aceite.status });
+
     const appUrl = APP_URL;
     const mpClient = new MercadoPagoConfig({ accessToken: mpToken });
     const preference = new Preference(mpClient);
@@ -186,6 +173,8 @@ export async function POST(req: NextRequest) {
         },
       },
     });
+
+    await vincularPreferenciaAoAceite(aceite.aceiteId, mpResponse.id);
 
     const isSandbox = mpToken.startsWith('TEST-');
     const checkoutUrl = isSandbox ? mpResponse.sandbox_init_point : mpResponse.init_point;

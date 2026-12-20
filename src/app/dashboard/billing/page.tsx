@@ -4,6 +4,9 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import Cookies from 'js-cookie';
 import { MSG_BOOST_FORA_DO_BRASIL } from '@/lib/regiaoBoost';
+import BoostAviso, { useBoostConfig, valorDiaDoPlano, trintaMaisBaratoNaTela, ROTULO_MAIS_BARATO } from '@/components/ui/BoostAviso';
+import { descBilling30d, descBillingAlerta, TEXTO_EFEITO_BOOST } from '@/lib/boostCopy';
+import { VERSAO_AVISO_BOOST, type PlanoBoost } from '@/lib/legal/avisoBoost';
 import { carregarOcorrenciasParaBoost, type OcorrenciaDoBoost } from '@/lib/boostOcorrencias';
 import {
   Zap, ArrowRight, Loader2, CreditCard,
@@ -52,10 +55,13 @@ const STATUS_LABEL: Record<string, { label: string; color: string }> = {
   pending:   { label: 'Pendente',  color: 'text-yellow-400' },
 };
 
-const BOOST_PACKAGES = [
-  { type: '7d',    label: 'Boost 7 dias',   price: 'R$ 9,90',  desc: 'Destaque no mapa e feed por 7 dias' },
-  { type: '30d',   label: 'Boost 30 dias',  price: 'R$ 24,90', desc: 'Destaque por 30 dias + notificação' },
-  { type: 'alert', label: 'Alerta de Área', price: 'R$ 14,90', desc: 'Notificação push para usuários próximos' },
+type PacoteBoost = { type: string; label: string; price: string; desc: string };
+
+// Alerta de Área fora da venda (BOOST_ALERTA_AREA_VENDA_ATIVO): só entra na lista com a chave ligada; texto e preço seguem guardados (src/lib/boostCopy.ts).
+const pacotesBoost = (alertaVenda: boolean, alertaProximidade: boolean): PacoteBoost[] => [
+  { type: '7d',    label: 'Boost 7 dias',   price: 'R$ 9,90',  desc: TEXTO_EFEITO_BOOST(7) },
+  { type: '30d',   label: 'Boost 30 dias',  price: 'R$ 24,90', desc: alertaProximidade ? descBilling30d({ BOOST_ALERTA_PROXIMIDADE_ATIVO: '1' }) : descBilling30d({}) },
+  ...(alertaVenda ? [{ type: 'alert', label: 'Alerta de Área', price: 'R$ 14,90', desc: alertaProximidade ? descBillingAlerta({ BOOST_ALERTA_PROXIMIDADE_ATIVO: '1' }) : descBillingAlerta({}) }] : []),
 ];
 
 function formatDate(dateStr: string | null) {
@@ -77,10 +83,13 @@ function BillingContent() {
   const [cancelLoading, setCancelLoading] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   // Boost state
-  const [boostStep, setBoostStep] = useState<null | typeof BOOST_PACKAGES[0]>(null);
+  const [boostStep, setBoostStep] = useState<null | PacoteBoost>(null);
   const [lostObjects, setLostObjects] = useState<OcorrenciaDoBoost[]>([]);
   const [loadingObjects, setLoadingObjects] = useState(false);
   const [boostLoading, setBoostLoading] = useState<string | null>(null);
+  const boostCfg = useBoostConfig();
+  const aceiteAtivo = boostCfg.aceite; const setAceiteAtivo = boostCfg.setAceite;
+  const [aceitouBoost, setAceitouBoost] = useState(false);
   const [soForaDoBrasil, setSoForaDoBrasil] = useState(false);
   const [erroLista, setErroLista] = useState(false);
 
@@ -159,8 +168,9 @@ function BillingContent() {
   };
 
   // ── Boost handlers ──────────────────────────────────────────────────────────
-  const openBoostSelector = async (pkg: typeof BOOST_PACKAGES[0]) => {
+  const openBoostSelector = async (pkg: PacoteBoost) => {
     setBoostStep(pkg);
+    setAceitouBoost(false);
     if (lostObjects.length > 0) return;
     setLoadingObjects(true);
     setErroLista(false);
@@ -180,6 +190,7 @@ function BillingContent() {
 
   const handleBoostObject = async (objectId: string) => {
     if (!boostStep) return;
+    if (aceiteAtivo && !aceitouBoost) { toast.error('Marque a caixa de aceite do Boost para continuar.'); return; }
     const token = Cookies.get('access_token');
     if (!token) { window.location.href = '/auth/login'; return; }
     setBoostLoading(objectId);
@@ -187,7 +198,7 @@ function BillingContent() {
       const res = await fetch('/api/v1/boost', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ object_id: objectId, type: boostStep.type }),
+        body: JSON.stringify({ object_id: objectId, type: boostStep.type, ...(aceiteAtivo && aceitouBoost ? { aceite_boost: { aceito: true, versao: VERSAO_AVISO_BOOST } } : {}) }),
       });
       const data = await res.json();
       if (data.checkout_url) {
@@ -196,6 +207,7 @@ function BillingContent() {
         toast.success('Boost ativado com sucesso!');
         setBoostStep(null);
       } else {
+        if (data.codigo === 'aceite_boost_obrigatorio') setAceiteAtivo(true);
         toast.error(data.detail || data.error || 'Erro ao ativar boost');
       }
     } catch {
@@ -414,7 +426,7 @@ function BillingContent() {
         {/* Seletor de pacote */}
         {!boostStep ? (
           <div className="space-y-2">
-            {BOOST_PACKAGES.map(pkg => (
+            {pacotesBoost(boostCfg.alertaVenda, boostCfg.alertaProximidade).map(pkg => (
               <button
                 key={pkg.type}
                 onClick={() => openBoostSelector(pkg)}
@@ -423,6 +435,11 @@ function BillingContent() {
                 <div className="text-left">
                   <p className="font-semibold text-sm">{pkg.label}</p>
                   <p className="text-orange-400/60 text-xs mt-0.5">{pkg.desc}</p>
+                  {valorDiaDoPlano(boostCfg.precos, pkg.type as PlanoBoost) && (
+                    <p className="text-orange-300/80 text-xs mt-0.5" data-testid={`boost-valor-dia-${pkg.type}`}>
+                      {valorDiaDoPlano(boostCfg.precos, pkg.type as PlanoBoost)}{pkg.type === '30d' && trintaMaisBaratoNaTela(boostCfg.precos) ? ` · ${ROTULO_MAIS_BARATO}` : ''}
+                    </p>
+                  )}
                 </div>
                 <span className="font-bold text-sm flex-shrink-0">{pkg.price}</span>
               </button>
@@ -463,11 +480,12 @@ function BillingContent() {
               </div>
             ) : (
               <div className="space-y-2">
+                {aceiteAtivo && <BoostAviso plano={boostStep.type as PlanoBoost} aceito={aceitouBoost} onChange={setAceitouBoost} />}
                 {lostObjects.map(obj => (
                   <button
                     key={obj.id}
                     onClick={() => handleBoostObject(obj.id)}
-                    disabled={boostLoading === obj.id}
+                    disabled={boostLoading === obj.id || (aceiteAtivo && !aceitouBoost)}
                     className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.05] text-white transition-all disabled:opacity-50"
                   >
                     <div className="text-left">

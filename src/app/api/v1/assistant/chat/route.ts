@@ -5,6 +5,7 @@ import { verifyToken, extractTokenFromHeader } from '@/lib/jwt';
 import { aplicarFiltroDeLinguagem } from '@/lib/assistantFilter';
 import { modoCrescimento } from '@/lib/modoCrescimento';
 import { promptDoModo } from '@/lib/promptAssistente';
+import { linhasBoostAssistente } from '@/lib/boostCopy';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface Message {
@@ -102,10 +103,9 @@ PLANO BUSINESS (R$ 149/mês) — para empresas:
 - Contato: business@backfindr.com
 
 BOOST — destaque avulso (sem assinatura):
-- Boost 7 dias (R$ 9,90): objeto no topo do mapa e feed por 7 dias
-- Boost 30 dias (R$ 24,90): destaque por 30 dias + notificação para usuários próximos
-- Alerta de Área (R$ 14,90): notificação push para usuários num raio de 5 km
+${linhasBoostAssistente()}
 - Ative no dashboard, na página do objeto
+- Sem reembolso depois do pagamento (o Boost começa assim que o pagamento é confirmado); exceção: falha do serviço, pedido por legal@backfindr.com
 - Só mencione o Boost se o usuário perguntar sobre como aumentar as chances ou sobre recursos extras
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

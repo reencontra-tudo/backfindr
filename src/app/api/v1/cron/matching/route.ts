@@ -10,6 +10,8 @@ import { MATCHING_ATIVO, buscarDonoParaAviso, donoPodeSerAvisado } from '@/lib/m
 import { comPing, VARIAVEIS_DE_PING } from '@/lib/healthchecksPing';
 import { imeiArmazenamentoDisponivel, imeiMatchAtivo } from '@/lib/imei/cripto';
 import { varrerImeisRecentes } from '@/lib/imei/varredura';
+import { boostExpiracaoAtivo } from '@/lib/boostCopy';
+import { encerrarBoostsVencidos } from '@/lib/boostExpiracao';
 import { buscarGatilhosNovos, montarBuscaDeCandidatos, parPodeVirarMatch, papeisDoPar, statusDosCandidatos } from '@/lib/matchingFiltro';
 import {
   calculateMatchScore as calculateMatchScoreBase,
@@ -178,6 +180,12 @@ async function executar(): Promise<NextResponse> {
     if (imeiMatchAtivo(process.env) && imeiArmazenamentoDisponivel(process.env)) {
       try { await varrerImeisRecentes(process.env); }
       catch (e) { console.error('[cron/matching] varredura do IMEI falhou:', (e as Error)?.name ?? 'erro'); }
+    }
+
+    // Encerramento dos Boosts vencidos, DEPOIS do trabalho de sempre e SÓ com BOOST_EXPIRACAO_ATIVO=1 (desligada por padrão). Falha aqui nunca derruba o matching.
+    if (boostExpiracaoAtivo(process.env)) {
+      try { await encerrarBoostsVencidos(); }
+      catch (e) { console.error('[cron/matching] encerramento de Boosts vencidos falhou:', (e as Error)?.name ?? 'erro'); }
     }
 
     const durationMs = Date.now() - startedAt.getTime();

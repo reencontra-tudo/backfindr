@@ -11,6 +11,9 @@ import {
 import RecoveredCelebration from '@/components/RecoveredCelebration';
 import LocationMap from '@/components/LocationMap';
 import BoostRenewalSuggestion from '@/components/BoostRenewalSuggestion';
+import BoostAviso, { useBoostConfig, valorDiaDoPlano, trintaMaisBaratoNaTela, ROTULO_MAIS_BARATO } from '@/components/ui/BoostAviso';
+import { TEXTO_EFEITO_BOOST, descObjetoAlerta } from '@/lib/boostCopy';
+import { VERSAO_AVISO_BOOST, planoDoTipoGravado } from '@/lib/legal/avisoBoost';
 import { ocorrenciaForaDoBrasil, MSG_BOOST_FORA_DO_BRASIL } from '@/lib/regiaoBoost';
 import ActivityCenterCard from '@/components/object-detail/ActivityCenterCard';
 import { toast } from 'sonner';
@@ -377,6 +380,10 @@ export default function ObjectDetailPage() {
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
   const [boostLoading, setBoostLoading] = useState<string | null>(null);
+  const boostCfg = useBoostConfig();
+  const aceiteAtivo = boostCfg.aceite; const setAceiteAtivo = boostCfg.setAceite;
+  const [escolhaBoost, setEscolhaBoost] = useState<'7d' | '30d' | 'alert' | null>(null);
+  const [aceitouBoost, setAceitouBoost] = useState(false);
   const [posterLoading, setPosterLoading] = useState<'square' | 'vertical' | 'a4' | null>(null);
   const [activeBoost, setActiveBoost] = useState<{ id: string; type: string; expires_at: string } | null>(null);
   const { open: openLightbox, close: closeLightbox, lightbox } = useLightbox();
@@ -394,7 +401,14 @@ export default function ObjectDetailPage() {
       .catch(() => {});
   }, [id]);
 
+  // Com o aviso ligado, escolher o plano só abre o aviso + caixa; o pagamento sai pelo botão «Pagar» (handleBoost). Desligado: igual a antes.
+  const iniciarBoost = (type: '7d' | '30d' | 'alert') => {
+    if (aceiteAtivo) { setEscolhaBoost(type); setAceitouBoost(false); return; }
+    handleBoost(type);
+  };
+
   const handleBoost = async (type: '7d' | '30d' | 'alert') => {
+    if (aceiteAtivo && !aceitouBoost) { toast.error('Marque a caixa de aceite do Boost para continuar.'); return; }
     const token = Cookies.get('access_token');
     if (!token) { window.location.href = '/auth/login'; return; }
     setBoostLoading(type);
@@ -402,7 +416,7 @@ export default function ObjectDetailPage() {
       const res = await fetch('/api/v1/boost', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ object_id: id, type }),
+        body: JSON.stringify({ object_id: id, type, ...(aceiteAtivo && aceitouBoost ? { aceite_boost: { aceito: true, versao: VERSAO_AVISO_BOOST } } : {}) }),
       });
       const data = await res.json();
       if (data.boost) {
@@ -411,6 +425,7 @@ export default function ObjectDetailPage() {
       } else if (data.checkout_url) {
         window.location.href = data.checkout_url;
       } else if (data.detail || data.error) {
+        if (data.codigo === 'aceite_boost_obrigatorio') setAceiteAtivo(true);
         toast.error(data.detail || data.error || 'Erro ao ativar boost.');
       } else {
         toast.error('Erro ao ativar boost. Tente novamente.');
@@ -479,13 +494,13 @@ export default function ObjectDetailPage() {
     if (obj.category === 'pet' || obj.category === 'animal') {
       return {
         title: 'Ampliar busca pelo pet',
-        desc: 'Seu pet pode estar circulando pela região. Aumente o alcance da ocorrência para que mais pessoas próximas vejam e possam ajudar.',
+        desc: 'Seu pet pode estar circulando pela região. O Boost faz o registro aparecer primeiro na página inicial, no feed, nas listas e no mapa.',
       };
     }
     if (obj.category === 'vehicle') {
       return {
         title: 'Aumentar alerta do veículo',
-        desc: 'Veículos roubados precisam de divulgação rápida. Destaque a ocorrência para ampliar a visibilidade regional.',
+        desc: 'Veículos roubados precisam de divulgação rápida. O Boost faz o registro aparecer primeiro na página inicial, no feed, nas listas e no mapa.',
       };
     }
     if (obj.status === 'stolen') {
@@ -1023,7 +1038,7 @@ export default function ObjectDetailPage() {
 
               {/* Boost — apenas para perdidos/roubados */}
               {(obj.status === 'lost' || obj.status === 'stolen') && !ocorrenciaForaDoBrasil(obj) && (
-                <div className="relative overflow-hidden glass rounded-2xl p-4 sm:p-5 border border-amber-500/20 bg-amber-500/5 group">
+                <div id="boost" className="relative overflow-hidden glass rounded-2xl p-4 sm:p-5 border border-amber-500/20 bg-amber-500/5 group">
                   <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity pointer-events-none">
                     <Zap className="w-20 h-20 text-amber-500" />
                   </div>
@@ -1066,19 +1081,25 @@ export default function ObjectDetailPage() {
                     </div>
                     <div className="space-y-2">
                       {([
-                        { type: '7d'    as const, label: '⚡ Alcance Essencial', price: 'R$ 9,90',  desc: 'Mais destaque por 7 dias' },
-                        { type: 'alert' as const, label: '🔔 Alerta Regional',   price: 'R$ 14,90', desc: 'Aumenta o alerta para pessoas próximas' },
-                        { type: '30d'   as const, label: '⭐ Busca Intensiva',   price: 'R$ 24,90', desc: 'Maior exposição por 30 dias' },
+                        { type: '7d'    as const, label: '⚡ Alcance Essencial', price: 'R$ 9,90',  desc: TEXTO_EFEITO_BOOST(7) },
+                        // Alerta de Área fora da venda (BOOST_ALERTA_AREA_VENDA_ATIVO): texto e preço seguem guardados (src/lib/boostCopy.ts).
+                        ...(boostCfg.alertaVenda ? [{ type: 'alert' as const, label: '🔔 Alerta Regional', price: 'R$ 14,90', desc: boostCfg.alertaProximidade ? descObjetoAlerta({ BOOST_ALERTA_PROXIMIDADE_ATIVO: '1' }) : descObjetoAlerta({}) }] : []),
+                        { type: '30d'   as const, label: '⭐ Busca Intensiva',   price: 'R$ 24,90', desc: TEXTO_EFEITO_BOOST(30) },
                       ]).map(b => (
                         <button
                           key={b.type}
-                          onClick={() => handleBoost(b.type)}
+                          onClick={() => iniciarBoost(b.type)}
                           disabled={boostLoading === b.type || !!activeBoost}
                           className="w-full flex items-center justify-between p-3 rounded-xl bg-gradient-to-r from-slate-800 to-slate-900 border border-slate-700 hover:border-amber-500/50 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
                         >
                           <div className="text-left min-w-0">
                             <p className="text-white font-semibold text-xs">{b.label}</p>
-                            <p className="text-slate-500 text-[10px] truncate">{b.desc}</p>
+                            <p className="text-slate-500 text-[10px]">{b.desc}</p>
+                            {valorDiaDoPlano(boostCfg.precos, b.type) && (
+                              <p className="text-amber-300/80 text-[10px]" data-testid={`boost-valor-dia-${b.type}`}>
+                                {valorDiaDoPlano(boostCfg.precos, b.type)}{b.type === '30d' && trintaMaisBaratoNaTela(boostCfg.precos) ? ` · ${ROTULO_MAIS_BARATO}` : ''}
+                              </p>
+                            )}
                           </div>
                           <span className="text-amber-400 font-bold text-xs flex-shrink-0 ml-2">
                             {boostLoading === b.type ? (
@@ -1088,6 +1109,19 @@ export default function ObjectDetailPage() {
                         </button>
                       ))}
                     </div>
+                    {aceiteAtivo && escolhaBoost && (
+                      <div className="mt-3 space-y-2">
+                        <BoostAviso plano={escolhaBoost} aceito={aceitouBoost} onChange={setAceitouBoost} />
+                        <button
+                          onClick={() => handleBoost(escolhaBoost)}
+                          disabled={!aceitouBoost || boostLoading === escolhaBoost}
+                          className="w-full p-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold text-xs disabled:opacity-40 disabled:cursor-not-allowed"
+                          data-testid="boost-pagar"
+                        >
+                          {boostLoading === escolhaBoost ? 'Abrindo o pagamento...' : 'Ir para o pagamento'}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -1100,7 +1134,7 @@ export default function ObjectDetailPage() {
           <BoostRenewalSuggestion
             objectId={id}
             activeBoost={activeBoost}
-            onRenew={() => handleBoost(activeBoost.type as '7d' | '30d' | 'alert')}
+            onRenew={() => { const plano = planoDoTipoGravado(activeBoost.type, boostCfg.alertaVenda); if (plano) iniciarBoost(plano); else toast.error('Não foi possível renovar este Boost. Escolha um plano acima.'); }}
           />
         )}
 
