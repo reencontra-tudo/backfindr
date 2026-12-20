@@ -83,3 +83,16 @@ describe('escopo do PR: nada de Boost, /pricing nem FAQ «QR Code permanente»',
     expect(arquivos.filter((f) => /^src\/app\/(pricing|faq)\//.test(f) || /boost/i.test(f) || /^src\/app\/api\/v1\/plans\//.test(f))).toEqual([]);
   });
 });
+
+describe('descrições SEO de /perdi, /pet e /roubado: sem «em tempo real», «na sua região» nem «gera alertas»', () => {
+  for (const f of ['perdi', 'pet', 'roubado']) {
+    it(`/${f}`, () => {
+      const t = ler(`src/app/${f}/page.tsx`);
+      const desc = t.match(/^\s{2}description: '([^']*)'/m)![1];
+      expect(desc).not.toMatch(/em tempo real|na sua região|gera alertas|a rede Backfindr/i);
+      expect(desc).toContain('O Backfindr compara com os');
+      expect(t).toContain(`canonical: \`\${APP_URL}/${f}\``);   // canonical e redirect intactos
+      expect(t).toMatch(/redirect\('\/flow\//);
+    });
+  }
+});

@@ -11,6 +11,9 @@ Objetivo: os textos dos fluxos de registro (protect, lost, found, bike, pet, wal
 ## Expressões que não voltam (teste `tests/textos-promessas-fluxos.test.ts`)
 «a rede avisa/cruza/vigia/age…», «em qualquer canal», «avisado na hora/imediatamente», «cruza automaticamente», «notifica os dois», «em tempo real», «dobro de alcance», «centenas de pessoas», «aumenta as chances» e a cobertura por cidade («em SP», «em São Paulo») nos rótulos de busca.
 
+## Sobre o matching (origem dos dados)
+O matching ter sido religado em 16/11/2026 é informação do Marcos. Consulta somente leitura ao banco de produção em 20/12/2026 (tabela `matches`): 1351 linhas, 9 criadas depois de 16/11/2026 03:00 UTC, a última em 06/12/2026 23:10 UTC. Não verificado: o valor de `MATCHING_ATIVO` e se a rotina de 15 minutos roda hoje.
+
 ## Também ajustado (20/12/2026)
 O fluxo de chaves, a home (`HomeClient.tsx`) e as páginas de achados-perdidos (`/achados-perdidos` e `[cidade]`) seguem o mesmo padrão. A decisão do Marcos de 20/12/2026 substitui a de 13/11/2026 só para os avisos de notificação da carteira e das chaves; o restante daquela decisão continua valendo.
 

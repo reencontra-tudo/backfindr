@@ -4,7 +4,7 @@ import { APP_URL } from '@/lib/constants';
 
 export const metadata: Metadata = {
   title: 'Item roubado — Backfindr',
-  description: 'Registre um alerta de roubo ou furto gratuitamente. A rede Backfindr gera alertas em tempo real na sua região.',
+  description: 'Registre um alerta de roubo ou furto gratuitamente. O Backfindr compara com os registros de achados e avisa você se houver um parecido.',
   alternates: { canonical: `${APP_URL}/roubado` },
   openGraph: {
     title: 'Item roubado — Backfindr',

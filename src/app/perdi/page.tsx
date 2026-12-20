@@ -4,7 +4,7 @@ import { APP_URL } from '@/lib/constants';
 
 export const metadata: Metadata = {
   title: 'Perdi algo — Backfindr',
-  description: 'Registre um objeto perdido gratuitamente em menos de 30 segundos. A rede Backfindr cruza relatos em tempo real.',
+  description: 'Registre um objeto perdido gratuitamente em menos de 30 segundos. O Backfindr compara com os registros de achados e avisa você se houver um parecido.',
   alternates: { canonical: `${APP_URL}/perdi` },
   openGraph: {
     title: 'Perdi algo — Backfindr',
