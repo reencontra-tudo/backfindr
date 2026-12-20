@@ -165,6 +165,38 @@ describe.skipIf(!TEST_DB)('B. com Postgres real (banco backfindr_imei_test)', ()
     expect(await n('object_imeis')).toBe(0);
   });
 
+  it('RETIRADA: ao remover o IMEI somem o valor cifrado, o hash e a marca de disputa; excluir o objeto apaga tudo por CASCADE (política, seção 12)', async () => {
+    const u1 = await usuario(), u2 = await usuario(), o1 = await objeto(u1, 'lost'), o2 = await objeto(u2, 'lost');
+    await comImei(o1, u1, IMEI_A); await comImei(o2, u2, IMEI_A, IMEI_B);
+    expect(await n('imei_disputas')).toBe(1);
+    await comImei(o2, u2, IMEI_B);                                                                  // tira só o IMEI_A do o2: a disputa (que guarda o hash do IMEI_A) some
+    expect(await n('imei_disputas')).toBe(0); expect(await n('object_imeis')).toBe(2);
+    await comImei(o2, u2, IMEI_A); expect(await n('imei_disputas')).toBe(1);
+    await pool.query('DELETE FROM objects WHERE id = $1', [o2]);                                     // exclusão do objeto
+    expect(await n('imei_disputas')).toBe(0); expect((await pool.query('SELECT COUNT(*)::int AS n FROM object_imeis WHERE object_id = $1', [o2])).rows[0].n).toBe(0);
+    const cru = JSON.stringify((await pool.query('SELECT * FROM object_imeis')).rows); expect(cru).not.toContain(hashDoImei(IMEI_B, ENV)); // o hash do IMEI removido não ficou em lugar nenhum
+    await pool.query('DELETE FROM users WHERE id = $1', [u1]);                                       // exclusão da conta
+    expect(await n('object_imeis')).toBe(0);
+  });
+
+  it('REGISTRO DE ACEITE: desligado por padrão não grava nada; ligado grava a versão do aviso (proprietário ou achado); sem a migration 033 nada quebra', async () => {
+    const { VERSAO_TEXTOS_LEGAIS } = await import('@/lib/legal/versao');
+    const u = await usuario(), perdido = await objeto(u, 'lost'), achado = await objeto(u, 'found');
+    delete (ENV as Record<string, string | undefined>).ACEITE_REGISTRO_ATIVO;
+    await comImei(perdido, u, IMEI_A);                                                                // sem a chave e sem as colunas: segue normal
+    (ENV as Record<string, string | undefined>).ACEITE_REGISTRO_ATIVO = '1';
+    await comImei(achado, u, IMEI_B);                                                                 // com a chave e SEM as colunas (033 não aplicada): erro engolido
+    expect(await armazenar.imeisDoTitular(achado, u, ENV)).toEqual([IMEI_B]);
+    await pool.query(MIG('033_registro_aceite.sql'));
+    await pool.query(MIG('033_registro_aceite.sql'));                                                 // idempotente
+    await comImei(perdido, u, IMEI_A); await comImei(achado, u, IMEI_B);
+    const v = (await pool.query(`SELECT o.status, i.aviso_versao, i.aviso_em IS NOT NULL AS tem FROM object_imeis i JOIN objects o ON o.id = i.object_id ORDER BY o.status`)).rows;
+    expect(v).toEqual([{ status: 'found', aviso_versao: `${VERSAO_TEXTOS_LEGAIS}:achado`, tem: true }, { status: 'lost', aviso_versao: `${VERSAO_TEXTOS_LEGAIS}:proprietario`, tem: true }]);
+    delete (ENV as Record<string, string | undefined>).ACEITE_REGISTRO_ATIVO;
+    await comImei(perdido, u, IMEI_A);
+    expect((await pool.query(`SELECT aviso_versao FROM object_imeis WHERE object_id = $1`, [perdido])).rows[0].aviso_versao).toBeNull(); // chave desligada: linha nova sem registro
+  });
+
   it('MATCH: perdido × achado de contas diferentes abre UMA conversa «aguardando o dono», avisa os dois lados e não deixa o IMEI em lugar nenhum', async () => {
     const dono = await usuario(), achador = await usuario();
     const perdido = await objeto(dono, 'lost'), achado = await objeto(achador, 'found');

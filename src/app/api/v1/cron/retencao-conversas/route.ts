@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { aplicarRetencaoDeConversas, retencaoAtiva } from '@/lib/retencaoConversas';
 
 /**
- * Rota de Cron Job: retenção do conteúdo das conversas (12 meses após encerrar; 3 anos só com denúncia ou disputa).
+ * Rota de Cron Job: retenção do conteúdo das conversas (12 meses após encerrar; conversa com denúncia, disputa ou disputa de IMEI aberta nunca é apagada pela rotina).
  * Agendamento: igual às demais rotas de cron (GET com `Authorization: Bearer <CRON_SECRET>`); NÃO está agendada: o Marcos agenda quando decidir.
  * Sem RETENCAO_CONVERSAS_ATIVO=1 só simula (conta e devolve números). Nunca devolve texto de mensagem nem dado pessoal.
  */
