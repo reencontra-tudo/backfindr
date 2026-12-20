@@ -1,3 +1,4 @@
+import { qrPngDataUrl } from '@/lib/qr/gerarQr';
 import { ImageResponse } from 'next/og';
 import { NextRequest } from 'next/server';
 import { query } from '@/lib/db';
@@ -186,14 +187,21 @@ export async function GET(
     const coords = publico && coordsExatas ? { lat: arredondaCoordenada(coordsExatas.lat) as number, lng: arredondaCoordenada(coordsExatas.lng) as number } : coordsExatas;
 
     const qrSmall = 160; // QR menor — elemento funcional, não estrela
-    const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=${qrSmall}x${qrSmall}&data=${encodeURIComponent(pd.qrUrl)}&bgcolor=ffffff&color=0d1117&margin=6`;
+    // QR gerado aqui (sem serviço de terceiros). Se falhar, o erro sobe: o cartaz NÃO sai sem QR em silêncio (o catch abaixo registra no log e responde 500).
+    let qrGerado: string;
+    try {
+      qrGerado = await qrPngDataUrl(pd.qrUrl, { tamanho: qrSmall * 2, fg: '0d1117', bg: 'ffffff' });
+    } catch (e) {
+      console.error('[poster] falha ao gerar o QR Code', e instanceof Error ? e.message : e);
+      throw new Error('Não foi possível gerar o QR Code do cartaz.');
+    }
 
     // Para o quadrado, preparar versão cropada
     const photoCropped = format === 'square' ? await cropToDataUrl(pd.photoUrl, 1080, 580) : null;
 
     const [photo, qr, mapImg] = await Promise.all([
       toDataUrl(pd.photoUrl),
-      toDataUrl(qrApiUrl),
+      Promise.resolve(qrGerado),
       coords ? buildMapImage(coords.lat, coords.lng) : Promise.resolve(null),
     ]);
 

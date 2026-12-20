@@ -20,6 +20,8 @@ import { objectsApi, conversasApi, parseApiError } from '@/lib/api';
 import { ImageLightbox, useLightbox } from '@/components/ImageLightbox';
 import { RegisteredObject, ObjectStatus } from '@/types';
 import Cookies from 'js-cookie';
+import { trackQrUsage } from '@/lib/qr/trackQr';
+import { enderecoEscaneamento, qrPngDataUrl } from '@/lib/qr/gerarQr';
 import ObjectThumb from '@/components/ObjectThumb';
 import { APP_URL } from '@/lib/constants';
 import { camposParaExibir } from '@/lib/camposEspecificos';
@@ -50,25 +52,13 @@ const STATUS_CONFIG: Record<string, { label: string; icon: React.ReactNode; colo
   archived:  { label: 'Arquivado',  icon: <Info className="w-4 h-4" />,          color: 'text-white/40',   bg: 'bg-white/5 border-white/10' },
 };
 
-// Registro de uso do QR (qr_downloaded / qr_printed). Silencioso: nunca interrompe a ação do usuário.
-function trackQrUsage(objectId: string | undefined, action: 'qr_downloaded' | 'qr_printed', format: string) {
-  try {
-    const token = Cookies.get('access_token');
-    if (!objectId || !token) return;
-    fetch(`/api/v1/objects/${objectId}/events`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ action, format }),
-    }).catch(() => {});
-  } catch { /* silencioso */ }
-}
 
 // ─── QR Code component ────────────────────────────────────────────────────────
 
 function QRCodeDisplay({ code, title, status, objectId }: { code: string; title: string; status: string; objectId?: string }) {
   const isLost = status === 'lost' || status === 'stolen';
   const isProtected = status === 'protected';
-  const scanUrl = `${APP_URL}/scan/${code}`;
+  const scanUrl = enderecoEscaneamento(APP_URL, code);
   const [theme, setTheme] = useState<'dark'|'light'|'teal'>('dark');
   const [size, setSize] = useState<'85x55'|'50x50'|'a4'>('85x55');
   const [showPrintOptions, setShowPrintOptions] = useState(false);
@@ -84,10 +74,17 @@ function QRCodeDisplay({ code, title, status, objectId }: { code: string; title:
     'a4':    { label: 'Folha A4 (4 etiquetas)', desc: 'Imprima 4 de uma vez' },
   };
   const t = themes[theme];
-  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(scanUrl)}&color=${t.fg}&bgcolor=${t.bg}&margin=12`;
+  // QR gerado aqui, sem serviço de terceiros; o endereço é o mesmo de sempre (scanUrl) e as cores seguem o tema escolhido.
+  const [qrImageUrl, setQrImageUrl] = useState<string>('');
+  useEffect(() => {
+    let vivo = true;
+    qrPngDataUrl(scanUrl, { tamanho: 480, fg: t.fg, bg: t.bg }).then((u) => { if (vivo) setQrImageUrl(u); }).catch(() => { if (vivo) setQrImageUrl(''); });
+    return () => { vivo = false; };
+  }, [scanUrl, t.fg, t.bg]);
 
   const copyLink = () => { navigator.clipboard.writeText(scanUrl); toast.success('Link copiado!'); };
   const downloadQR = () => {
+    if (!qrImageUrl) { toast.error('O QR Code ainda não ficou pronto. Tente de novo em instantes.'); return; }
     const link = document.createElement('a');
     link.href = qrImageUrl;
     link.download = `backfindr-qr-${code}.png`;
@@ -114,8 +111,7 @@ function QRCodeDisplay({ code, title, status, objectId }: { code: string; title:
     window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(scanUrl)}`, '_blank');
   };
 
-  const buildPrintHTML = () => {
-    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(scanUrl)}&color=${t.fg}&bgcolor=${t.bg}&margin=10`;
+  const buildPrintHTML = (qrUrl: string) => {
     const baseStyles = `@page{size:85mm 55mm;margin:0}*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Helvetica Neue',Arial,sans-serif;width:85mm;height:55mm;display:flex;align-items:center;justify-content:center;background:${t.cardBg}}.card{width:83mm;height:53mm;border:1.5px solid ${t.border};border-radius:4mm;display:flex;align-items:center;gap:3mm;padding:3mm 4mm;overflow:hidden}.qr img{width:40mm;height:40mm;display:block}.info{flex:1;overflow:hidden}.brand{font-size:7pt;font-weight:700;color:${t.cardBrand};letter-spacing:.05em;text-transform:uppercase}.title{font-size:9pt;font-weight:700;color:${t.cardText};margin-top:1mm;line-height:1.2;word-break:break-word}.code{font-size:6.5pt;font-family:monospace;color:${t.cardSub};margin-top:2mm;letter-spacing:.08em}.cta{font-size:6pt;color:${t.cardSub};margin-top:1.5mm;line-height:1.3}.url{font-size:6pt;color:${t.cardBrand};font-weight:600;word-break:break-all}`;
     if (size === 'a4') {
       const cardHtml = `<div class="card" style="background:${t.cardBg};border-color:${t.border}"><div class="qr"><img src="${qrUrl}" alt="QR"/></div><div class="info"><div class="brand">Backfindr</div><div class="title">${title}</div><div class="code">${code}</div><div class="cta">Encontrou? Escaneie o QR Code ou acesse:</div><div class="url">${scanUrl}</div></div></div>`;
@@ -127,10 +123,13 @@ function QRCodeDisplay({ code, title, status, objectId }: { code: string; title:
     return `<!DOCTYPE html><html><head><meta charset="UTF-8"/><style>${baseStyles}</style></head><body><div class="card"><div class="qr"><img src="${qrUrl}" alt="QR"/></div><div class="info"><div class="brand">Backfindr</div><div class="title">${title}</div><div class="code">${code}</div><div class="cta">Encontrou? Escaneie o QR Code ou acesse:</div><div class="url">${scanUrl}</div></div></div></body></html>`;
   };
 
-  const printLabel = () => {
+  const printLabel = async () => {
+    let qrImpressao: string;
+    try { qrImpressao = await qrPngDataUrl(scanUrl, { tamanho: 600, fg: t.fg, bg: t.bg }); }
+    catch { toast.error('Não foi possível gerar o QR Code para impressão.'); return; }
     const printWindow = window.open('', '_blank', 'width=600,height=700');
     if (!printWindow) return;
-    printWindow.document.write(buildPrintHTML());
+    printWindow.document.write(buildPrintHTML(qrImpressao));
     printWindow.document.close();
     printWindow.onload = () => { printWindow.focus(); printWindow.print(); };
     trackQrUsage(objectId, 'qr_printed', `label_${size}`);
@@ -142,7 +141,7 @@ function QRCodeDisplay({ code, title, status, objectId }: { code: string; title:
       <div className="flex flex-col items-center gap-3">
         <div className="p-3 bg-surface rounded-xl border border-surface-border">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={qrImageUrl} alt={`QR Code - ${title}`} width={180} height={180} className="rounded-lg w-[160px] h-[160px] sm:w-[180px] sm:h-[180px]" />
+          <img src={qrImageUrl || undefined} alt={`QR Code - ${title}`} width={180} height={180} className="rounded-lg w-[160px] h-[160px] sm:w-[180px] sm:h-[180px]" />
         </div>
 
         {/* Código com botão copiar */}

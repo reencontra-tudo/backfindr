@@ -126,11 +126,15 @@ export default function ActivityCenterCard({
         </div>
       ) : events.length === 0 ? (
         <div className="space-y-3">
-          {[
-            { label: 'Publicada na rede Backfindr', ts: object.created_at },
-            { label: 'Indexada para busca',         ts: object.created_at },
-            { label: 'Disponível no mapa público',  ts: object.created_at },
-          ].map((item) => (
+          {(object.status === 'protected'
+            // Registro protegido (QR Code colado no objeto) não aparece no mapa, na lista nem no Feed: só lost, found e stolen aparecem.
+            ? [{ label: 'Registro protegido criado', ts: object.created_at }]
+            : [
+                { label: 'Publicada na rede Backfindr', ts: object.created_at },
+                { label: 'Indexada para busca',         ts: object.created_at },
+                { label: 'Disponível no mapa público',  ts: object.created_at },
+              ]
+          ).map((item) => (
             <div key={item.label} className="flex items-start gap-3">
               <CheckCircle2 className="w-4 h-4 text-brand-400 flex-shrink-0 mt-0.5" />
               <div className="flex-1 flex items-center justify-between gap-2">

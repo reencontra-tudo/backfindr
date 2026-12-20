@@ -12,6 +12,8 @@ import {
 import { toast } from 'sonner';
 import { objectsApi } from '@/lib/api';
 import { ocorrenciaForaDoBrasil, MSG_BOOST_FORA_DO_BRASIL } from '@/lib/regiaoBoost';
+import QrCodeImagem from '@/components/QrCodeImagem';
+import { textoVisibilidade } from '@/lib/textoVisibilidade';
 import PushPromptCard from '@/components/PushPromptCard';
 import { APP_URL } from '@/lib/constants';
 
@@ -60,7 +62,7 @@ const CATEGORY_EMOJI: Record<string, string> = {
 const STATUS_MESSAGES: Record<string, { headline: string; sub: string }> = {
   lost:      { headline: 'Alerta publicado na rede!',      sub: 'Você será notificado assim que alguém encontrar.' },
   found:     { headline: 'Achado registrado!',             sub: 'Se o dono procurar, a gente conecta vocês automaticamente.' },
-  stolen:    { headline: 'Registro de furto publicado!',   sub: 'Sua ocorrência está visível para toda a rede.' },
+  stolen:    { headline: 'Registro de furto publicado!',   sub: 'Sua ocorrência pode aparecer nas páginas públicas do Backfindr, como o mapa e a lista, quando tem local informado.' },
   protected: { headline: 'Objeto protegido com QR Code!', sub: 'Cole o QR Code no objeto físico. Se alguém encontrar e escanear, você será notificado.' },
 };
 
@@ -390,8 +392,8 @@ export default function SucessoPage() {
                 <MapPin className="w-3.5 h-3.5 text-amber-400" />
               </div>
               <div>
-                <p className="text-white text-sm font-medium">Veja no mapa público</p>
-                <p className="text-white/40 text-xs">Seu registro já está visível para toda a rede.</p>
+                <p className="text-white text-sm font-medium">{textoVisibilidade(obj.status).titulo}</p>
+                <p className="text-white/40 text-xs">{textoVisibilidade(obj.status).texto}</p>
               </div>
             </div>
           </div>
@@ -405,6 +407,15 @@ export default function SucessoPage() {
           description="Seja avisado na hora se alguém encontrar ou escanear este objeto."
           className="mb-4"
         />
+
+        {/* ── QR Code do objeto (imagem + baixar), antes dos botões de cartaz ── */}
+        {code && (
+          <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-5 mb-4 text-left">
+            <p className="text-white/40 text-xs font-semibold uppercase tracking-wider mb-3">QR Code do objeto</p>
+            <QrCodeImagem code={obj.unique_code || obj.qr_code || ''} title={obj.title} objectId={obj.id} />
+            <p className="text-white/40 text-xs text-center mt-3">Imprima e cole no objeto, na capa ou na carteira. O endereço do QR Code é o mesmo do cartaz.</p>
+          </div>
+        )}
 
         {/* ── Download de cartaz ── */}
         <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-5 mb-6 text-left">

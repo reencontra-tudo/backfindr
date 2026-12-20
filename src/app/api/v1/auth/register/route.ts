@@ -1,4 +1,5 @@
 export const dynamic = 'force-dynamic';
+import { origemRefAtivo, refValido } from '@/lib/origemCadastro';
 import { NextRequest } from 'next/server';
 import bcryptjs from 'bcryptjs';
 import { query } from '@/lib/db';
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
     // Ler cookie de origem de aquisição (definido pelo middleware na primeira visita)
     let acquisition: {
       utm_source?: string | null; utm_medium?: string | null; utm_campaign?: string | null;
-      utm_content?: string | null; utm_term?: string | null; referrer?: string | null; landing_page?: string | null;
+      utm_content?: string | null; utm_term?: string | null; referrer?: string | null; landing_page?: string | null; ref?: string | null;
     } = {};
     try {
       const cookieValue = request.cookies.get('bf_acquisition')?.value;
@@ -64,6 +65,15 @@ export async function POST(request: NextRequest) {
     );
 
     const user = result.rows[0];
+
+    // Marcador de origem (?ref= do botão da nossa página). Só com ORIGEM_REF_ATIVO=1 e a migration 035 aplicada; nunca falha o cadastro.
+    if (origemRefAtivo()) {
+      const ref = refValido(acquisition.ref);
+      if (ref) {
+        try { await query('UPDATE users SET acquisition_ref = $1 WHERE id = $2', [ref, user.id]); }
+        catch (e) { console.error('[register] marcador de origem não gravado', e instanceof Error ? e.message : e); }
+      }
+    }
 
     // Registro de aceite (versão dos Termos/Política e data): desligado por padrão e nunca falha o cadastro (migration 033).
     await registrarAceiteCadastro(user.id);

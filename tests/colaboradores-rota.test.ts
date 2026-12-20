@@ -9,6 +9,8 @@ const req = (caminho: string, headers: Record<string, string> = {}) => new NextR
 
 afterEach(() => { delete process.env.COLABORADORES_ATIVO; });
 
+// Desde 20/12/2026 a primeira visita só é gravada em navegação de página (o navegador manda sec-fetch-dest: document); estes pedidos simulam isso.
+const NAV_EXEMPLO = { referer: 'https://exemplo.com/', 'sec-fetch-dest': 'document', 'sec-fetch-mode': 'navigate' };
 describe('rotaDeColaborador / slug (funções puras)', () => {
   it('formato do @nome: minúsculas, números e hífen; 3 a 30; sem hífen nas pontas', () => {
     for (const ok of ['abc', 'backfindr', 'grupo-sp-1', 'a1b', 'a'.repeat(30)]) expect(slugValido(ok), ok).toBe(true);
@@ -60,15 +62,15 @@ describe('middleware', () => {
 
   it('LIGADO: caminhos que não são de colaborador seguem exatamente como com o interruptor desligado', () => {
     const caminhos = ['/', '/feed', '/feed/pagina/2', '/objeto/ABC123', '/flow/found', '/colaborador/backfindr', '/@ab', '/@abc/def', '/auth/login'];
-    const antes = caminhos.map((c) => { const r = middleware(req(c, { referer: 'https://exemplo.com/' })); return [r.status, r.headers.get('x-middleware-rewrite'), r.headers.get('location'), r.headers.get('set-cookie')]; });
+    const antes = caminhos.map((c) => { const r = middleware(req(c, NAV_EXEMPLO)); return [r.status, r.headers.get('x-middleware-rewrite'), r.headers.get('location'), r.headers.get('set-cookie')]; });
     process.env.COLABORADORES_ATIVO = '1';
-    const depois = caminhos.map((c) => { const r = middleware(req(c, { referer: 'https://exemplo.com/' })); return [r.status, r.headers.get('x-middleware-rewrite'), r.headers.get('location'), r.headers.get('set-cookie')]; });
+    const depois = caminhos.map((c) => { const r = middleware(req(c, NAV_EXEMPLO)); return [r.status, r.headers.get('x-middleware-rewrite'), r.headers.get('location'), r.headers.get('set-cookie')]; });
     expect(depois).toEqual(antes);
   });
 
   it('o cookie de origem continua sendo gravado, com o caminho ORIGINAL (/@nome), no ramo reescrito', () => {
     process.env.COLABORADORES_ATIVO = '1';
-    const r = middleware(req('/@backfindr', { referer: 'https://exemplo.com/' }));
+    const r = middleware(req('/@backfindr', NAV_EXEMPLO));
     const cookie = decodeURIComponent(r.headers.get('set-cookie') ?? '');
     expect(cookie).toContain('bf_acquisition=');
     expect(cookie).toContain('"landing_page":"/@backfindr"');

@@ -129,7 +129,7 @@ describe('seção 11 (cookies e medição)', () => {
   });
   it('confere com o código: Clarity desligável por variável; cookie 90 dias gravado só se não existir; sem prazo de apagamento do bf_acquisition no banco', () => {
     expect(le('src/lib/clarity.ts')).toContain("NEXT_PUBLIC_CLARITY_DESLIGADO === '1'");
-    const mw = le('src/middleware.ts'); expect(mw).toContain('60 * 60 * 24 * 90'); expect(mw).toMatch(/if \(existing\) return response;/);
+    const mw = le('src/middleware.ts'); expect(mw).toContain('60 * 60 * 24 * 90'); expect(mw).toMatch(/if \(existing\) \{[\s\S]*?return response;\s*\}/);   // cookie existente: a primeira visita não muda (só ganha o ref, se ainda não tiver)
     expect(le('src/providers/PostHogProvider.tsx')).toMatch(/identify:\s*\(userId: string\)\s*=>\s*\{\s*posthog\.identify\(userId\);\s*\}/);
     const todos = (d: string): string[] => readdirSync(d).flatMap((n) => { const p = `${d}/${n}`; return statSync(p).isDirectory() ? todos(p) : /\.(ts|tsx)$/.test(n) ? [p] : []; });
     for (const f of todos('src')) expect(le(f), f).not.toMatch(/SET (utm_source|landing_page)\s*=\s*NULL/);
