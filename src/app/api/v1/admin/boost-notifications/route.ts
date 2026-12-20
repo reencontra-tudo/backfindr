@@ -14,19 +14,19 @@ const NOTIFICATION_DAYS = [3, 7, 15, 30];
 const MESSAGES: Record<number, { subject: string; body: string }> = {
   3: {
     subject: 'Seu item ainda não foi encontrado 😔',
-    body: `Seu item ainda não foi localizado.\n\nAumente as chances agora com um Boost 👇\nhttps://backfindr.com/dashboard\n\nQuanto antes, maior a chance de alguém te encontrar.`,
+    body: `Seu item ainda não foi localizado.\n\nUm Boost faz seu registro aparecer primeiro na página inicial, no feed, nas listas e no mapa 👇\nhttps://backfindr.com/dashboard\n\nO Boost aumenta a visibilidade do seu registro, mas não garante que o objeto seja encontrado.`,
   },
   7: {
     subject: 'Já faz uma semana — vale a pena tentar 🙏',
-    body: `Já faz 7 dias desde que você registrou seu item.\n\nUm Boost pode colocar sua publicação em destaque para mais pessoas 👇\nhttps://backfindr.com/dashboard\n\nLeva menos de 1 minuto.`,
+    body: `Já faz 7 dias desde que você registrou seu item.\n\nUm Boost coloca sua publicação em destaque: ela aparece primeiro na página inicial, no feed, nas listas e no mapa 👇\nhttps://backfindr.com/dashboard\n\nO Boost aumenta a visibilidade do seu registro, mas não garante que o objeto seja encontrado.`,
   },
   15: {
     subject: 'Sua publicação está menos visível ⚠️',
-    body: `Sua publicação está perdendo visibilidade com o tempo.\n\nRenove o destaque por R$ 9,90 👇\nhttps://backfindr.com/dashboard\n\nAinda dá tempo de recuperar.`,
+    body: `Sua publicação está perdendo visibilidade com o tempo.\n\nUm Boost volta a colocar seu registro em primeiro na página inicial, no feed, nas listas e no mapa 👇\nhttps://backfindr.com/dashboard\n\nO Boost aumenta a visibilidade do seu registro, mas não garante que o objeto seja encontrado.`,
   },
   30: {
     subject: 'Último aviso — mantenha sua busca ativa 🔔',
-    body: `Já faz 30 dias. Sua publicação ainda está ativa, mas com visibilidade reduzida.\n\nMantenha sua busca ativa por mais 30 dias 👇\nhttps://backfindr.com/dashboard\n\nSeu QR Code é permanente — se alguém encontrar e escanear, você recebe o aviso.`,
+    body: `Já faz 30 dias. Sua publicação ainda está ativa, mas com visibilidade reduzida.\n\nMantenha sua busca ativa por mais 30 dias 👇\nhttps://backfindr.com/dashboard\n\nO Boost aumenta a visibilidade do seu registro, mas não garante que o objeto seja encontrado.`,
   },
 };
 

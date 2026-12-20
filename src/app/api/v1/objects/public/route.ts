@@ -154,7 +154,8 @@ export async function GET(request: NextRequest) {
         pet_breed: row.breed,
         is_legacy: row.is_legacy,
         source: row.source,
-        is_boosted: row.is_boosted ?? false,
+        // Boost vencido não conta como Boost (mesmo critério da ordenação desta lista e do feed); sem data de validade, vale como antes.
+        is_boosted: Boolean(row.is_boosted) && (!row.boost_expires_at || new Date(row.boost_expires_at as string).getTime() > Date.now()),
         reward_amount: row.reward_amount ? parseFloat(String(row.reward_amount)) : null,
         reward_description: row.reward_description || null,
         created_at: row.created_at,

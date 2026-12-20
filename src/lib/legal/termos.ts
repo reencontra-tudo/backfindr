@@ -1,10 +1,16 @@
 // Texto dos Termos de Uso. Cada afirmação tem prova no código (ver o relatório do PR).
 // A frase «a conversa acontece pelo chat da plataforma» segue VETADA (nenhum texto promete contato protegido; Q-32).
-// Reembolso e direito de arrependimento do Boost: texto neutro «conforme a legislação aplicável»; decisão do Marcos pendente (docs/privacidade-confirmar-com-juridico.md).
+// Boost: sem reembolso depois do pagamento, nos dois planos e no alerta regional, salvo falha do serviço; decisão do Marcos de 20/12/2026 (DECISOES.md, MO-30).
+// NÃO é parecer jurídico: o texto passa por advogado humano antes de ser publicado. A cláusula do Boost de 30 dias é a mais exposta a contestação.
+// NÃO escrever aqui reembolso parcial de nenhum tipo (decisão do Marcos).
 import { EMAIL_CONTATO_LEGAL, RESPONSAVEL_BACKFINDR } from './versao';
 import type { SecaoLegal } from './politica';
+import { trechoPeriodoTermos, boostAlertaAreaVendaAtivo, FRASE_LIMITE_BOOST } from '../boostCopy';
 
-export const SECOES_TERMOS: SecaoLegal[] = [
+/** Monta os Termos. O env só decide o que fala do Alerta de Área (fora da venda por padrão: src/lib/boostCopy.ts). */
+export function montarSecoesTermos(env: Record<string, string | undefined> = process.env): SecaoLegal[] {
+  const alerta = boostAlertaAreaVendaAtivo(env);
+  return [
   {
     titulo: '1. Quem Responde pelo Backfindr',
     paragrafos: [`${RESPONSAVEL_BACKFINDR}. O tratamento de dados pessoais segue a Política de Privacidade.`],
@@ -60,10 +66,12 @@ export const SECOES_TERMOS: SecaoLegal[] = [
     titulo: '10. Planos e Boosts',
     paragrafos: ['O plano gratuito permite o registro de objetos com as funcionalidades básicas. As assinaturas de planos pagos (Pro e Business) estão temporariamente indisponíveis e não são oferecidas hoje.'],
     itens: [
-      'Boost: é um pagamento único, feito na página do Mercado Pago, que amplia a visibilidade de um registro por um período de 7 dias, de 30 dias ou, no alerta regional, de 7 dias. Os valores são mostrados na página de preços antes da contratação e podem ser alterados; vale o valor mostrado no momento do pagamento.',
-      'O Boost passa a valer quando a confirmação do pagamento chega ao Backfindr, e dura o período contratado a partir desse momento. Ele amplia a visibilidade do registro, mas não garante a recuperação do objeto.',
+      `Boost: é um pagamento único, feito na página do Mercado Pago, que faz o seu registro aparecer primeiro na página inicial, no feed, nas listas e no mapa ${trechoPeriodoTermos(env)}. Os valores são mostrados na página de preços antes da contratação e podem ser alterados; vale o valor mostrado no momento do pagamento.`,
+      `O Boost passa a valer quando a confirmação do pagamento chega ao Backfindr, e dura o período contratado a partir desse momento. ${FRASE_LIMITE_BOOST}`,
       'O Boost não está disponível para registros comprovadamente fora do Brasil.',
-      'Cancelamento, reembolso e direito de arrependimento: conforme a legislação aplicável.',
+      `Sem reembolso depois do pagamento: o Boost começa a ser prestado já no primeiro dia. Por isso, depois que o pagamento é confirmado não há desistência nem reembolso, nos planos de 7 e de 30 dias${alerta ? ' e no alerta regional' : ''}, mesmo que você encontre o objeto antes do fim do prazo. Antes de pagar, você vê um aviso e marca uma caixa de aceite, em que concorda que o Boost comece agora e abre mão do direito de arrependimento de 7 dias (art. 49 do Código de Defesa do Consumidor).`,
+      `Falha do serviço: se o Boost não for ativado, ou não funcionar como descrito por falha do Backfindr, o valor pago é devolvido. Para pedir, escreva para ${EMAIL_CONTATO_LEGAL}; o estorno é feito pelo Mercado Pago.`,
+      'Guardamos o registro do seu aceite (versão do aviso, data, hora e plano escolhido) como prova do seu consentimento.',
     ],
   },
   {
@@ -77,4 +85,7 @@ export const SECOES_TERMOS: SecaoLegal[] = [
     titulo: '12. Contato',
     paragrafos: [`Para dúvidas sobre estes termos, entre em contato pelo e-mail: ${EMAIL_CONTATO_LEGAL}`],
   },
-];
+  ];
+}
+
+export const SECOES_TERMOS: SecaoLegal[] = montarSecoesTermos();

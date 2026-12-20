@@ -4,6 +4,9 @@ import { verifyToken } from "@/lib/jwt";
 import { query } from "@/lib/db";
 import { assinaturasPausadas, MSG_ASSINATURAS_PAUSADAS } from "@/lib/modoCrescimento";
 import { ocorrenciaForaDoBrasil, MSG_BOOST_FORA_DO_BRASIL, CODIGO_BOOST_FORA_DO_BRASIL } from "@/lib/regiaoBoost";
+import { exigirAceiteBoost, vincularPreferenciaAoAceite } from "@/lib/legal/aceiteBoost";
+import type { PlanoBoost } from "@/lib/legal/avisoBoost";
+import { boostAlertaAreaVendaAtivo } from "@/lib/boostCopy";
 
 const getMP = () => {
   const token = process.env.MP_ACCESS_TOKEN;
@@ -48,6 +51,7 @@ export async function POST(req: NextRequest) {
     }> = [];
 
     let metadata: Record<string, string> = {};
+    let aceiteId: string | null = null;
 
     if (type === "plan") {
       // Modo crescimento (PL-01): nenhuma nova assinatura de plano. O Boost continua funcionando.
@@ -92,6 +96,11 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Tipo de boost inválido" }, { status: 400 });
       }
 
+      // Alerta de Área fora da venda (decisão de 20/12/2026) até existir o envio por proximidade: BOOST_ALERTA_AREA_VENDA_ATIVO.
+      if (resolvedBoostType === "alert_area" && !boostAlertaAreaVendaAtivo()) {
+        return NextResponse.json({ error: "O Alerta de Área não está à venda no momento. Escolha o Boost de 7 ou de 30 dias." }, { status: 400 });
+      }
+
       // Endurecimento (24/11/2026): o objeto precisa existir E pertencer a quem está pagando (404 igual nos dois casos: não revela objeto alheio).
       if (!resolvedObjectId) {
         return NextResponse.json({ error: "Objeto não informado" }, { status: 400 });
@@ -107,6 +116,12 @@ export async function POST(req: NextRequest) {
       if (ocorrenciaForaDoBrasil(dono.rows[0])) {
         return NextResponse.json({ error: MSG_BOOST_FORA_DO_BRASIL, codigo: CODIGO_BOOST_FORA_DO_BRASIL }, { status: 403 });
       }
+
+      // Aceite do aviso de «sem reembolso» (BOOST_ACEITE_ATIVO): sem aceite, ou sem conseguir gravá-lo, NÃO se cria a preferência de pagamento.
+      const plano: PlanoBoost = resolvedBoostType === "boost_30" ? "30d" : resolvedBoostType === "alert_area" ? "alert" : "7d";
+      const aceite = await exigirAceiteBoost({ userId: String(user.sub), objectId: String(resolvedObjectId), plano, corpo: body });
+      if (!aceite.ok) return NextResponse.json({ error: aceite.mensagem, codigo: aceite.codigo }, { status: aceite.status });
+      aceiteId = aceite.aceiteId;
 
       items = [{
         id: `boost_${resolvedBoostType}`,
@@ -151,6 +166,8 @@ export async function POST(req: NextRequest) {
         },
       },
     });
+
+    await vincularPreferenciaAoAceite(aceiteId, response.id);
 
     // Em modo teste (credenciais TEST-), usar sandbox_init_point
     const isSandbox = (process.env.MP_ACCESS_TOKEN || "").startsWith("TEST-");
