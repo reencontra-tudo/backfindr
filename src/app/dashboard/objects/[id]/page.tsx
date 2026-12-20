@@ -11,6 +11,8 @@ import {
 import RecoveredCelebration from '@/components/RecoveredCelebration';
 import LocationMap from '@/components/LocationMap';
 import BoostRenewalSuggestion from '@/components/BoostRenewalSuggestion';
+import BoostAviso, { useBoostAceiteAtivo } from '@/components/ui/BoostAviso';
+import { VERSAO_AVISO_BOOST } from '@/lib/legal/avisoBoost';
 import { ocorrenciaForaDoBrasil, MSG_BOOST_FORA_DO_BRASIL } from '@/lib/regiaoBoost';
 import ActivityCenterCard from '@/components/object-detail/ActivityCenterCard';
 import { toast } from 'sonner';
@@ -377,6 +379,9 @@ export default function ObjectDetailPage() {
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
   const [boostLoading, setBoostLoading] = useState<string | null>(null);
+  const [aceiteAtivo, setAceiteAtivo] = useBoostAceiteAtivo();
+  const [escolhaBoost, setEscolhaBoost] = useState<'7d' | '30d' | 'alert' | null>(null);
+  const [aceitouBoost, setAceitouBoost] = useState(false);
   const [posterLoading, setPosterLoading] = useState<'square' | 'vertical' | 'a4' | null>(null);
   const [activeBoost, setActiveBoost] = useState<{ id: string; type: string; expires_at: string } | null>(null);
   const { open: openLightbox, close: closeLightbox, lightbox } = useLightbox();
@@ -394,7 +399,14 @@ export default function ObjectDetailPage() {
       .catch(() => {});
   }, [id]);
 
+  // Com o aviso ligado, escolher o plano só abre o aviso + caixa; o pagamento sai pelo botão «Pagar» (handleBoost). Desligado: igual a antes.
+  const iniciarBoost = (type: '7d' | '30d' | 'alert') => {
+    if (aceiteAtivo) { setEscolhaBoost(type); setAceitouBoost(false); return; }
+    handleBoost(type);
+  };
+
   const handleBoost = async (type: '7d' | '30d' | 'alert') => {
+    if (aceiteAtivo && !aceitouBoost) { toast.error('Marque a caixa de aceite do Boost para continuar.'); return; }
     const token = Cookies.get('access_token');
     if (!token) { window.location.href = '/auth/login'; return; }
     setBoostLoading(type);
@@ -402,7 +414,7 @@ export default function ObjectDetailPage() {
       const res = await fetch('/api/v1/boost', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ object_id: id, type }),
+        body: JSON.stringify({ object_id: id, type, ...(aceiteAtivo && aceitouBoost ? { aceite_boost: { aceito: true, versao: VERSAO_AVISO_BOOST } } : {}) }),
       });
       const data = await res.json();
       if (data.boost) {
@@ -411,6 +423,7 @@ export default function ObjectDetailPage() {
       } else if (data.checkout_url) {
         window.location.href = data.checkout_url;
       } else if (data.detail || data.error) {
+        if (data.codigo === 'aceite_boost_obrigatorio') setAceiteAtivo(true);
         toast.error(data.detail || data.error || 'Erro ao ativar boost.');
       } else {
         toast.error('Erro ao ativar boost. Tente novamente.');
@@ -1072,7 +1085,7 @@ export default function ObjectDetailPage() {
                       ]).map(b => (
                         <button
                           key={b.type}
-                          onClick={() => handleBoost(b.type)}
+                          onClick={() => iniciarBoost(b.type)}
                           disabled={boostLoading === b.type || !!activeBoost}
                           className="w-full flex items-center justify-between p-3 rounded-xl bg-gradient-to-r from-slate-800 to-slate-900 border border-slate-700 hover:border-amber-500/50 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
                         >
@@ -1088,6 +1101,19 @@ export default function ObjectDetailPage() {
                         </button>
                       ))}
                     </div>
+                    {aceiteAtivo && escolhaBoost && (
+                      <div className="mt-3 space-y-2">
+                        <BoostAviso plano={escolhaBoost} aceito={aceitouBoost} onChange={setAceitouBoost} />
+                        <button
+                          onClick={() => handleBoost(escolhaBoost)}
+                          disabled={!aceitouBoost || boostLoading === escolhaBoost}
+                          className="w-full p-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold text-xs disabled:opacity-40 disabled:cursor-not-allowed"
+                          data-testid="boost-pagar"
+                        >
+                          {boostLoading === escolhaBoost ? 'Abrindo o pagamento...' : 'Ir para o pagamento'}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -1100,7 +1126,7 @@ export default function ObjectDetailPage() {
           <BoostRenewalSuggestion
             objectId={id}
             activeBoost={activeBoost}
-            onRenew={() => handleBoost(activeBoost.type as '7d' | '30d' | 'alert')}
+            onRenew={() => iniciarBoost(activeBoost.type as '7d' | '30d' | 'alert')}
           />
         )}
 

@@ -1,6 +1,6 @@
 // Versão e vigência dos textos legais (Política de Privacidade e Termos de Uso): a ÚNICA constante do código.
 // Ao mudar qualquer texto legal, troque só esta data (formato AAAA-MM-DD). A página, o registro de aceite e o aviso do IMEI leem daqui.
-export const VERSAO_TEXTOS_LEGAIS = '2026-12-20';
+export const VERSAO_TEXTOS_LEGAIS = '2026-12-21';
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 

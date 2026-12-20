@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import Cookies from 'js-cookie';
 import { MSG_BOOST_FORA_DO_BRASIL } from '@/lib/regiaoBoost';
+import BoostAviso, { useBoostAceiteAtivo } from '@/components/ui/BoostAviso';
+import { VERSAO_AVISO_BOOST, type PlanoBoost } from '@/lib/legal/avisoBoost';
 import { carregarOcorrenciasParaBoost, type OcorrenciaDoBoost } from '@/lib/boostOcorrencias';
 import {
   Zap, ArrowRight, Loader2, CreditCard,
@@ -81,6 +83,8 @@ function BillingContent() {
   const [lostObjects, setLostObjects] = useState<OcorrenciaDoBoost[]>([]);
   const [loadingObjects, setLoadingObjects] = useState(false);
   const [boostLoading, setBoostLoading] = useState<string | null>(null);
+  const [aceiteAtivo, setAceiteAtivo] = useBoostAceiteAtivo();
+  const [aceitouBoost, setAceitouBoost] = useState(false);
   const [soForaDoBrasil, setSoForaDoBrasil] = useState(false);
   const [erroLista, setErroLista] = useState(false);
 
@@ -161,6 +165,7 @@ function BillingContent() {
   // ── Boost handlers ──────────────────────────────────────────────────────────
   const openBoostSelector = async (pkg: typeof BOOST_PACKAGES[0]) => {
     setBoostStep(pkg);
+    setAceitouBoost(false);
     if (lostObjects.length > 0) return;
     setLoadingObjects(true);
     setErroLista(false);
@@ -180,6 +185,7 @@ function BillingContent() {
 
   const handleBoostObject = async (objectId: string) => {
     if (!boostStep) return;
+    if (aceiteAtivo && !aceitouBoost) { toast.error('Marque a caixa de aceite do Boost para continuar.'); return; }
     const token = Cookies.get('access_token');
     if (!token) { window.location.href = '/auth/login'; return; }
     setBoostLoading(objectId);
@@ -187,7 +193,7 @@ function BillingContent() {
       const res = await fetch('/api/v1/boost', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ object_id: objectId, type: boostStep.type }),
+        body: JSON.stringify({ object_id: objectId, type: boostStep.type, ...(aceiteAtivo && aceitouBoost ? { aceite_boost: { aceito: true, versao: VERSAO_AVISO_BOOST } } : {}) }),
       });
       const data = await res.json();
       if (data.checkout_url) {
@@ -196,6 +202,7 @@ function BillingContent() {
         toast.success('Boost ativado com sucesso!');
         setBoostStep(null);
       } else {
+        if (data.codigo === 'aceite_boost_obrigatorio') setAceiteAtivo(true);
         toast.error(data.detail || data.error || 'Erro ao ativar boost');
       }
     } catch {
@@ -463,11 +470,12 @@ function BillingContent() {
               </div>
             ) : (
               <div className="space-y-2">
+                {aceiteAtivo && <BoostAviso plano={boostStep.type as PlanoBoost} aceito={aceitouBoost} onChange={setAceitouBoost} />}
                 {lostObjects.map(obj => (
                   <button
                     key={obj.id}
                     onClick={() => handleBoostObject(obj.id)}
-                    disabled={boostLoading === obj.id}
+                    disabled={boostLoading === obj.id || (aceiteAtivo && !aceitouBoost)}
                     className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.05] text-white transition-all disabled:opacity-50"
                   >
                     <div className="text-left">

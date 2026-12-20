@@ -1,10 +1,11 @@
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { MercadoPagoConfig, Preference } from 'mercadopago';
 import { query } from '@/lib/db';
 import { verifyToken, extractTokenFromHeader } from '@/lib/jwt';
 import { successResponse, errorResponse, internalErrorResponse } from '@/lib/response';
 import { APP_URL } from '@/lib/constants';
 import { ocorrenciaForaDoBrasil, MSG_BOOST_FORA_DO_BRASIL } from '@/lib/regiaoBoost';
+import { exigirAceiteBoost, vincularPreferenciaAoAceite } from '@/lib/legal/aceiteBoost';
 
 export const dynamic = 'force-dynamic';
 
@@ -151,6 +152,10 @@ export async function POST(req: NextRequest) {
       return errorResponse('Pagamento não configurado', 503);
     }
 
+    // Aceite do aviso de «sem reembolso» (BOOST_ACEITE_ATIVO): sem aceite, ou sem conseguir gravá-lo, NÃO se cria a preferência de pagamento.
+    const aceite = await exigirAceiteBoost({ userId: String(payload.sub), objectId: String(object_id), plano: type, corpo: body });
+    if (!aceite.ok) return NextResponse.json({ detail: aceite.mensagem, codigo: aceite.codigo }, { status: aceite.status });
+
     const appUrl = APP_URL;
     const mpClient = new MercadoPagoConfig({ accessToken: mpToken });
     const preference = new Preference(mpClient);
@@ -186,6 +191,8 @@ export async function POST(req: NextRequest) {
         },
       },
     });
+
+    await vincularPreferenciaAoAceite(aceite.aceiteId, mpResponse.id);
 
     const isSandbox = mpToken.startsWith('TEST-');
     const checkoutUrl = isSandbox ? mpResponse.sandbox_init_point : mpResponse.init_point;

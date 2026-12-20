@@ -317,7 +317,7 @@ export default function PricingPage() {
 
           <p className="text-white/25 text-xs mt-4 flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5" />
-            O Boost é ativado na página do objeto, no momento em que fizer sentido ampliar o alcance.
+            O Boost é ativado na página do objeto, no momento em que fizer sentido ampliar o alcance. Ele começa assim que o pagamento é confirmado e, por isso, não há reembolso depois do pagamento, salvo falha do serviço. Antes de pagar, você vê o aviso completo.
           </p>
         </div>
 
@@ -349,6 +349,7 @@ export default function PricingPage() {
                   TEXTOS_CRESCIMENTO.precosFaqQr,
                   TEXTOS_CRESCIMENTO.precosFaqLimite,
                   { q: 'O Boost é uma assinatura?', a: 'Não. O Boost é um pagamento único por período. Você escolhe quando ativar e por quanto tempo.' },
+                  { q: 'Posso pedir reembolso do Boost?', a: 'Não depois do pagamento: o Boost começa assim que ele é confirmado, nos planos de 7 e de 30 dias. A exceção é falha nossa: se o Boost não ativar ou não funcionar, devolvemos o valor. Escreva para legal@backfindr.com.' },
                   { q: 'Posso pagar com Pix?', a: 'Sim. Aceitamos Pix via Mercado Pago. A ativação costuma levar de 1 a 5 minutos após o pagamento, dependendo do processamento bancário.' },
                 ]
               : [
@@ -356,6 +357,7 @@ export default function PricingPage() {
               { q: 'Posso cancelar a qualquer momento?', a: 'Sim. Sem multa, sem burocracia. Ao cancelar, você continua com acesso até o fim do período pago.' },
               { q: 'O que acontece se eu atingir o limite de objetos?', a: 'Você não consegue cadastrar novos objetos até fazer upgrade ou remover objetos existentes.' },
               { q: 'O Boost é uma assinatura?', a: 'Não. O Boost é um pagamento único por período. Você escolhe quando ativar e por quanto tempo.' },
+              { q: 'Posso pedir reembolso do Boost?', a: 'Não depois do pagamento: o Boost começa assim que ele é confirmado, nos planos de 7 e de 30 dias. A exceção é falha nossa: se o Boost não ativar ou não funcionar, devolvemos o valor. Escreva para legal@backfindr.com.' },
               { q: 'Posso pagar com Pix?', a: 'Sim. Aceitamos Pix via Mercado Pago. A ativação costuma levar de 1 a 5 minutos após o pagamento, dependendo do processamento bancário.' },
               { q: 'O plano Business aceita CNPJ?', a: 'Sim. O plano Business aceita tanto CPF quanto CNPJ e inclui nota fiscal mediante solicitação.' },
               ]

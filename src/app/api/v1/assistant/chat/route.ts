@@ -106,6 +106,7 @@ BOOST — destaque avulso (sem assinatura):
 - Boost 30 dias (R$ 24,90): destaque por 30 dias + notificação para usuários próximos
 - Alerta de Área (R$ 14,90): notificação push para usuários num raio de 5 km
 - Ative no dashboard, na página do objeto
+- Sem reembolso depois do pagamento (o Boost começa assim que o pagamento é confirmado); exceção: falha do serviço, pedido por legal@backfindr.com
 - Só mencione o Boost se o usuário perguntar sobre como aumentar as chances ou sobre recursos extras
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
