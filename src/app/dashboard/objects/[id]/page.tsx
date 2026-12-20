@@ -22,6 +22,7 @@ import { RegisteredObject, ObjectStatus } from '@/types';
 import Cookies from 'js-cookie';
 import { trackQrUsage } from '@/lib/qr/trackQr';
 import { enderecoEscaneamento, qrPngDataUrl } from '@/lib/qr/gerarQr';
+import { TEMAS_QR } from '@/lib/qr/temas';
 import ObjectThumb from '@/components/ObjectThumb';
 import { APP_URL } from '@/lib/constants';
 import { camposParaExibir } from '@/lib/camposEspecificos';
@@ -64,9 +65,9 @@ function QRCodeDisplay({ code, title, status, objectId }: { code: string; title:
   const [showPrintOptions, setShowPrintOptions] = useState(false);
 
   const themes = {
-    dark:  { label: 'Escuro', fg: '14b8a6', bg: '0f172a', border: '#14b8a6', cardBg: '#0f172a', cardText: '#ffffff', cardSub: '#94a3b8', cardBrand: '#14b8a6' },
-    light: { label: 'Claro',  fg: '0f172a', bg: 'ffffff', border: '#0f172a', cardBg: '#ffffff', cardText: '#0f172a', cardSub: '#475569', cardBrand: '#0f172a' },
-    teal:  { label: 'Teal',   fg: 'ffffff', bg: '14b8a6', border: '#0d9488', cardBg: '#14b8a6', cardText: '#ffffff', cardSub: '#ccfbf1', cardBrand: '#ffffff' },
+    dark:  { label: 'Escuro', ...TEMAS_QR.escuro, border: '#14b8a6', cardBg: '#0f172a', cardText: '#ffffff', cardSub: '#94a3b8', cardBrand: '#14b8a6' },
+    light: { label: 'Claro',  ...TEMAS_QR.claro, border: '#0f172a', cardBg: '#ffffff', cardText: '#0f172a', cardSub: '#475569', cardBrand: '#0f172a' },
+    teal:  { label: 'Teal',   ...TEMAS_QR.teal, border: '#0d9488', cardBg: '#14b8a6', cardText: '#ffffff', cardSub: '#ccfbf1', cardBrand: '#ffffff' },
   };
   const sizes = {
     '85x55': { label: 'Cartao (85x55mm)', desc: 'Padrao cartao de visita' },

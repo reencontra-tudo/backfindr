@@ -9,6 +9,7 @@ import jsQR from 'jsqr';
 import pg from 'pg';
 import { enderecoEscaneamento, qrPngDataUrl, QR_TEMA_PADRAO } from '@/lib/qr/gerarQr';
 import { acrescentarRef, ehNavegacaoDePagina, MATCHER_MIDDLEWARE, refValido } from '@/lib/origemCadastro';
+import { TEMAS_QR } from '@/lib/qr/temas';
 import { textoVisibilidade } from '@/lib/textoVisibilidade';
 import { CTA_DESTINO } from '@/components/furtos-roubos/cta';
 import { middleware } from '@/middleware';
@@ -20,29 +21,20 @@ function decodifica(dataUrl: string): string | null {
   const png = PNG.sync.read(Buffer.from(dataUrl.replace(/^data:image\/png;base64,/, ''), 'base64'));
   return jsQR(new Uint8ClampedArray(png.data), png.width, png.height, { inversionAttempts: 'attemptBoth' })?.data ?? null;
 }
-function paraPretoEBranco(dataUrl: string, fg: string): string {
-  const png = PNG.sync.read(Buffer.from(dataUrl.replace(/^data:image\/png;base64,/, ''), 'base64'));
-  for (let i = 0; i < png.data.length; i += 4) {
-    const cor = [...png.data.slice(i, i + 3)].map((v) => v.toString(16).padStart(2, '0')).join('');
-    const v = cor === fg ? 0 : 255; png.data[i] = png.data[i + 1] = png.data[i + 2] = v; png.data[i + 3] = 255;
-  }
-  return 'data:image/png;base64,' + PNG.sync.write(png).toString('base64');
-}
 function todos(dir: string, acc: string[] = []): string[] {
   for (const n of readdirSync(dir)) { const p = join(dir, n); statSync(p).isDirectory() ? todos(p, acc) : /\.(ts|tsx)$/.test(n) && acc.push(p); }
   return acc;
 }
 
 describe('QR próprio: decodifica exatamente para o endereço de escaneamento de antes', () => {
-  const temas = { escuro: QR_TEMA_PADRAO, claro: { fg: '0f172a', bg: 'ffffff' }, teal: { fg: 'ffffff', bg: '14b8a6' }, cartaz: { fg: '0d1117', bg: 'ffffff' } };
+  const temas = { escuro: QR_TEMA_PADRAO, claro: { fg: '0f172a', bg: 'ffffff' }, teal: TEMAS_QR.teal, cartaz: { fg: '0d1117', bg: 'ffffff' } };
   for (const [nome, t] of Object.entries(temas)) {
     for (const tamanho of [320, 480, 600]) {
       it(`tema ${nome}, ${tamanho}px`, async () => {
         const end = enderecoEscaneamento(APP, 'ABCD1234');
         expect(end).toBe('https://backfindr.com/scan/ABCD1234');   // o mesmo endereço que a tela e o cartaz já usavam
         const png = await qrPngDataUrl(end, { tamanho, ...t });
-        // o tema «teal» (branco sobre teal) tem pouco contraste e o leitor de teste não o lê direto (já era a cor oferecida antes): confere as CORES e lê o desenho em preto e branco
-        expect(decodifica(nome === 'teal' ? paraPretoEBranco(png, t.fg) : png)).toBe(end);
+                expect(decodifica(png)).toBe(end);
         const px = PNG.sync.read(Buffer.from(png.replace(/^data:image\/png;base64,/, ''), 'base64'));
         const cores = new Set<string>(); for (let i = 0; i < px.data.length; i += 4) cores.add([...px.data.slice(i, i + 3)].map((v) => v.toString(16).padStart(2, '0')).join(''));
         expect([...cores].sort()).toEqual([t.fg, t.bg].sort());   // só as duas cores pedidas, como antes
@@ -104,6 +96,12 @@ describe('tela de sucesso: QR, botão «Baixar QR Code» e texto verdadeiro do m
       expect(src(f)).not.toMatch(/status IN \([^)]*protected/);
     }
     expect(src('src/app/api/v1/objects/map/route.ts')).toMatch(/is_public = true[\s\S]*latitude IS NOT NULL/);   // «público e com local informado»
+  });
+  it('textos de topo da tela de sucesso: sem «na rede», sem «será notificado», sem «automaticamente» (o código só prova mapa/lista públicos com local; aviso depende de chaves e configurações)', () => {
+    const bloco = src('src/app/dashboard/objects/[id]/sucesso/page.tsx').match(/const STATUS_MESSAGES[\s\S]*?\n\};/)![0];
+    expect(bloco).not.toMatch(/na rede|será notificado|automaticamente|conecta vocês/i);
+    expect(bloco).toContain('Registro de perdido salvo!');
+    expect(bloco).toMatch(/protected:[^\n]*pode ser avisado/);
   });
   it('o cartão de atividade não diz «Disponível no mapa público» para objeto protegido', () => {
     const a = src('src/components/object-detail/ActivityCenterCard.tsx');

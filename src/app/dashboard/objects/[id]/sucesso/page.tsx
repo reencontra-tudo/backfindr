@@ -60,10 +60,10 @@ const CATEGORY_EMOJI: Record<string, string> = {
 };
 
 const STATUS_MESSAGES: Record<string, { headline: string; sub: string }> = {
-  lost:      { headline: 'Alerta publicado na rede!',      sub: 'Você será notificado assim que alguém encontrar.' },
-  found:     { headline: 'Achado registrado!',             sub: 'Se o dono procurar, a gente conecta vocês automaticamente.' },
+  lost:      { headline: 'Registro de perdido salvo!',     sub: 'O mapa e a lista públicos podem mostrá-lo, quando há local informado.' },
+  found:     { headline: 'Achado registrado!',             sub: 'O mapa e a lista públicos podem mostrá-lo, quando há local informado.' },
   stolen:    { headline: 'Registro de furto publicado!',   sub: 'Sua ocorrência pode aparecer nas páginas públicas do Backfindr, como o mapa e a lista, quando tem local informado.' },
-  protected: { headline: 'Objeto protegido com QR Code!', sub: 'Cole o QR Code no objeto físico. Se alguém encontrar e escanear, você será notificado.' },
+  protected: { headline: 'Objeto protegido com QR Code!', sub: 'Cole o QR Code no objeto físico. Se alguém escanear, você pode ser avisado por push ou e-mail, conforme as suas configurações.' },
 };
 
 // Extrai cidade/bairro do objeto para o texto magnético
