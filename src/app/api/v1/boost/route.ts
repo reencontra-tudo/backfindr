@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
       query(
         `SELECT id, type, status, starts_at, expires_at, amount_paid
          FROM boosts
-         WHERE object_id = $1 AND user_id = $2 AND status = 'active'
+         WHERE object_id = $1 AND user_id = $2 AND status = 'active' AND (expires_at IS NULL OR expires_at > NOW())
          ORDER BY expires_at DESC LIMIT 1`,
         [objectId, payload.sub]
       ),

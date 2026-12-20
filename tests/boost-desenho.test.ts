@@ -15,6 +15,7 @@ const st = vi.hoisted(() => ({ calls: [] as { sql: string; params: unknown[] }[]
 vi.mock('@/lib/db', () => ({
   query: vi.fn(async (sql: string, params: unknown[] = []) => {
     st.calls.push({ sql, params });
+    if (sql.includes('INSERT INTO boost_aceites')) return { rows: [{ id: 'aceite-1' }] };
     if (sql.includes("key = 'payments_enabled'")) return { rows: [{ value: 'true' }] };
     if (sql.includes('FROM payment_settings')) return { rows: [{ key: 'boost_price_7d', value: '10.00' }, { key: 'boost_price_30d', value: '24.00' }] };
     if (sql.includes('FROM objects')) return { rows: [{ id: OBJETO, title: 'Celular', latitude: null, longitude: null, location: null }] };
@@ -122,7 +123,7 @@ describe('valor por dia (calculado) e limite honesto', () => {
     const F = 'O Boost aumenta a visibilidade do seu registro, mas não garante que o objeto seja encontrado.'; expect(C.FRASE_LIMITE_BOOST).toBe(F);
     for (const p of ['7d', '30d', 'alert'] as const) expect(textoAvisoBoost(p)).toContain(F);
     expect(todos(SECOES_TERMOS)).toContain(F); expect(C.linhasBoostAssistente({})).toContain(F); expect(readFileSync('src/app/pricing/client.tsx', 'utf8')).toContain('FRASE_LIMITE_BOOST');
-    expect(readFileSync('src/app/api/v1/admin/boost-notifications/route.ts', 'utf8').split(F).length - 1).toBe(3);
+    expect(readFileSync('src/app/api/v1/admin/boost-notifications/route.ts', 'utf8').split(F).length - 1).toBe(4);
     for (const f of ['src/app/dashboard/billing/page.tsx', 'src/app/dashboard/objects/[id]/page.tsx', 'src/app/pricing/client.tsx', 'src/app/api/v1/assistant/chat/route.ts', 'src/app/api/v1/admin/boost-notifications/route.ts', 'src/lib/boostCopy.ts', 'src/lib/legal/avisoBoost.ts', 'src/lib/legal/termos.ts', 'src/lib/legal/politica.ts', 'src/components/ui/BoostAviso.tsx']) expect(readFileSync(f, 'utf8').toLowerCase(), f).not.toContain('proporcional');
   });
   it('o efeito descrito é o que o código faz: página inicial, feed, listas e mapa (cada um confere a validade)', () => {
@@ -143,10 +144,44 @@ describe('compras antigas e datas', () => {
 });
 
 describe('renovação do Boost: o tipo gravado no banco vira o plano que a rota aceita', () => {
-  it('boost_7, boost_30, alert_area (e os de modo teste) mapeiam; desconhecido não', async () => {
+  it('boost_7 e boost_30 (e os de modo teste) mapeiam; desconhecido não', async () => {
     const { planoDoTipoGravado } = await import('@/lib/legal/avisoBoost');
-    expect(['boost_7', 'boost_30', 'alert_area', '7d', '30d', 'alert'].map(planoDoTipoGravado)).toEqual(['7d', '30d', 'alert', '7d', '30d', 'alert']);
+    expect(['boost_7', 'boost_30', '7d', '30d'].map((t) => planoDoTipoGravado(t))).toEqual(['7d', '30d', '7d', '30d']);
     expect(planoDoTipoGravado('xyz')).toBeNull(); expect(planoDoTipoGravado(undefined)).toBeNull();
-    expect(readFileSync('src/app/dashboard/objects/[id]/page.tsx', 'utf8')).toContain('planoDoTipoGravado(activeBoost.type)');
+  });
+  it('Alerta de Área fora da venda: alert_area e alert renovam como 7d; com a venda ligada, como alert', async () => {
+    const { planoDoTipoGravado } = await import('@/lib/legal/avisoBoost');
+    for (const t of ['alert_area', 'alert']) { expect(planoDoTipoGravado(t)).toBe('7d'); expect(planoDoTipoGravado(t, false)).toBe('7d'); expect(planoDoTipoGravado(t, true)).toBe('alert'); }
+    expect(planoDoTipoGravado('boost_30', true)).toBe('30d');
+  });
+  it('o único caminho de renovação (BoostRenewalSuggestion) passa por iniciarBoost → aviso e caixa; a tela passa a venda do alerta ao mapeamento', () => {
+    const pg = readFileSync('src/app/dashboard/objects/[id]/page.tsx', 'utf8');
+    expect(pg).toContain('planoDoTipoGravado(activeBoost.type, boostCfg.alertaVenda)'); expect(pg).toMatch(/if \(plano\) iniciarBoost\(plano\)/);
+    expect(pg).toMatch(/if \(aceiteAtivo\) \{ setEscolhaBoost\(type\); setAceitouBoost\(false\); return; \}/);
+    expect(pg).toMatch(/if \(aceiteAtivo && !aceitouBoost\) \{ toast\.error/);
+    expect(readFileSync('src/components/BoostRenewalSuggestion.tsx', 'utf8')).not.toMatch(/fetch\(|api\/v1\/boost|checkout/);   // só chama onRenew
+    expect(pg.match(/fetch\('\/api\/v1\/boost'/g)).toHaveLength(1);                                                           // um só POST de compra na tela
+    expect(pg).toContain('id="boost"');                                                                                          // os links #boost do e-mail, da página de sucesso e do cartão de atividade chegam ao cartão
+  });
+  it('com BOOST_ACEITE_ATIVO=1, renovar (tipos já mapeados) exige aceite no servidor e grava em boost_aceites com o plano certo', async () => {
+    vi.stubEnv('BOOST_ACEITE_ATIVO', '1'); const { POST } = await import('@/app/api/v1/boost/route'); const { VERSAO_AVISO_BOOST } = await import('@/lib/legal/avisoBoost');
+    expect((await POST(post('/api/v1/boost', { object_id: OBJETO, type: '30d' }))).status).toBe(400); expect(st.preferencias).toHaveLength(0);
+    expect((await POST(post('/api/v1/boost', { object_id: OBJETO, type: 'boost_30', aceite_boost: { aceito: true, versao: VERSAO_AVISO_BOOST } }))).status).toBe(400);   // o tipo cru do banco NUNCA chega: a tela converte antes
+    expect((await POST(post('/api/v1/boost', { object_id: OBJETO, type: '7d', aceite_boost: { aceito: true, versao: VERSAO_AVISO_BOOST } }))).status).toBe(200);   // alert_area antigo renovado como 7d
+    const ins = st.calls.filter((c) => c.sql.includes('INSERT INTO boost_aceites')); expect(ins).toHaveLength(1); expect(ins[0].params).toEqual([USUARIO, OBJETO, '7d', 7, VERSAO_AVISO_BOOST]);
+  });
+});
+
+describe('Boost vencido não aparece como ativo; financeiro e e-mails', () => {
+  it('GET /api/v1/boost só devolve Boost não vencido (antes um vencido ainda «ativo» aparecia como ativo e travava a compra)', () => {
+    expect(readFileSync('src/app/api/v1/boost/route.ts', 'utf8')).toContain("status = 'active' AND (expires_at IS NULL OR expires_at > NOW())");
+  });
+  it('a receita do financeiro conta compras pagas «active» e «expired» (o encerramento não pode reduzir a receita)', () => {
+    expect(readFileSync('src/app/api/v1/admin/financeiro/route.ts', 'utf8')).toMatch(/FROM boosts\s+WHERE status IN \('active', 'expired'\)/);
+  });
+  it('nada lê boosts.active; o e-mail do dia 30 não promete QR permanente; o link do e-mail chega ao cartão do Boost', () => {
+    for (const f of SRC) expect(readFileSync(f, 'utf8'), f).not.toMatch(/\bb\.active\b|boosts\.active/);
+    const m = readFileSync('src/app/api/v1/admin/boost-notifications/route.ts', 'utf8'); expect(m).not.toMatch(/QR Code é permanente|recebe o aviso/); expect(m.split(C.FRASE_LIMITE_BOOST).length - 1).toBe(4);
+    expect(readFileSync('src/app/api/v1/emails/boost-expiration/route.ts', 'utf8')).toContain('?action=renew-boost#boost');
   });
 });

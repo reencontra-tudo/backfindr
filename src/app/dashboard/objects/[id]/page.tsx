@@ -1038,7 +1038,7 @@ export default function ObjectDetailPage() {
 
               {/* Boost — apenas para perdidos/roubados */}
               {(obj.status === 'lost' || obj.status === 'stolen') && !ocorrenciaForaDoBrasil(obj) && (
-                <div className="relative overflow-hidden glass rounded-2xl p-4 sm:p-5 border border-amber-500/20 bg-amber-500/5 group">
+                <div id="boost" className="relative overflow-hidden glass rounded-2xl p-4 sm:p-5 border border-amber-500/20 bg-amber-500/5 group">
                   <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity pointer-events-none">
                     <Zap className="w-20 h-20 text-amber-500" />
                   </div>
@@ -1134,7 +1134,7 @@ export default function ObjectDetailPage() {
           <BoostRenewalSuggestion
             objectId={id}
             activeBoost={activeBoost}
-            onRenew={() => { const plano = planoDoTipoGravado(activeBoost.type); if (plano) iniciarBoost(plano); else toast.error('Não foi possível renovar este Boost. Escolha um plano acima.'); }}
+            onRenew={() => { const plano = planoDoTipoGravado(activeBoost.type, boostCfg.alertaVenda); if (plano) iniciarBoost(plano); else toast.error('Não foi possível renovar este Boost. Escolha um plano acima.'); }}
           />
         )}
 

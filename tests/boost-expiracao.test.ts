@@ -24,7 +24,7 @@ describe.skipIf(!URL)('encerrarBoostsVencidos (Postgres de teste, schema descart
     c = new pg.Client({ connectionString: URL }); await c.connect();
     await c.query(`CREATE SCHEMA ${SCHEMA}`); await c.query(`SET search_path TO ${SCHEMA}`);
     await c.query(`CREATE TABLE objects (id TEXT PRIMARY KEY, is_boosted BOOLEAN DEFAULT false, boost_expires_at TIMESTAMPTZ, updated_at TIMESTAMPTZ DEFAULT '2026-01-01T00:00:00Z')`);
-    await c.query(`CREATE TABLE boosts (id TEXT PRIMARY KEY, status VARCHAR(20), expires_at TIMESTAMPTZ, updated_at TIMESTAMPTZ DEFAULT '2026-01-01T00:00:00Z')`);
+    await c.query(`CREATE TABLE boosts (id TEXT PRIMARY KEY, status VARCHAR(20), active BOOLEAN DEFAULT true, expires_at TIMESTAMPTZ, updated_at TIMESTAMPTZ DEFAULT '2026-01-01T00:00:00Z')`);
     h.client = c as never;
   });
   afterAll(async () => { h.client = null; await c.query(`DROP SCHEMA ${SCHEMA} CASCADE`); await c.end(); });
@@ -41,15 +41,17 @@ describe.skipIf(!URL)('encerrarBoostsVencidos (Postgres de teste, schema descart
     expect(await encerrarBoostsVencidos()).toEqual({ objetos: 1, boosts: 1 });
     const o = Object.fromEntries((await c.query('SELECT id, is_boosted FROM objects')).rows.map((r) => [r.id, r.is_boosted]));
     expect(o).toEqual({ vencido: false, vigente: true, 'sem-data': true, nunca: false, 'vencido-ja-falso': false });
-    const b = Object.fromEntries((await c.query('SELECT id, status FROM boosts')).rows.map((r) => [r.id, r.status]));
-    expect(b).toEqual({ 'b-vencido': 'expired', 'b-vigente': 'active', 'b-sem-data': 'active', 'b-pendente': 'pending', 'b-ja-expirado': 'expired' });
+    const b = Object.fromEntries((await c.query('SELECT id, status, active FROM boosts')).rows.map((r) => [r.id, `${r.status}/${r.active}`]));
+    // só o vencido muda (status expired E active=false); todos os outros ficam exatamente como estavam (active continua true)
+    expect(b).toEqual({ 'b-vencido': 'expired/false', 'b-vigente': 'active/true', 'b-sem-data': 'active/true', 'b-pendente': 'pending/true', 'b-ja-expirado': 'expired/true' });
   });
   it('não toca em updated_at do objeto nem em boost_expires_at (a ordenação e o histórico ficam intactos); segunda rodada não muda nada', async () => {
     const { encerrarBoostsVencidos } = await vi.importActual<typeof import('@/lib/boostExpiracao')>('@/lib/boostExpiracao');
     const antes = (await c.query(`SELECT id, boost_expires_at, updated_at FROM objects ORDER BY id`)).rows;
-    await encerrarBoostsVencidos();
+    await encerrarBoostsVencidos(); const aposB = (await c.query(`SELECT id, status, active, expires_at, updated_at FROM boosts ORDER BY id`)).rows;
     expect((await c.query(`SELECT id, boost_expires_at, updated_at FROM objects ORDER BY id`)).rows).toEqual(antes);
     expect(await encerrarBoostsVencidos()).toEqual({ objetos: 0, boosts: 0 });
+    expect((await c.query(`SELECT id, status, active, expires_at, updated_at FROM boosts ORDER BY id`)).rows).toEqual(aposB);   // segunda rodada não muda nada
   });
   it('o mapa ignora Boost vencido: a ordenação do arquivo real põe o vigente primeiro e o vencido junto dos demais', async () => {
     const src = readFileSync('src/app/api/v1/objects/map/route.ts', 'utf8');

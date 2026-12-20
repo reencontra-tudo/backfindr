@@ -26,7 +26,7 @@ const MESSAGES: Record<number, { subject: string; body: string }> = {
   },
   30: {
     subject: 'Último aviso — mantenha sua busca ativa 🔔',
-    body: `Já faz 30 dias. Sua publicação ainda está ativa, mas com visibilidade reduzida.\n\nMantenha sua busca ativa por mais 30 dias 👇\nhttps://backfindr.com/dashboard\n\nSeu QR Code é permanente — se alguém encontrar e escanear, você recebe o aviso.`,
+    body: `Já faz 30 dias. Sua publicação ainda está ativa, mas com visibilidade reduzida.\n\nMantenha sua busca ativa por mais 30 dias 👇\nhttps://backfindr.com/dashboard\n\nO Boost aumenta a visibilidade do seu registro, mas não garante que o objeto seja encontrado.`,
   },
 };
 

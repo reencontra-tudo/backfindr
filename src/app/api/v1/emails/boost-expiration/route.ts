@@ -86,7 +86,7 @@ export async function POST(req: NextRequest) {
         }
 
         const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://backfindr.com';
-        const renewUrl = `${appUrl}/dashboard/objects/${boostExpiration.object_id}?action=renew-boost`;
+        const renewUrl = `${appUrl}/dashboard/objects/${boostExpiration.object_id}?action=renew-boost#boost`;
 
         // Enviar email
         const sendResult = await sendEmail({
