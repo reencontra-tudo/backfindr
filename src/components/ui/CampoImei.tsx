@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { normalizarImei, MAX_IMEIS_POR_APARELHO } from '@/lib/imei/normalizar';
+import { AVISO_IMEI_ACHADO, AVISO_IMEI_PROPRIETARIO } from '@/lib/legal/avisosImei';
 
 export const imeisInvalidos = (valores: string[]): boolean => valores.some((v) => v.trim() !== '' && !normalizarImei(v));
 
@@ -42,9 +43,11 @@ export default function CampoImei({ categoria, status, valores, onChange }: Prop
       {lista.length < MAX_IMEIS_POR_APARELHO && lista[0]?.trim() !== '' && (
         <button type="button" onClick={() => onChange([...lista, ''])} className="text-xs text-brand-400 hover:text-brand-300">+ Adicionar o IMEI do 2º chip</button>
       )}
+      <p className="text-xs text-slate-500 leading-relaxed" data-aviso-imei={achado ? 'achado' : 'proprietario'}>{achado ? AVISO_IMEI_ACHADO : AVISO_IMEI_PROPRIETARIO}</p>
       <p className="text-xs text-slate-500 leading-relaxed">
-        Disque *#06# no aparelho ou veja a caixa ou a nota fiscal. O IMEI fica guardado cifrado e nunca aparece para outras pessoas.
+        Disque *#06# no aparelho ou veja a caixa ou a nota fiscal.
         {config.match ? ' Se o mesmo IMEI for cadastrado como achado, o Backfindr avisa o dono, que decide se quer conversar.' : ''}
+        {' '}<a href="/privacy#imei" className="underline" target="_blank" rel="noopener">Política de Privacidade</a>
       </p>
     </div>
   );

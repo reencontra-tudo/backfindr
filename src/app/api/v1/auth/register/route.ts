@@ -7,6 +7,7 @@ import { successResponse, errorResponse, conflictResponse, internalErrorResponse
 import { sendWelcomeEmail } from '@/lib/email';
 import { consumeSendSlot, clientIpFromHeaders } from '@/lib/sendThrottle';
 import { awaitSends } from '@/lib/awaitSends';
+import { registrarAceiteCadastro } from '@/lib/legal/registroAceite';
 
 export async function POST(request: NextRequest) {
   try {
@@ -63,6 +64,9 @@ export async function POST(request: NextRequest) {
     );
 
     const user = result.rows[0];
+
+    // Registro de aceite (versão dos Termos/Política e data): desligado por padrão e nunca falha o cadastro (migration 033).
+    await registrarAceiteCadastro(user.id);
 
     // Boas-vindas com limite de envios por origem (5 em 24 h). Acima do limite, ou se o controle
     // estiver indisponível, o cadastro segue normal e só o e-mail não é enviado.

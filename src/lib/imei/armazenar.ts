@@ -2,6 +2,7 @@
 import { query } from '@/lib/db';
 import { cifrarImei, decifrarImei, hashDoImei, imeiArmazenamentoDisponivel, ImeiIndisponivel } from './cripto';
 import { CATEGORIAS_COM_IMEI } from './normalizar';
+import { registrarAvisoDoImei } from '@/lib/legal/registroAceite';
 
 export const LIMITE_IMEIS_POR_DIA = 10;     // IMEIs novos por conta em 24 h
 export const LIMITE_IMEIS_POR_CONTA = 30;   // IMEIs guardados por conta
@@ -33,6 +34,12 @@ export async function salvarImeisDoObjeto(objectId: string, userId: string, imei
   for (const n of novos) {
     await query(`INSERT INTO object_imeis (object_id, user_id, posicao, imei_hash, imei_cifrado) VALUES ($1, $2, $3, $4, $5)`, [objectId, userId, n.posicao, n.hash, n.cifrado]);
   }
+  if (novos.length > 0) await registrarAvisoDoImei(objectId, userId, env); // versão do aviso (desligado por padrão; migration 033)
+  // Retirada do IMEI: a marca interna de disputa (guarda o hash) deste objeto some junto com o valor cifrado e o hash de object_imeis (política, seção 12).
+  await query(
+    `DELETE FROM imei_disputas WHERE (object_id = $1 OR outro_object_id = $1) AND NOT (imei_hash = ANY($2::text[]))`,
+    [objectId, novos.map((n) => n.hash)],
+  );
   // Disputa e match NÃO são avaliados aqui: a resposta do cadastro faz sempre as mesmas consultas, haja ou não coincidência (a varredura fora do pedido cuida disso).
   return novos.map((n) => n.hash).filter((h) => !jaTinha.has(h));
 }
