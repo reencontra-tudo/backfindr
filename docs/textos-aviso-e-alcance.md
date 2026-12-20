@@ -1,4 +1,4 @@
-# Textos de aviso e alcance nos fluxos (21/12/2026)
+# Textos de aviso e alcance nos fluxos (20/12/2026)
 
 Objetivo: os textos dos fluxos de registro (protect, lost, found, bike, pet, wallet, phone, vehicle) e da tela de sucesso descrevem só o que o sistema faz. Só texto: nenhuma lógica, rota ou banco mudou.
 
@@ -11,5 +11,8 @@ Objetivo: os textos dos fluxos de registro (protect, lost, found, bike, pet, wal
 ## Expressões que não voltam (teste `tests/textos-promessas-fluxos.test.ts`)
 «a rede avisa/cruza/vigia/age…», «em qualquer canal», «avisado na hora/imediatamente», «cruza automaticamente», «notifica os dois», «em tempo real», «dobro de alcance», «centenas de pessoas», «aumenta as chances» e a cobertura por cidade («em SP», «em São Paulo») nos rótulos de busca.
 
+## Também ajustado (20/12/2026)
+O fluxo de chaves, a home (`HomeClient.tsx`) e as páginas de achados-perdidos (`/achados-perdidos` e `[cidade]`) seguem o mesmo padrão. A decisão do Marcos de 20/12/2026 substitui a de 13/11/2026 só para os avisos de notificação da carteira e das chaves; o restante daquela decisão continua valendo.
+
 ## Fora deste PR
-Textos de Boost, `/pricing` e FAQ («QR Code permanente»), a página inicial, as páginas de SEO (`/perdi`, `/pet`, `/roubado`, `/achados-perdidos`), o assistente, o fluxo `keys`/`stolen` e as linhas da tela de sucesso que já estão no PR do funil (título e texto de topo, texto do mapa).
+Textos de Boost, `/pricing` e FAQ («QR Code permanente»); títulos e descrições de SEO (`/perdi`, `/pet`, `/roubado` e as dos fluxos já ajustadas acima só no que era frase de aviso), que dependem de aprovação do Marcos; as respostas do assistente (`assistant/chat/route.ts`, só classificadas); o fluxo `stolen`; e as linhas da tela de sucesso que estão no PR do funil (título e texto de topo, texto do mapa).

@@ -162,7 +162,7 @@ export default async function AchadosPerdidosHub() {
             Perdeu ou achou algo?
           </h2>
           <p className="mb-6" style={{ color: 'rgba(255,255,255,0.8)' }}>
-            Cada registro aumenta as chances de reencontro. É grátis e leva menos de 2 minutos.
+            Cada registro entra na comparação do Backfindr. É grátis e leva menos de 2 minutos.
           </p>
           <div className="flex flex-wrap gap-3 justify-center">
             <Link

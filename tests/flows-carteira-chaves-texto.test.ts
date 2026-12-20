@@ -40,10 +40,10 @@ describe('/flow/keys', () => {
 });
 
 describe('o resto não mudou', () => {
-  it('os avisos de notificação continuam como estavam', () => {
-    expect(keys).toContain('Quando alguém reportar chaves parecidas, você é avisado na hora.');
-    // F-10 (13/11/2026) deixou os avisos de notificação como estavam. Por ordem do Marcos de 21/12/2026 (PR de textos de aviso e alcance), o aviso da CARTEIRA
-    // passou a descrever o que o sistema faz; o de chaves (fora daquela ordem) segue como estava.
+  it('os avisos de notificação de carteira e chaves seguem o padrão novo (decisão de 20/12/2026 sobre a F-10)', () => {
+    // F-10 (13/11/2026) deixou os avisos de notificação como estavam. Em 20/12/2026 o Marcos decidiu que a ordem de corrigir promessas de aviso e alcance
+    // SUBSTITUI a F-10 apenas para os avisos de notificação da CARTEIRA e das CHAVES; o resto da F-10 continua valendo (este arquivo segue guardando o restante).
+    expect(keys).toContain('Quando for publicado um registro de chaves parecidas, você é avisado por e-mail e, se tiver ativado, por push.');
     expect(wallet).toContain('Quando for publicado um registro de carteira parecida, você é avisado por e-mail e, se tiver ativado, por push.');
   });
   it('o texto dos 6 fluxos de perdido e do found continua o da etapa anterior', () => {
