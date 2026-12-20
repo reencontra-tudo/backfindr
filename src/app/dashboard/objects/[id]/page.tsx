@@ -13,7 +13,7 @@ import LocationMap from '@/components/LocationMap';
 import BoostRenewalSuggestion from '@/components/BoostRenewalSuggestion';
 import BoostAviso, { useBoostConfig, valorDiaDoPlano, trintaMaisBaratoNaTela, ROTULO_MAIS_BARATO } from '@/components/ui/BoostAviso';
 import { TEXTO_EFEITO_BOOST, descObjetoAlerta } from '@/lib/boostCopy';
-import { VERSAO_AVISO_BOOST } from '@/lib/legal/avisoBoost';
+import { VERSAO_AVISO_BOOST, planoDoTipoGravado } from '@/lib/legal/avisoBoost';
 import { ocorrenciaForaDoBrasil, MSG_BOOST_FORA_DO_BRASIL } from '@/lib/regiaoBoost';
 import ActivityCenterCard from '@/components/object-detail/ActivityCenterCard';
 import { toast } from 'sonner';
@@ -1134,7 +1134,7 @@ export default function ObjectDetailPage() {
           <BoostRenewalSuggestion
             objectId={id}
             activeBoost={activeBoost}
-            onRenew={() => iniciarBoost(activeBoost.type as '7d' | '30d' | 'alert')}
+            onRenew={() => { const plano = planoDoTipoGravado(activeBoost.type); if (plano) iniciarBoost(plano); else toast.error('Não foi possível renovar este Boost. Escolha um plano acima.'); }}
           />
         )}
 

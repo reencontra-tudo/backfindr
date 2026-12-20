@@ -6,6 +6,10 @@ import { FRASE_LIMITE_BOOST } from '../boostCopy';
 
 export type PlanoBoost = '7d' | '30d' | 'alert';
 
+/** Tipo gravado no banco (`boost_7`, `boost_30`, `alert_area`; em modo teste `7d`, `30d`, `alert`) → plano que a rota de compra aceita. Desconhecido: null. */
+export const planoDoTipoGravado = (tipo: string | null | undefined): PlanoBoost | null =>
+  ({ '7d': '7d', '30d': '30d', alert: 'alert', boost_7: '7d', boost_30: '30d', alert_area: 'alert' } as Record<string, PlanoBoost>)[String(tipo)] ?? null;
+
 export const PLANO_DIAS: Record<PlanoBoost, number> = { '7d': 7, '30d': 30, alert: 7 };
 export const NOME_PLANO: Record<PlanoBoost, string> = { '7d': 'Boost de 7 dias', '30d': 'Boost de 30 dias', alert: 'Alerta Regional de 7 dias' };
 

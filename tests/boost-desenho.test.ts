@@ -141,3 +141,12 @@ describe('compras antigas e datas', () => {
     expect(readFileSync('src/db/migrations/034_boost_aceites.sql', 'utf8').replace(/^--.*$/gm, '')).not.toMatch(/boosts|UPDATE|DELETE|DROP|ALTER/i);
   });
 });
+
+describe('renovação do Boost: o tipo gravado no banco vira o plano que a rota aceita', () => {
+  it('boost_7, boost_30, alert_area (e os de modo teste) mapeiam; desconhecido não', async () => {
+    const { planoDoTipoGravado } = await import('@/lib/legal/avisoBoost');
+    expect(['boost_7', 'boost_30', 'alert_area', '7d', '30d', 'alert'].map(planoDoTipoGravado)).toEqual(['7d', '30d', 'alert', '7d', '30d', 'alert']);
+    expect(planoDoTipoGravado('xyz')).toBeNull(); expect(planoDoTipoGravado(undefined)).toBeNull();
+    expect(readFileSync('src/app/dashboard/objects/[id]/page.tsx', 'utf8')).toContain('planoDoTipoGravado(activeBoost.type)');
+  });
+});
