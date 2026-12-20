@@ -3,7 +3,7 @@ import VehicleFlowClient from './client';
 
 export const metadata: Metadata = {
   title: 'Veículo roubado ou perdido? — Backfindr',
-  description: 'Registre seu carro, moto ou veículo agora. A rede Backfindr monitora e avisa se ele aparecer.',
+  description: 'Registre seu carro, moto ou veículo agora. Se aparecer um registro parecido no Backfindr, você é avisado.',
   robots: 'noindex',
 };
 

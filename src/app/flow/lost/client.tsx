@@ -272,9 +272,9 @@ export default function LostFlowClient() {
                   <div className="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5 mb-6 flex gap-3">
                     <AlertCircle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-white/70 text-sm font-medium mb-1">A IA cruza relatos em tempo real.</p>
+                      <p className="text-white/70 text-sm font-medium mb-1">O Backfindr compara os registros.</p>
                       <p className="text-white/40 text-xs leading-relaxed">
-                        Se alguém publicar algo parecido depois que você registrar, você será avisado imediatamente.
+                        Se for publicado um registro de achado parecido com o seu, você é avisado por e-mail e, se tiver ativado, por push.
                       </p>
                     </div>
                   </div>
@@ -317,7 +317,7 @@ export default function LostFlowClient() {
                 Finalize sua publicação.
               </h2>
               <p className="text-white/40 text-sm leading-relaxed">
-                Crie sua conta gratuita para publicar o alerta. Se alguém achar, você recebe uma notificação na hora.
+                Crie sua conta gratuita para publicar o alerta. Se for publicado um registro de achado parecido, você é avisado por e-mail e, se tiver ativado, por push.
               </p>
             </div>
 

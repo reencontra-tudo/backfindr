@@ -109,7 +109,7 @@ export default function FoundFlowClient() {
                 Encontrou algo?<br />Vamos devolver.
               </h1>
               <p className="text-white/40 text-sm leading-relaxed">
-                Em menos de 30 segundos você publica o achado e o dono recebe uma notificação.
+                Em menos de 30 segundos você publica o achado. Se o dono tiver um registro parecido, ele é avisado.
               </p>
             </div>
 
@@ -260,7 +260,7 @@ export default function FoundFlowClient() {
                     <div>
                       <p className="text-white/70 text-sm font-medium mb-1">Publique o achado agora.</p>
                       <p className="text-white/40 text-xs leading-relaxed">
-                        Quando o dono registrar o alerta de perda, o sistema cruza automaticamente e notifica os dois.
+                        Quando o dono registrar a perda, o Backfindr compara os registros e avisa quem perdeu.
                       </p>
                     </div>
                   </div>

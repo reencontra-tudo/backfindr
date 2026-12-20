@@ -109,7 +109,7 @@ export default function PetFlowClient() {
                 Seu pet sumiu?<br />Vamos agir agora.
               </h1>
               <p className="text-white/40 text-sm leading-relaxed">
-                Publique o alerta e a rede começa a procurar imediatamente.
+                Publique o alerta e o Backfindr compara com os relatos de animais encontrados.
               </p>
             </div>
 
@@ -228,7 +228,7 @@ export default function PetFlowClient() {
                   <p className="text-white/40 text-sm">
                     {matches.length > 0
                       ? `${matches.length} ${matches.length === 1 ? 'relato encontrado' : 'relatos encontrados'} na rede`
-                      : 'Publique o alerta agora — se alguém encontrar, você recebe uma notificação imediata.'}
+                      : 'Publique o alerta agora — se aparecer um relato parecido, você é avisado por e-mail e, se tiver ativado, por push.'}
                   </p>
                 </div>
 
@@ -251,7 +251,7 @@ export default function PetFlowClient() {
                     <div>
                       <p className="text-white/70 text-sm font-medium mb-1">Publique o alerta agora.</p>
                       <p className="text-white/40 text-xs leading-relaxed">
-                        Quando alguém encontrar um animal parecido, o sistema cruza automaticamente e te avisa na hora.
+                        Quando for publicado um relato de animal parecido, você é avisado por e-mail e, se tiver ativado, por push.
                       </p>
                     </div>
                   </div>
@@ -289,10 +289,10 @@ export default function PetFlowClient() {
                 <span className="text-amber-400 text-xs font-medium">Quase lá</span>
               </div>
               <h2 className="text-2xl font-bold text-white leading-tight mb-2">
-                Publique o alerta<br />e a rede age.
+                Publique o alerta<br />no Backfindr.
               </h2>
               <p className="text-white/40 text-sm leading-relaxed">
-                Crie sua conta gratuita para publicar. Se alguém encontrar seu pet, você recebe uma notificação imediata.
+                Crie sua conta gratuita para publicar. Se aparecer um relato parecido, você é avisado por e-mail e, se tiver ativado, por push.
               </p>
             </div>
 

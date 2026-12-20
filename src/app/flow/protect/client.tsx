@@ -133,7 +133,7 @@ export default function ProtectFlowClient() {
                 Seu QR Code,<br />seu escudo.
               </h2>
               <p className="text-white/40 text-sm leading-relaxed">
-                Você gera, cola no item e pronto. Se alguém encontrar, lê o QR e entra em contato — sem ver seu número.
+                Você gera, cola no item e pronto. Se alguém encontrar, lê o QR e pode avisar você — sem ver seu número.
               </p>
             </div>
 
@@ -142,7 +142,7 @@ export default function ProtectFlowClient() {
               {[
                 { n: '1', title: 'Gere o QR Code', desc: 'Gratuito, em segundos. Um QR único para cada item.' },
                 { n: '2', title: 'Cole no item', desc: 'Adesivo, etiqueta ou capa. Onde quiser.' },
-                { n: '3', title: 'Alguém encontra e lê', desc: 'Você é avisado por push ou e-mail, conforme as suas configurações.' },
+                { n: '3', title: 'Alguém encontra e lê', desc: 'Você recebe o aviso no Backfindr e, conforme as suas configurações, por push ou e-mail.' },
               ].map(s => (
                 <div key={s.n} className="flex gap-4 items-start bg-white/[0.03] border border-white/[0.06] rounded-2xl p-4">
                   <div className="w-8 h-8 rounded-full bg-blue-500/20 border border-blue-500/30 flex items-center justify-center flex-shrink-0">

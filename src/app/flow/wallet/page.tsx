@@ -3,7 +3,7 @@ import WalletFlowClient from './client';
 
 export const metadata: Metadata = {
   title: 'Perdeu a carteira? — Backfindr',
-  description: 'Registre sua carteira perdida agora. A rede Backfindr conecta você com quem encontrou.',
+  description: 'Registre sua carteira perdida agora. Se houver um registro parecido de carteira achada, o Backfindr avisa você.',
   robots: 'noindex',
 };
 
