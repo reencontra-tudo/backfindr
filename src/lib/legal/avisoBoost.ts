@@ -2,6 +2,7 @@
 // DECISÃO DO MARCOS (20/12/2026). Não é parecer jurídico: o texto final passa por advogado humano antes de ser ligado (BOOST_ACEITE_ATIVO).
 // O Boost entrega só o que o código faz: o registro aparece antes nas listas, no feed e no mapa durante o período. NÃO prometer recuperação do objeto.
 import { VERSAO_TEXTOS_LEGAIS, EMAIL_CONTATO_LEGAL } from './versao';
+import { FRASE_LIMITE_BOOST } from '../boostCopy';
 
 export type PlanoBoost = '7d' | '30d' | 'alert';
 
@@ -23,7 +24,7 @@ export const textoAvisoBoost = (plano: PlanoBoost): string[] => {
   const especifico = plano === '30d'
     ? 'Este plano dura 30 dias. É um prazo longo: se você encontrar o objeto no meio dele, o valor pago não é devolvido, nem em parte.'
     : `Este plano dura ${dias} dias. Se você encontrar o objeto antes do fim, o valor pago não é devolvido, nem em parte.`;
-  return [comum[0], comum[1], especifico, comum[2]];
+  return [comum[0], comum[1], especifico, comum[2], FRASE_LIMITE_BOOST];
 };
 
 export const TEXTO_CAIXA_BOOST =

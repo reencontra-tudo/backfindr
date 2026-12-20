@@ -197,7 +197,7 @@ describe('Termos de Uso', () => {
     expect(le('src/lib/modoCrescimento.ts')).toContain("process.env.NEXT_PUBLIC_MODO_CRESCIMENTO !== '0'");
     const b = le('src/app/api/v1/boost/route.ts'); expect(b).toMatch(/'7d':\s*\{ title: 'Boost 7 dias',\s*days: 7/); expect(b).toMatch(/'30d':\s*\{ title: 'Boost 30 dias',\s*days: 30/); expect(b).toMatch(/'alert': \{ title: 'Alerta de Área', days: 7/);
     expect(le('src/app/api/v1/webhooks/mercadopago/route.ts')).toMatch(/starts_at, expires_at[\s\S]*?NOW\(\), \$6/);
-    for (const t of ['pagamento único', 'Mercado Pago', '7 dias, de 30 dias ou, no alerta regional, de 7 dias', 'quando a confirmação do pagamento chega ao Backfindr', 'não garante a recuperação do objeto', 'fora do Brasil', 'Sem reembolso depois do pagamento']) expect(T['10'], t).toContain(t);
+    for (const t of ['pagamento único', 'Mercado Pago', '7 dias ou de 30 dias, conforme o plano escolhido', 'quando a confirmação do pagamento chega ao Backfindr', 'não garante que o objeto seja encontrado', 'fora do Brasil', 'Sem reembolso depois do pagamento']) expect(T['10'], t).toContain(t);
     expect(T['10']).not.toMatch(/R\$|reembolsamos|em até \d+ dias|7 dias para desistir/);
   });
   it('§11 sem limite ao valor pago e com a ressalva legal', () => {

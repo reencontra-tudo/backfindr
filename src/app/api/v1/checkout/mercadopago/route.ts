@@ -6,6 +6,7 @@ import { assinaturasPausadas, MSG_ASSINATURAS_PAUSADAS } from "@/lib/modoCrescim
 import { ocorrenciaForaDoBrasil, MSG_BOOST_FORA_DO_BRASIL, CODIGO_BOOST_FORA_DO_BRASIL } from "@/lib/regiaoBoost";
 import { exigirAceiteBoost, vincularPreferenciaAoAceite } from "@/lib/legal/aceiteBoost";
 import type { PlanoBoost } from "@/lib/legal/avisoBoost";
+import { boostAlertaAreaVendaAtivo } from "@/lib/boostCopy";
 
 const getMP = () => {
   const token = process.env.MP_ACCESS_TOKEN;
@@ -93,6 +94,11 @@ export async function POST(req: NextRequest) {
       const boost = boostPrices[resolvedBoostType];
       if (!boost) {
         return NextResponse.json({ error: "Tipo de boost inválido" }, { status: 400 });
+      }
+
+      // Alerta de Área fora da venda (decisão de 20/12/2026) até existir o envio por proximidade: BOOST_ALERTA_AREA_VENDA_ATIVO.
+      if (resolvedBoostType === "alert_area" && !boostAlertaAreaVendaAtivo()) {
+        return NextResponse.json({ error: "O Alerta de Área não está à venda no momento. Escolha o Boost de 7 ou de 30 dias." }, { status: 400 });
       }
 
       // Endurecimento (24/11/2026): o objeto precisa existir E pertencer a quem está pagando (404 igual nos dois casos: não revela objeto alheio).

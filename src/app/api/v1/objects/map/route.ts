@@ -45,7 +45,7 @@ export async function GET() {
              OR (location IS NOT NULL AND location != '' AND location != 'null')
            )
          ORDER BY
-           CASE WHEN is_boosted = true THEN 0 ELSE 1 END ASC,
+           CASE WHEN is_boosted = true AND (boost_expires_at IS NULL OR boost_expires_at > NOW()) THEN 0 ELSE 1 END ASC,
            updated_at DESC NULLS LAST
          LIMIT ${MAP_QUERY_LIMIT + 1}`,
         []

@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Cookies from 'js-cookie';
 import { modoCrescimento, TEXTOS_CRESCIMENTO } from '@/lib/modoCrescimento';
+import { useBoostConfig, valorDiaDoPlano, trintaMaisBaratoNaTela, ROTULO_MAIS_BARATO } from '@/components/ui/BoostAviso';
+import { TEXTO_EFEITO_BOOST, descPricingAlerta, FRASE_LIMITE_BOOST } from '@/lib/boostCopy';
 import { Check, Zap, Building2, Gift, ArrowRight, Star, Shield, Globe, Clock, MapPin } from 'lucide-react';
 
 interface Plan {
@@ -63,6 +65,7 @@ const PLAN_BADGE: Record<string, string | null> = {
 const PLAN_ORDER: Record<string, number> = { free: 0, pro: 1, business: 2 };
 
 export default function PricingPage() {
+  const boostCfg = useBoostConfig();
   const [plans, setPlans] = useState<Plan[]>(DEFAULT_PLANS);
   // MODO CRESCIMENTO (PL-01): só o plano grátis aparece; os textos originais abaixo ficam guardados e voltam com NEXT_PUBLIC_MODO_CRESCIMENTO=0.
   const crescimento = modoCrescimento();
@@ -301,9 +304,10 @@ export default function PricingPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {[
-              { label: 'Alcance Essencial',   price: 'R$ 9,90',  desc: 'Mais exposição por 7 dias para acelerar a divulgação' },
-              { label: 'Busca Intensiva',  price: 'R$ 24,90', desc: 'Maior exposição por 30 dias enquanto a IA continua monitorando' },
-              { label: 'Alerta Regional', price: 'R$ 14,90', desc: 'Amplia o alerta para pessoas próximas da região' },
+              { label: 'Alcance Essencial', price: 'R$ 9,90',  desc: TEXTO_EFEITO_BOOST(7), plano: '7d' as const },
+              { label: 'Busca Intensiva',   price: 'R$ 24,90', desc: TEXTO_EFEITO_BOOST(30), plano: '30d' as const },
+              // Alerta de Área fora da venda (BOOST_ALERTA_AREA_VENDA_ATIVO): texto e preço seguem guardados (src/lib/boostCopy.ts).
+              ...(boostCfg.alertaVenda ? [{ label: 'Alerta Regional', price: 'R$ 14,90', desc: boostCfg.alertaProximidade ? descPricingAlerta({ BOOST_ALERTA_PROXIMIDADE_ATIVO: '1' }) : descPricingAlerta({}), plano: 'alert' as const }] : []),
             ].map(boost => (
               <div key={boost.label} className="border border-white/[0.08] rounded-xl p-4 bg-white/[0.03]">
                 <div className="flex items-center justify-between mb-2">
@@ -311,13 +315,18 @@ export default function PricingPage() {
                   <span className="text-orange-400 font-bold text-sm">{boost.price}</span>
                 </div>
                 <p className="text-white/40 text-xs">{boost.desc}</p>
+                {valorDiaDoPlano(boostCfg.precos, boost.plano) && (
+                  <p className="text-orange-400/80 text-xs mt-1" data-testid={`boost-valor-dia-${boost.plano}`}>
+                    {valorDiaDoPlano(boostCfg.precos, boost.plano)}{boost.plano === '30d' && trintaMaisBaratoNaTela(boostCfg.precos) ? ` · ${ROTULO_MAIS_BARATO}` : ''}
+                  </p>
+                )}
               </div>
             ))}
           </div>
 
           <p className="text-white/25 text-xs mt-4 flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5" />
-            O Boost é ativado na página do objeto, no momento em que fizer sentido ampliar o alcance. Ele começa assim que o pagamento é confirmado e, por isso, não há reembolso depois do pagamento, salvo falha do serviço. Antes de pagar, você vê o aviso completo.
+            O Boost é ativado na página do objeto, no momento em que fizer sentido ampliar o alcance. {FRASE_LIMITE_BOOST} Ele começa assim que o pagamento é confirmado e, por isso, não há reembolso depois do pagamento, salvo falha do serviço. Antes de pagar, você vê o aviso completo.
           </p>
         </div>
 

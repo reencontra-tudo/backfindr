@@ -11,7 +11,8 @@ import {
 import RecoveredCelebration from '@/components/RecoveredCelebration';
 import LocationMap from '@/components/LocationMap';
 import BoostRenewalSuggestion from '@/components/BoostRenewalSuggestion';
-import BoostAviso, { useBoostAceiteAtivo } from '@/components/ui/BoostAviso';
+import BoostAviso, { useBoostConfig, valorDiaDoPlano, trintaMaisBaratoNaTela, ROTULO_MAIS_BARATO } from '@/components/ui/BoostAviso';
+import { TEXTO_EFEITO_BOOST, descObjetoAlerta } from '@/lib/boostCopy';
 import { VERSAO_AVISO_BOOST } from '@/lib/legal/avisoBoost';
 import { ocorrenciaForaDoBrasil, MSG_BOOST_FORA_DO_BRASIL } from '@/lib/regiaoBoost';
 import ActivityCenterCard from '@/components/object-detail/ActivityCenterCard';
@@ -379,7 +380,8 @@ export default function ObjectDetailPage() {
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
   const [boostLoading, setBoostLoading] = useState<string | null>(null);
-  const [aceiteAtivo, setAceiteAtivo] = useBoostAceiteAtivo();
+  const boostCfg = useBoostConfig();
+  const aceiteAtivo = boostCfg.aceite; const setAceiteAtivo = boostCfg.setAceite;
   const [escolhaBoost, setEscolhaBoost] = useState<'7d' | '30d' | 'alert' | null>(null);
   const [aceitouBoost, setAceitouBoost] = useState(false);
   const [posterLoading, setPosterLoading] = useState<'square' | 'vertical' | 'a4' | null>(null);
@@ -492,13 +494,13 @@ export default function ObjectDetailPage() {
     if (obj.category === 'pet' || obj.category === 'animal') {
       return {
         title: 'Ampliar busca pelo pet',
-        desc: 'Seu pet pode estar circulando pela região. Aumente o alcance da ocorrência para que mais pessoas próximas vejam e possam ajudar.',
+        desc: 'Seu pet pode estar circulando pela região. O Boost faz o registro aparecer primeiro na página inicial, no feed, nas listas e no mapa.',
       };
     }
     if (obj.category === 'vehicle') {
       return {
         title: 'Aumentar alerta do veículo',
-        desc: 'Veículos roubados precisam de divulgação rápida. Destaque a ocorrência para ampliar a visibilidade regional.',
+        desc: 'Veículos roubados precisam de divulgação rápida. O Boost faz o registro aparecer primeiro na página inicial, no feed, nas listas e no mapa.',
       };
     }
     if (obj.status === 'stolen') {
@@ -1079,9 +1081,10 @@ export default function ObjectDetailPage() {
                     </div>
                     <div className="space-y-2">
                       {([
-                        { type: '7d'    as const, label: '⚡ Alcance Essencial', price: 'R$ 9,90',  desc: 'Mais destaque por 7 dias' },
-                        { type: 'alert' as const, label: '🔔 Alerta Regional',   price: 'R$ 14,90', desc: 'Aumenta o alerta para pessoas próximas' },
-                        { type: '30d'   as const, label: '⭐ Busca Intensiva',   price: 'R$ 24,90', desc: 'Maior exposição por 30 dias' },
+                        { type: '7d'    as const, label: '⚡ Alcance Essencial', price: 'R$ 9,90',  desc: TEXTO_EFEITO_BOOST(7) },
+                        // Alerta de Área fora da venda (BOOST_ALERTA_AREA_VENDA_ATIVO): texto e preço seguem guardados (src/lib/boostCopy.ts).
+                        ...(boostCfg.alertaVenda ? [{ type: 'alert' as const, label: '🔔 Alerta Regional', price: 'R$ 14,90', desc: boostCfg.alertaProximidade ? descObjetoAlerta({ BOOST_ALERTA_PROXIMIDADE_ATIVO: '1' }) : descObjetoAlerta({}) }] : []),
+                        { type: '30d'   as const, label: '⭐ Busca Intensiva',   price: 'R$ 24,90', desc: TEXTO_EFEITO_BOOST(30) },
                       ]).map(b => (
                         <button
                           key={b.type}
@@ -1091,7 +1094,12 @@ export default function ObjectDetailPage() {
                         >
                           <div className="text-left min-w-0">
                             <p className="text-white font-semibold text-xs">{b.label}</p>
-                            <p className="text-slate-500 text-[10px] truncate">{b.desc}</p>
+                            <p className="text-slate-500 text-[10px]">{b.desc}</p>
+                            {valorDiaDoPlano(boostCfg.precos, b.type) && (
+                              <p className="text-amber-300/80 text-[10px]" data-testid={`boost-valor-dia-${b.type}`}>
+                                {valorDiaDoPlano(boostCfg.precos, b.type)}{b.type === '30d' && trintaMaisBaratoNaTela(boostCfg.precos) ? ` · ${ROTULO_MAIS_BARATO}` : ''}
+                              </p>
+                            )}
                           </div>
                           <span className="text-amber-400 font-bold text-xs flex-shrink-0 ml-2">
                             {boostLoading === b.type ? (

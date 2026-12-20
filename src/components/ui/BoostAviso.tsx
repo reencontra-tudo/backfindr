@@ -1,18 +1,38 @@
 'use client';
 // Aviso destacado + caixa de aceite ANTES de pagar o Boost. A caixa nasce DESMARCADA; quem usa este componente só libera o botão de pagar com ela marcada.
-// Só aparece com BOOST_ACEITE_ATIVO ligado no servidor (useBoostAceiteAtivo). Texto único em src/lib/legal/avisoBoost.ts.
+// Só aparece com BOOST_ACEITE_ATIVO ligado no servidor (useBoostConfig). Texto único em src/lib/legal/avisoBoost.ts.
 import { useEffect, useState } from 'react';
 import { TITULO_AVISO_BOOST, TEXTO_CAIXA_BOOST, textoAvisoBoost, NOME_PLANO, type PlanoBoost } from '@/lib/legal/avisoBoost';
+import { rotuloValorPorDia, trintaSaiMaisBarato, ROTULO_MAIS_BARATO } from '@/lib/boostCopy';
 
-export function useBoostAceiteAtivo(): [boolean, (v: boolean) => void] {
-  const [ativo, setAtivo] = useState(false);
+export interface BoostConfig {
+  aceite: boolean; alertaVenda: boolean; alertaProximidade: boolean;
+  precos: Record<'7d' | '30d' | 'alert', number> | null;
+}
+
+/** Configuração pública do Boost. Valores iniciais = tudo desligado (nada novo aparece antes de o servidor responder). */
+export function useBoostConfig(): BoostConfig & { setAceite: (v: boolean) => void } {
+  const [cfg, setCfg] = useState<BoostConfig>({ aceite: false, alertaVenda: false, alertaProximidade: false, precos: null });
   useEffect(() => {
     let vivo = true;
-    fetch('/api/v1/boost/config').then(r => r.json()).then(d => { if (vivo) setAtivo(Boolean(d?.data?.aceite ?? d?.aceite)); }).catch(() => {});
+    fetch('/api/v1/boost/config').then(r => r.json()).then(r => {
+      const d = r?.data ?? r;
+      if (vivo) setCfg({ aceite: Boolean(d?.aceite), alertaVenda: Boolean(d?.alerta_venda), alertaProximidade: Boolean(d?.alerta_proximidade), precos: d?.precos ?? null });
+    }).catch(() => {});
     return () => { vivo = false; };
   }, []);
-  return [ativo, setAtivo];
+  return { ...cfg, setAceite: (v: boolean) => setCfg(c => ({ ...c, aceite: v })) };
 }
+
+/** Valor por dia calculado dos preços lidos do servidor; nada aparece enquanto eles não chegam. */
+export function valorDiaDoPlano(precos: BoostConfig['precos'], plano: PlanoBoost): string | null {
+  if (!precos) return null;
+  const dias = plano === '30d' ? 30 : 7;
+  const p = precos[plano];
+  return p > 0 ? rotuloValorPorDia(p, dias) : null;
+}
+export const trintaMaisBaratoNaTela = (precos: BoostConfig['precos']): boolean => Boolean(precos && trintaSaiMaisBarato(precos['7d'], precos['30d']));
+export { ROTULO_MAIS_BARATO };
 
 export default function BoostAviso({ plano, aceito, onChange }: { plano: PlanoBoost; aceito: boolean; onChange: (v: boolean) => void }) {
   return (

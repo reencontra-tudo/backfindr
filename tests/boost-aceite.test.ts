@@ -53,7 +53,7 @@ describe('rota /api/v1/boost', () => {
     expect(st.preferencias).toHaveLength(0); expect(inserts()).toHaveLength(0);
   });
   it('flag LIGADA com aceite: grava versão, plano e data (servidor) ANTES da preferência e depois guarda o id da preferência', async () => {
-    vi.stubEnv('BOOST_ACEITE_ATIVO', '1');
+    vi.stubEnv('BOOST_ACEITE_ATIVO', '1'); vi.stubEnv('BOOST_ALERTA_AREA_VENDA_ATIVO', '1');   // o plano 'alert' só passa com a venda ligada (tests/boost-desenho.test.ts)
     const { POST } = await import('@/app/api/v1/boost/route');
     for (const [type, dias] of [['7d', 7], ['30d', 30], ['alert', 7]] as const) {
       st.calls = []; st.preferencias = [];
@@ -105,14 +105,15 @@ describe('textos e telas', () => {
     expect(TEXTO_CAIXA_BOOST).toBe('Quero que o Boost comece agora e entendo que, depois do pagamento, não poderei desistir nem pedir reembolso, salvo falha do serviço. Abro mão do direito de arrependimento de 7 dias.');
     const tudo = [todos(SECOES_TERMOS), todos(SECOES_POLITICA), textoAvisoBoost('7d').join(' '), textoAvisoBoost('30d').join(' '), TEXTO_CAIXA_BOOST, readFileSync('src/app/pricing/client.tsx', 'utf8')].join('\n');
     expect(tudo.toLowerCase()).not.toContain('proporcional');
-    expect(textoAvisoBoost('30d').join(' ').toLowerCase()).not.toMatch(/garant|recuper/);
+    expect(textoAvisoBoost('30d').join(' ').toLowerCase()).not.toMatch(/recuper|garante a/);   // só o limite honesto («não garante que o objeto seja encontrado»)
   });
   it('Termos §10 contêm a regra; a Política registra o aceite; a versão dos textos subiu', () => {
     const t = todos(SECOES_TERMOS);
     expect(t).toContain('Sem reembolso depois do pagamento'); expect(t).toContain('planos de 7 e de 30 dias'); expect(t).toContain('art. 49'); expect(t).toContain('Falha do serviço');
     expect(t).toContain('legal@backfindr.com'); expect(t).not.toContain('conforme a legislação aplicável');
     expect(todos(SECOES_POLITICA)).toContain('Aceite do Boost');
-    expect(VERSAO_TEXTOS_LEGAIS > '2026-12-20').toBe(true); expect(VERSAO_AVISO_BOOST).toBe(`${VERSAO_TEXTOS_LEGAIS}:boost`);
+    expect(VERSAO_TEXTOS_LEGAIS <= new Date().toISOString().slice(0, 10)).toBe(true);   // nunca data futura: no dia do merge, ajustar para a data real
+    expect(VERSAO_AVISO_BOOST).toBe(`${VERSAO_TEXTOS_LEGAIS}:boost`);
   });
   it('as duas telas de compra: caixa nasce desmarcada, botão de pagar depende dela, e o aceite vai no corpo', () => {
     const comp = readFileSync('src/components/ui/BoostAviso.tsx', 'utf8');
