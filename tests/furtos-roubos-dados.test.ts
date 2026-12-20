@@ -38,12 +38,15 @@ describe('furtos-e-roubos: dados', () => {
     expect(c.textoPraticoAprovado).toBe(true); // aprovado pelo Cido em 19/12/2026
     for (const p of c.passosPraticos) expect(p.fonte.url).toMatch(/^https:\/\//);
   });
-  it('último parágrafo de «Como contamos» travado (sem promessa de identificar aparelho) e nenhum texto diz «gratuito» ou «grátis»', () => {
+  it('último parágrafo de «Como contamos» travado (sem promessa de identificar aparelho) e «gratuito/grátis» só nas formas autorizadas em 19/12/2026', () => {
     const c = conteudoDe('celular')!;
     expect(c.comoContamos).toHaveLength(5);
     expect(c.comoContamos[4]).toBe('Esta página mostra quantos celulares foram furtados e roubados em cada lugar. Ela não identifica nenhum aparelho específico.');
-    const tudo = JSON.stringify(c) + readFileSync('src/components/furtos-roubos/cta.ts', 'utf8') + readFileSync('src/components/furtos-roubos/Pagina.tsx', 'utf8');
-    expect(tudo).not.toMatch(/gratuit|gr[aá]tis/i);
+    const fontes = [JSON.stringify(c), ...['cta.ts', 'Pagina.tsx', 'Blocos.tsx', 'CtaLink.tsx'].map((f) => readFileSync(`src/components/furtos-roubos/${f}`, 'utf8')), readFileSync('src/app/furtos-e-roubos/page.tsx', 'utf8')].join('\n');
+    // Só estas formas são permitidas (Marcos, 19/12/2026): o botão, as duas primeiras garantias; qualquer outra («100% gratuito», «para sempre», «busca grátis») segue proibida.
+    const semPermitidas = fontes.replace(/Cadastrar meu celular grátis|Cadastro gratuito/g, '');
+    expect(semPermitidas).not.toMatch(/gratuit|gr[aá]tis/i);
+    expect(fontes.match(/Cadastrar meu celular grátis/g)).toHaveLength(1); // definido uma vez, em cta.ts (comentários não repetem)
   });
   it('aprovado: a marca «pendente de aprovação» só aparece se o texto NÃO estiver aprovado', () => {
     expect(conteudoDe('celular')!.textoPraticoAprovado).toBe(true);

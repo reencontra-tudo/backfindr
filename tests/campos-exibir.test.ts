@@ -39,7 +39,10 @@ describe('lista final: público × sensível, campo a campo', () => {
   });
   it('todo campo sensível existe na configuração (nenhum nome errado)', () => {
     const todos = new Set(Object.values(CATEGORY_FIELDS).flatMap((c) => getAllFieldsForCategory(c.category).map((f) => f.name)));
-    for (const s of SENSIVEIS) expect(todos.has(s), s).toBe(true);
+    // phone_imei e electronics_imei continuam na lista de sensíveis (defesa para linhas antigas), mas saíram da configuração: o IMEI tem campo próprio e cifrado.
+    const LEGADO = ['phone_imei', 'electronics_imei'];
+    for (const s of SENSIVEIS.filter((x) => !LEGADO.includes(x))) expect(todos.has(s), s).toBe(true);
+    for (const s of LEGADO) expect(todos.has(s), s).toBe(false);
   });
   for (const [cat, cfg] of Object.entries(CATEGORY_FIELDS)) {
     if (cat === 'document') continue;
@@ -123,18 +126,18 @@ describe('GET /api/v1/objects/scan/[code] (público)', () => {
 describe('GET /objects/[id] (titular) e PATCH (edição)', () => {
   const req = (corpo?: unknown, metodo = 'PATCH') => new NextRequest('http://x/api/v1/objects/o1', { method: metodo, headers: { 'content-type': 'application/json', authorization: 'Bearer tok' }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
   it('o titular recebe TODOS os campos (inclusive sensíveis) em `campos_especificos`; sem campos, a chave não existe', async () => {
-    st.row = linha({ category: 'phone', category_fields: { phone_brand: 'Apple', phone_imei: '123', latitude: -23, outro: 'x' } });
+    st.row = linha({ category: 'phone', category_fields: { phone_brand: 'Apple', phone_serial: '123', phone_imei: '490154203237518', latitude: -23, outro: 'x' } });
     const r = await (await idGET(req(undefined, 'GET'), { params: { id: 'o1' } })).json();
-    expect(r.campos_especificos).toEqual({ phone_brand: 'Apple', phone_imei: '123' });
+    expect(r.campos_especificos).toEqual({ phone_brand: 'Apple', phone_serial: '123' });   // o IMEI antigo em texto aberto não volta por aqui (vem cifrado, em `imeis`)
     st.row = linha({ category: 'phone', category_fields: { latitude: -23 } });
     expect((await (await idGET(req(undefined, 'GET'), { params: { id: 'o1' } })).json())).not.toHaveProperty('campos_especificos');
   });
   it('PATCH com campos: grava só nomes da configuração, aparados; remove vazios; descarta o resto', async () => {
     st.row = linha({ category: 'phone', category_fields: { phone_brand: 'Apple' } });
-    const r = await idPATCH(req({ campos_especificos: { phone_model: '  iPhone 15 ', phone_imei: '', hack: 'x', latitude: 1 } }), { params: { id: 'o1' } });
+    const r = await idPATCH(req({ campos_especificos: { phone_model: '  iPhone 15 ', phone_serial: '', phone_imei: '490154203237518', hack: 'x', latitude: 1 } }), { params: { id: 'o1' } });
     expect(r.status).toBe(200);
     const up = st.updates.find((u) => u.sql.includes('category_fields = (COALESCE'))!;
-    expect(up.params[0]).toEqual(['phone_imei', 'phone_model']); expect(JSON.parse(String(up.params[1]))).toEqual({ phone_model: 'iPhone 15' });
+    expect([...(up.params[0] as string[])].sort()).toEqual(['phone_model', 'phone_serial']); expect(up.params[0]).not.toContain('phone_imei'); expect(JSON.parse(String(up.params[1]))).toEqual({ phone_model: 'iPhone 15' });
     expect(up.sql).toContain("is_legacy IS NOT TRUE"); expect(up.sql).toContain("source IS DISTINCT FROM 'public_signal'");
   });
   it('PATCH SEM campos_especificos: NENHUMA atualização de category_fields (pedido idêntico ao de antes)', async () => {
