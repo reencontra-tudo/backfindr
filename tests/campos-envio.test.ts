@@ -28,9 +28,10 @@ describe('cada campo exibido é enviado', () => {
     const e = camposEspecificosParaEnvio('pet', { pet_size: 'small', pet_age: '3 anos', pet_distinguishing_marks: 'mancha', pet_collar_description: 'azul', pet_species: 'dog' });
     expect(e).toEqual({ pet_size: 'small', pet_age: '3 anos', pet_distinguishing_marks: 'mancha', pet_collar_description: 'azul', pet_species: 'dog' });
   });
-  it('identificadores (IMEI, série, placa, chassi) também vão: são guardados; QUEM os vê é decisão do PR B', () => {
-    const e = camposEspecificosParaEnvio('phone', { phone_imei: '123456789012345', phone_serial: 'ABC' });
-    expect(e).toEqual({ phone_imei: '123456789012345', phone_serial: 'ABC' });
+  it('identificadores (série, placa, chassi) também vão: são guardados; QUEM os vê é decisão do PR B. O IMEI NÃO vai por aqui: tem campo próprio, cifrado', () => {
+    const e = camposEspecificosParaEnvio('phone', { phone_imei: '490154203237518', phone_serial: 'ABC' });
+    expect(e).toEqual({ phone_serial: 'ABC' });
+    expect(camposEspecificosParaEnvio('electronics', { electronics_imei: '490154203237518', electronics_serial: 'XYZ' })).toEqual({ electronics_serial: 'XYZ' });
     expect(camposEspecificosParaEnvio('vehicle', { vehicle_plate: 'ABC1D23', vehicle_vin: '9BW' })).toEqual({ vehicle_plate: 'ABC1D23', vehicle_vin: '9BW' });
   });
 });

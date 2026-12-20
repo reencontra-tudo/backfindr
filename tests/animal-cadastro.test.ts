@@ -129,7 +129,8 @@ describe('cadastro: cartões Pet e Animal', () => {
 describe('não regressão: demais categorias idênticas às da main', () => {
   const ESPERADO: Record<string, string> = {
     // Impressões digitais ATUALIZADAS em 24/11/2026 (PR A): a ÚNICA diferença para a main é a remoção da marcação «obrigatório» (24 linhas `required: true`, conferido por git diff).
-    vehicle: '40561cd20ec2f5d2', phone: '019908949b8a7b4f', electronics: '7a5d2f70fe00a90c', pet: '3d9d286a2280c0a2',
+    // Atualizado em 19/12/2026 (IMEI): phone e electronics mudam SÓ pela saída dos campos phone_imei e electronics_imei (o IMEI tem campo próprio e cifrado); as outras 6 seguem idênticas.
+    vehicle: '40561cd20ec2f5d2', phone: '79746eb4f7fa0fd5', electronics: '120cebad2d8a972a', pet: '3d9d286a2280c0a2',
     wallet: '5f4700fbd230adf4', document: '8ef60e5f1db701dd', keys: 'b3a107fabf9d5b22', bike: '22d5c6c978e1b7dc',
   };
   it('campos específicos das 8 categorias existentes: idênticos (impressão digital da main)', () => {
