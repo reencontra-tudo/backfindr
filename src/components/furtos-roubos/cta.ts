@@ -23,11 +23,11 @@ export const FUTURO_SEM = 'Seu celular pode aparecer num grupo de achados, numa 
 // ─────────────── DUAS VERSÕES DO TEXTO (versão 3, 19/12/2026) ───────────────
 // ATUAL: o que o produto faz HOJE (QR Code + área de mensagens). IMEI: só aparece quando o aviso por IMEI está ligado (ver imeiFlag.ts).
 // A troca é automática: as duas versões são decididas na renderização pela chave IMEI_MATCH_ATIVO. Nenhuma das duas promete resposta nem contato protegido.
-export const FUTURO_COM_ATUAL = 'Você cadastra o celular, gera o QR Code e cola no aparelho. Se alguém o encontrar e ler o QR Code, pode avisar você depois de criar uma conta no Backfindr. Você decide se aceita a conversa. Não há garantia de resposta.';
-export const FUTURO_COM_IMEI = 'Você cadastra o celular, informa o IMEI e cola o QR Code no aparelho. Se alguém cadastrar como achado um aparelho com o mesmo IMEI, ou ler o QR Code e avisar, você é avisado e decide se aceita a conversa. O IMEI não aparece para ninguém. Não há garantia de resposta.';
+export const FUTURO_COM_ATUAL = 'Você cadastra o celular, gera o QR Code e cola no aparelho ou na capa. Se alguém o encontrar e ler o QR Code, pode avisar você depois de criar uma conta no Backfindr. Você decide se aceita a conversa. Não há garantia de resposta.';
+export const FUTURO_COM_IMEI = 'Você cadastra o celular, informa o IMEI e cola o QR Code no aparelho ou na capa. Se alguém cadastrar como achado um aparelho com o mesmo IMEI, ou ler o QR Code e avisar, você é avisado e decide se aceita a conversa. O IMEI não aparece para ninguém. Não há garantia de resposta.';
 
 export const COMO_FUNCIONA_ATUAL = [
-  { titulo: 'Cadastre agora, antes de precisar.', texto: 'Gere o QR Code e cole no aparelho.' },
+  { titulo: 'Cadastre agora, antes de precisar.', texto: 'Gere o QR Code e cole no aparelho ou na capa.' },
   { titulo: 'Se acontecer, mude o status do aparelho e descreva a ocorrência.', texto: '' },
   { titulo: 'O Backfindr compara a ocorrência com os achados cadastrados.', texto: 'Quem encontrar o aparelho pode avisar você: lê o QR Code, cria uma conta e envia o aviso. Você decide se aceita a conversa.' },
 ] as const;

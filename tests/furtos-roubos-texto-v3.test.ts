@@ -96,4 +96,11 @@ describe('o que já estava aprovado segue igual nas duas versões', () => {
       expect(readFileSync(f, 'utf8'), f).not.toMatch(/object_imeis|imei_hash|imeis:|fetch\(|localStorage|posthog/i);
     }
   });
+  it('«aparelho ou na capa»: as duas versões e os passos dizem onde colar; a forma antiga não sobrou', async () => {
+    const { FUTURO_COM_ATUAL, FUTURO_COM_IMEI } = await import('@/components/furtos-roubos/cta') as any;
+    for (const s of [FUTURO_COM_ATUAL, FUTURO_COM_IMEI]) { expect(s).toContain('no aparelho ou na capa.'); expect(s).not.toMatch(/no aparelho(?! ou na capa)/); }
+    const fonte = readFileSync('src/components/furtos-roubos/cta.ts', 'utf8');
+    expect(fonte).toContain('Gere o QR Code e cole no aparelho ou na capa.');
+    expect(fonte).not.toMatch(/no aparelho(?! ou na capa)/);
+  });
 });
