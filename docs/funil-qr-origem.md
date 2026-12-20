@@ -22,3 +22,11 @@ O `qrserver.com` nunca constou da lista de fornecedores da Política. Como saiu 
 
 ## Ao ligar
 Quem entra hoje: a primeira visita deixa de ser gravada por pedidos de arquivos (manifest, service worker) e por pré-carregamento; troca de página dentro do site (sem recarregar) passa a poder gravar a primeira visita quando ainda não há cookie e há sinal. Utm, referrer e `landing_page` para as páginas atuais seguem como antes (testes de regressão em `tests/funil-qr-origem.test.ts`).
+
+## Melhoria futura possível: visita interna sem origem
+
+Hoje, se alguém entra no site sem nenhuma origem (digitando o endereço, por exemplo) e depois troca de página dentro do site, a segunda página fica registrada como «primeira visita», com o próprio site como origem. Isso já era assim antes desta mudança e foi mantido de propósito (decisão de 20/12/2026), para não alterar a forma como a origem dos cadastros é contada. Se no futuro for útil, dá para fazer com que um endereço do próprio site nunca conte como origem. Isso mudaria a contagem, então só com decisão específica.
+
+## QR Code: cores
+
+Todos os temas do QR (escuro, claro, teal e o cartaz) usam módulos escuros sobre fundo claro, com contraste de pelo menos 4,5:1, para que qualquer leitor o leia sem precisar «inverter» a imagem. O visual escuro ou teal fica em volta do QR, não nele. As cores estão em `src/lib/qr/temas.ts`; o texto dentro do QR continua sendo o endereço de escaneamento do objeto.

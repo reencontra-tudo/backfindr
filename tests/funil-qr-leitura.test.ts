@@ -38,7 +38,7 @@ const CENARIOS: [string, (p: PNG) => PNG][] = [
 ];
 
 describe('QR nas telas: contraste e leitura nos 4 temas × 3 tamanhos', () => {
-  it('o tema padrão das telas é o «escuro»', () => { expect(TEMAS_QR.escuro).toEqual({ ...QR_TEMA_PADRAO }); });
+  it('o tema padrão das telas é o «escuro», agora com módulos escuros sobre fundo claro', () => { expect(TEMAS_QR.escuro).toEqual({ ...QR_TEMA_PADRAO }); expect(QR_TEMA_PADRAO).toEqual({ fg: '0f172a', bg: 'f0fdfa' }); });
 
   const resumo: string[] = [];
   for (const [nome, t] of Object.entries(TEMAS_QR)) {
@@ -57,10 +57,13 @@ describe('QR nas telas: contraste e leitura nos 4 temas × 3 tamanhos', () => {
     expect(TEMAS_QR.teal).toEqual({ fg: '134e4a', bg: 'ffffff' });
     expect(luminancia(TEMAS_QR.teal.fg)).toBeLessThan(luminancia(TEMAS_QR.teal.bg));   // módulos escuros sobre fundo claro
   });
-  it('o tema teal lê em todos os tamanhos e cenários SEM inversão (leitores simples), como o claro', async () => {
-    for (const tam of TAMANHOS) for (const [cn, f] of CENARIOS.filter(([n]) => !n.startsWith('ruído'))) {
-      expect(le(f(png(await qrPngDataUrl(END, { tamanho: tam, ...TEMAS_QR.teal }))), 'dontInvert'), `${tam}px ${cn}`).toBe(END);
+  it('TODOS os temas leem SEM inversão automática do leitor, em 3 tamanhos × (direto, redução 50%, redução 35%, redução 50% + ruído)', async () => {
+    for (const [nome, t] of Object.entries(TEMAS_QR)) for (const tam of TAMANHOS) for (const [cn, f] of CENARIOS.filter(([n]) => n !== 'ruído ±24')) {
+      expect(le(f(png(await qrPngDataUrl(END, { tamanho: tam, ...t }))), 'dontInvert'), `${nome} ${tam}px ${cn}`).toBe(END);
     }
+  });
+  it('todos os temas têm módulos ESCUROS sobre fundo CLARO (nada de desenho invertido)', () => {
+    for (const [nome, t] of Object.entries(TEMAS_QR)) expect(luminancia(t.fg), nome).toBeLessThan(luminancia(t.bg));
   });
   it('imprime o resumo', () => { console.log('\n' + resumo.join('\n')); });
 });

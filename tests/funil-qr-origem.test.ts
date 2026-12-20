@@ -19,7 +19,7 @@ const APP = 'https://backfindr.com';
 const src = (f: string) => readFileSync(f, 'utf8');
 function decodifica(dataUrl: string): string | null {
   const png = PNG.sync.read(Buffer.from(dataUrl.replace(/^data:image\/png;base64,/, ''), 'base64'));
-  return jsQR(new Uint8ClampedArray(png.data), png.width, png.height, { inversionAttempts: 'attemptBoth' })?.data ?? null;
+  return jsQR(new Uint8ClampedArray(png.data), png.width, png.height, { inversionAttempts: 'dontInvert' })?.data ?? null;
 }
 function todos(dir: string, acc: string[] = []): string[] {
   for (const n of readdirSync(dir)) { const p = join(dir, n); statSync(p).isDirectory() ? todos(p, acc) : /\.(ts|tsx)$/.test(n) && acc.push(p); }

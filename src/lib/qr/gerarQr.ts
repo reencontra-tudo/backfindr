@@ -37,5 +37,9 @@ export async function qrPngDataUrl(texto: string, o: OpcoesQr): Promise<string> 
   });
 }
 
-/** Tema padrão das telas (o «Escuro» da tela de detalhes do objeto, o mesmo de antes). */
-export const QR_TEMA_PADRAO = { fg: '14b8a6', bg: '0f172a' } as const;
+/**
+ * Tema padrão das telas (tela de sucesso, «Baixar QR Code» e tema «Escuro» da tela de detalhes).
+ * Até 20/12/2026 era teal sobre azul-escuro (módulos CLAROS em fundo escuro, o desenho invertido): leitores simples não o liam.
+ * Agora é módulos azul-escuro sobre fundo azul-claro-esverdeado (contraste 17:1); o visual escuro/teal fica ao redor do QR, não nele.
+ */
+export const QR_TEMA_PADRAO = { fg: '0f172a', bg: 'f0fdfa' } as const;
