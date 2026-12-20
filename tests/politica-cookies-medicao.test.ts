@@ -64,9 +64,16 @@ describe('seção 8 (cookies e medição)', () => {
     expect(S['8']).toContain('Não vendemos dados pessoais.');
     expect(S['8']).toMatch(/bloquear ou limitar cookies/);
   });
-  it('retenção da medição: no máximo 14 meses nas três ferramentas', () => {
-    expect(S['8']).toContain('por no máximo 14 meses');
-    expect(S['8']).toContain('Microsoft Clarity e no PostHog');
+  it('retenção da medição, por ferramenta, com «até» nos máximos e sem prazo único para todas', () => {
+    expect(S['8']).toContain('o Google Analytics 4 guarda dados de evento e de usuário por 14 meses');
+    expect(S['8']).toContain('o PostHog guarda eventos por até 12 meses e não grava sessões');
+    expect(S['8']).toContain('o Microsoft Clarity guarda as gravações por 30 dias, os dados agregados (cliques e mapas de calor) por até 13 meses e as sessões marcadas ou favoritadas por até 9 meses');
+    expect(S['8']).not.toMatch(/no máximo 14 meses|mesmo limite|adotamos/);
+    expect(src).not.toMatch(/CONFIGURAR NAS FERRAMENTAS/);
+  });
+  it('só a seção 8 cita prazo de ferramenta de medição; os Termos não citam', () => {
+    for (const n of ['1', '2', '3', '4', '5', '6', '7', '9', '10', '11']) expect(S[n], n).not.toMatch(/Analytics.{0,80}\d+ meses|Clarity.{0,80}\d+ (meses|dias)/);
+    expect(le('src/app/terms/page.tsx')).not.toMatch(/Analytics|Clarity|PostHog|reten[cç][ãa]o da medi/i);
   });
   it('confere com o código: cookie de 90 dias gravado só se não existir; PostHog só com id interno; replay não ligado por nós', () => {
     const mw = le('src/middleware.ts');

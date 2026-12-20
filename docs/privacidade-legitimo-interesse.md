@@ -27,7 +27,7 @@ O que cada ferramenta coleta, segundo o código:
 - PostHog: `mask_all_text`, `mask_all_element_attributes`, `maskAllInputs`, saneamento de URL com token (`src/lib/trackingGuard.ts`).
 - GA4 e Meta Pixel: não carregam em páginas com token na URL (`trackingGuard`). O Meta Pixel não roda em produção (ID não configurado em 19/12/2026).
 - Dados não vendidos (decisão do Marcos, 19/12/2026).
-- Proposta: retenção máxima de 14 meses nas três ferramentas (a configurar); transferência internacional pelo art. 33 da LGPD com as cláusulas de cada fornecedor (a confirmar); oposição pelo e-mail privacidade@backfindr.com, com resposta em até 15 dias úteis; revisão anual pelo responsável pela Política.
+- Proposta: retenção por ferramenta (GA4 14 meses; PostHog até 12 meses; Clarity gravações 30 dias, agregados até 13 meses, marcadas até 9 meses; PostHog e Clarity pela documentação dos fornecedores, a conferir nas contas); transferência internacional pelo art. 33 da LGPD com as cláusulas de cada fornecedor (a confirmar); oposição pelo e-mail privacidade@backfindr.com, com resposta em até 15 dias úteis; revisão anual pelo responsável pela Política.
 
 ## 5. Decisão
-Proposta de conclusão: o legítimo interesse prevalece desde que (a) a retenção de 14 meses esteja configurada, (b) o mascaramento rígido do Clarity continue ativo e (c) a oposição seja atendida. Data e responsável da decisão: a registrar pelo jurídico na confirmação.
+Proposta de conclusão: o legítimo interesse prevalece desde que (a) os prazos de retenção por ferramenta sejam os declarados na Política, (b) o mascaramento rígido do Clarity continue ativo e (c) a oposição seja atendida. Data e responsável da decisão: a registrar pelo jurídico na confirmação.
