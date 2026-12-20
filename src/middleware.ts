@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { acrescentarRef, caminhoDaPaginaDeOrigem, ehNavegacaoDePagina, refValido } from '@/lib/origemCadastro';
 import { colaboradoresAtivo, rotaDeColaborador } from '@/lib/colaboradores/rota';
 
 const COOKIE_NAME = 'bf_acquisition';
@@ -38,11 +39,23 @@ export function middleware(request: NextRequest) {
     }
   }
 
-  // First-touch attribution: só grava se ainda não existir o cookie
-  const existing = request.cookies.get(COOKIE_NAME);
-  if (existing) return response;
-
+  // First-touch attribution: só grava se ainda não existir o cookie.
+  // Só PÁGINAS contam (navegação do navegador ou troca de página do próprio site): pedidos de arquivos auxiliares
+  // (manifest, service worker, etc.) e pré-carregamentos de link não gravam a primeira visita (ver origemCadastro.ts).
   const { searchParams, pathname } = request.nextUrl;
+  if (!ehNavegacaoDePagina(request.headers)) return response;
+
+  const ref = refValido(searchParams.get('ref'));
+  const existing = request.cookies.get(COOKIE_NAME);
+  if (existing) {
+    // O cookie já existe: nada da primeira visita muda. Só se acrescenta o ref (marcador do botão de uma página nossa) se ainda não houver um.
+    if (ref) {
+      const atualizado = acrescentarRef(existing.value, ref);
+      if (atualizado) response.cookies.set(COOKIE_NAME, atualizado, { maxAge: COOKIE_MAX_AGE, path: '/', sameSite: 'lax' });
+    }
+    return response;
+  }
+
   const utm_source   = searchParams.get('utm_source');
   const utm_medium   = searchParams.get('utm_medium');
   const utm_campaign = searchParams.get('utm_campaign');
@@ -50,14 +63,19 @@ export function middleware(request: NextRequest) {
   const utm_term     = searchParams.get('utm_term');
   const referrer     = request.headers.get('referer') || null;
 
-  // Só grava cookie se houver pelo menos um sinal de origem
-  const hasSignal = utm_source || utm_medium || utm_campaign || utm_content || utm_term || referrer;
+  // Só grava cookie se houver pelo menos um sinal de origem (o ref de uma página nossa também é um sinal)
+  const hasSignal = utm_source || utm_medium || utm_campaign || utm_content || utm_term || referrer || ref;
   if (!hasSignal) return response;
+
+  // Chegou por botão de uma página do próprio site (ex.: /furtos-e-roubos → /flow/protect?ref=...): a primeira página vista é a de ORIGEM
+  // (só o caminho, nunca a URL inteira) e o referrer interno não é origem de verdade.
+  const origemInterna = ref ? caminhoDaPaginaDeOrigem(referrer, request.nextUrl.host) : null;
 
   const data = {
     utm_source, utm_medium, utm_campaign, utm_content, utm_term,
-    referrer,
-    landing_page: pathname,
+    referrer: origemInterna ? null : referrer,
+    landing_page: origemInterna ?? pathname,
+    ...(ref ? { ref } : {}),
   };
 
   response.cookies.set(COOKIE_NAME, JSON.stringify(data), {
@@ -70,13 +88,9 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
+  // Next exige texto literal aqui. É IDÊNTICO a MATCHER_MIDDLEWARE de origemCadastro.ts (um teste confere os dois).
+  // Fora do middleware: api, _next, ícones e arquivos que não são páginas (manifest, service worker, robots, sitemaps...).
   matcher: [
-    /*
-     * Roda em todas as rotas exceto:
-     * - api (rotas de API)
-     * - _next/static, _next/image (assets do Next)
-     * - favicon, ícones, arquivos estáticos
-     */
-    '/((?!api|_next/static|_next/image|favicon.ico|icons|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!api|_next/static|_next/image|favicon\\.ico|icons|manifest\\.json|sw\\.js|robots\\.txt|sitemap[^/]*\\.xml|workbox-[^/]*|\\.well-known|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|json|js|css|map|txt|xml|webmanifest|woff|woff2)$).*)',
   ],
 };
