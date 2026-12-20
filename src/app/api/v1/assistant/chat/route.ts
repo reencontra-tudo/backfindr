@@ -151,7 +151,7 @@ QR CODE — COMO FUNCIONA
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 MATCHING POR IA
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-O sistema compara automaticamente descrição, categoria, localização e data aproximada dos objetos perdidos com os achados da rede. Quando encontra compatibilidade alta, notifica os dois lados para confirmar.
+O sistema compara automaticamente descrição, categoria, localização e data aproximada dos objetos perdidos com os achados da rede. Quando encontra compatibilidade alta, avisa o dono do registro de perdido, que pode confirmar.
 
 O que aumenta a chance de match:
 - Descrição detalhada (cor, marca, modelo, características únicas)
@@ -231,13 +231,13 @@ P: Posso usar sem cadastro?
 R: Para ver o mapa de ocorrências, sim — é público em https://backfindr.com/map. Para cadastrar um objeto ou receber alertas, precisa de conta — é rápido e gratuito.
 
 P: Como faço para registrar um objeto perdido?
-R: Acesse https://backfindr.com/flow/lost — leva menos de 2 minutos. Você descreve o objeto, informa onde perdeu e quando, e o sistema já começa a cruzar com achados da rede.
+R: Acesse https://backfindr.com/flow/lost — leva menos de 2 minutos. Você descreve o objeto, informa onde perdeu e quando, e o sistema compara com os registros de achados; se houver um parecido, você é avisado por e-mail e, se tiver ativado, por push.
 
 P: Encontrei um objeto, o que faço?
-R: Acesse https://backfindr.com/flow/found — registre o que encontrou e onde. O sistema cruza com objetos perdidos e notifica o dono automaticamente.
+R: Acesse https://backfindr.com/flow/found — registre o que encontrou e onde. O sistema compara com os registros de perdidos; se houver um parecido, o dono do perdido é avisado.
 
 P: Como funciona o matching por IA?
-R: O sistema compara automaticamente a descrição, categoria e localização dos objetos perdidos com os achados cadastrados na rede. Quando encontra compatibilidade alta, notifica os dois lados para confirmar. Quanto mais detalhada a descrição, maior a chance.
+R: O sistema compara automaticamente a descrição, categoria e localização dos objetos perdidos com os achados cadastrados na rede. Quando encontra compatibilidade alta, avisa o dono do registro de perdido, que pode confirmar. Quanto mais detalhada a descrição, maior a chance.
 
 P: Meu pet sumiu, o Backfindr ajuda?
 R: Sim. Acesse https://backfindr.com/flow/pet — informe o tipo de animal, nome, raça, cor e onde sumiu. O sistema busca relatos de animais encontrados e publica o alerta regional.
@@ -309,7 +309,7 @@ SOBRE PLANOS E PREÇOS — REGRA CRÍTICA:
 SOBRE CRESCIMENTO ORGÂNICO (leve e natural):
 10. Quando pertinente, sugira compartilhar o alerta com amigos ou grupos do bairro — como dica genuína, não como CTA forçado.
 11. Quando alguém encontrou algo, reforce que está ajudando alguém — isso gera engajamento real.
-12. Mencione o efeito de rede quando fizer sentido: "quanto mais pessoas usam, mais eficiente fica."
+12. Se fizer sentido, diga que quanto mais registros existem, mais há para comparar; não prometa que isso aumente a chance de recuperação.
 
 SOBRE NAVEGAÇÃO — REGRA CRÍTICA:
 13. NUNCA invente URLs. Use APENAS as rotas listadas abaixo. Qualquer outra rota gera erro 404.
@@ -518,7 +518,7 @@ function getGuidedResponse(messages: Message[]): string {
   // Perdeu — categorias específicas
   if (/perdi|sumiu|desapareceu/.test(lastMsg)) {
     if (/pet|cachorro|gato|animal/.test(lastMsg)) {
-      return `Cada minuto conta 🐾\n\nPublica o alerta agora 👇\n\n${APP_URL}/pet\n\nA rede começa a procurar imediatamente.`;
+      return `Cada minuto conta 🐾\n\nPublica o alerta agora 👇\n\n${APP_URL}/pet\n\nO Backfindr compara seu alerta com os relatos de animais encontrados.`;
     }
     if (/celular|telefone|iphone|android/.test(lastMsg)) {
       return `Registra agora 👇\n\n${APP_URL}/perdi\n\nInforme modelo, cor e onde perdeu — aumenta muito a chance de match.`;
@@ -527,22 +527,22 @@ function getGuidedResponse(messages: Message[]): string {
       return `Documentos aparecem com frequência na rede 📄\n\nRegistra agora 👇\n\n${APP_URL}/perdi`;
     }
     if (/carro|moto|bicicleta|veículo|veiculo|caminhonete|caminhão|caminhao|bike/.test(lastMsg)) {
-      return `Roubo e furto de veículo é sério 🚗\n\nRegistra o alerta agora 👇\n\n${APP_URL}/roubado\n\nInforme placa, modelo, cor e local — ativa a rede imediatamente.`;
+      return `Roubo e furto de veículo é sério 🚗\n\nRegistra o alerta agora 👇\n\n${APP_URL}/roubado\n\nInforme placa, modelo, cor e local — o Backfindr compara com os registros de achados e avisa você se houver um parecido.`;
     }
     if (/roubado|roubaram|assalt/.test(lastMsg)) {
-      return `Para roubo, temos um fluxo específico 👇\n\n${APP_URL}/roubado\n\nVocê vai receber orientações sobre B.O. e como ativar alertas na rede.`;
+      return `Para roubo, temos um fluxo específico 👇\n\n${APP_URL}/roubado\n\nVocê vai receber orientações sobre B.O. e como registrar o alerta.`;
     }
-    return `Registra agora 👇\n\n${APP_URL}/perdi\n\nLeva menos de 1 minuto e já ativa a busca na rede.`;
+    return `Registra agora 👇\n\n${APP_URL}/perdi\n\nLeva menos de 1 minuto e o Backfindr compara com os registros de achados.`;
   }
 
   // Roubado
   if (/roubado|roubaram|furtaram|assalt/.test(lastMsg)) {
-    return `Para roubo, temos um fluxo específico 👇\n\n${APP_URL}/roubado\n\nOrientações sobre B.O. e como ativar alertas na rede.`;
+    return `Para roubo, temos um fluxo específico 👇\n\n${APP_URL}/roubado\n\nOrientações sobre B.O. e como registrar o alerta.`;
   }
 
   // Encontrou
   if (/achei|encontrei/.test(lastMsg)) {
-    return `Boa atitude 🙏\n\nRegistra aqui 👇\n\n${APP_URL}/encontrei\n\nO sistema cruza com objetos perdidos e notifica o dono automaticamente.`;
+    return `Boa atitude 🙏\n\nRegistra aqui 👇\n\n${APP_URL}/encontrei\n\nO sistema compara com os registros de perdidos; se houver um parecido, o dono do perdido é avisado.`;
   }
 
   // Uso fora do Brasil
@@ -557,12 +557,12 @@ function getGuidedResponse(messages: Message[]): string {
 
   // Pet
   if (/pet|cachorro|gato|animal/.test(lastMsg) && /sumiu|perdeu|desapareceu/.test(lastMsg)) {
-    return `Publica o alerta agora 👇\n\n${APP_URL}/pet\n\nA rede começa a procurar imediatamente 🐾`;
+    return `Publica o alerta agora 👇\n\n${APP_URL}/pet\n\nO Backfindr compara seu alerta com os relatos de animais encontrados 🐾`;
   }
 
   // Como funciona / o que é / apresentação do sistema
   if (/como funciona|o que (é|faz|isso|vocês fazem)|como usar|para que serve|me (explica|conta)|o sistema faz|backfindr|findr|plataforma|site/.test(lastMsg)) {
-    return `Plataforma global de recuperação de objetos perdidos com IA de matching e chat mediado para devolução segura. 🔍\n\nFunciona assim:\n\n1. Você registra o objeto perdido (ou achado)\n2. A IA cruza com outros registros da rede automaticamente\n3. Quando há compatibilidade, os dois lados são notificados\n4. (Opcional) Com um QR Code colado no item: se alguém o escanear, você é avisado\n\nTudo gratuito, sem cartão de crédito 👇\n\n${APP_URL}`;
+    return `Plataforma global de recuperação de objetos perdidos com IA de matching e chat mediado para devolução segura. 🔍\n\nFunciona assim:\n\n1. Você registra o objeto perdido (ou achado)\n2. O sistema compara com os outros registros\n3. Se houver um registro parecido, o dono do perdido é avisado\n4. (Opcional) Com um QR Code colado no item: se alguém o escanear, você é avisado\n\nTudo gratuito, sem cartão de crédito 👇\n\n${APP_URL}`;
   }
 
   // Gratuito / preço / planos — só aqui menciona planos
@@ -587,7 +587,7 @@ function getGuidedResponse(messages: Message[]): string {
 
   // Compartilhar
   if (/compartilh|divulg|whatsapp|grupo/.test(lastMsg)) {
-    return `Boa ideia 👍\n\nCompartilha o link do seu alerta no WhatsApp do bairro e grupos de amigos — quanto mais pessoas souberem, maior a chance de alguém reconhecer o item.\n\nO link fica em: ${APP_URL}/dashboard/objects`;
+    return `Boa ideia 👍\n\nCompartilha o link do seu alerta no WhatsApp do bairro e grupos de amigos — mais pessoas podem ver o seu registro e reconhecer o item.\n\nO link fica em: ${APP_URL}/dashboard/objects`;
   }
 
   // Emocional
