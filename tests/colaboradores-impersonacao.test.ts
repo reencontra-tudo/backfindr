@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Pool } from 'pg';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { NextRequest } from 'next/server';
 
@@ -25,7 +25,7 @@ describe.skipIf(!TEST_DB)('impersonação auditada (Postgres real)', () => {
     pool = new Pool({ connectionString: TEST_DB });
     await q('DROP TABLE IF EXISTS colaborador_elegibilidade, colaborador_sinais, colaborador_visitas_dia, auditoria, colaborador_saques, colaborador_dados_pagamento, colaborador_lancamentos, pagamento_eventos, programa_config, colaborador_verificacoes, politica_aceites, objects, boosts, colaboradores, users CASCADE');
     await q('CREATE TABLE users (id uuid PRIMARY KEY, email text, name text, plan text, role text, created_at timestamptz DEFAULT now()); CREATE TABLE objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, created_at timestamptz DEFAULT now())');
-    for (const m of ['026_colaboradores.sql', '027_colaboradores_inscricao.sql', '030_colaboradores_auditoria.sql']) await q(readFileSync(path.join(__dirname, '../src/db/migrations', m), 'utf8'));
+    for (const m of ['026_colaboradores.sql', '027_colaboradores_inscricao.sql', '030_colaboradores_auditoria.sql', '037_colaboradores_estados_fila.sql'].filter((f) => existsSync(path.join(__dirname, '../src/db/migrations', f)))) await q(readFileSync(path.join(__dirname, '../src/db/migrations', m), 'utf8'));
     process.env.COLABORADORES_ATIVO = '1'; process.env.COLABORADORES_INSCRICAO = '1';
     sessao.superId = await usuario('super_admin');
   });
