@@ -352,3 +352,9 @@ Fonte: ordem escrita do Marcos, 20/12/2026 (versão consolidada, substitui as an
 | Impersonação pelo admin | Fica registrada em auditoria, com quem impersonou e quem | DECIDIDO; código no PR #254 |
 | Boosts repetidos | Continuam gerando comissão | DECIDIDO (sem mudança de código) |
 | Política no site | Alinhada às regras acima, versão 2026-12-20 | DECIDIDO; texto no PR #255 |
+
+### Registro de 21/12/2026 (execução, sem decisão nova)
+
+Ordem escrita do Marcos: reunir, testar e fechar lacunas, sem mesclar nem ligar nada. Feito: PR #257 (os sete temas juntos), #258 (reativar encerrado, respeitando vagas e fila) e #259 (saque de quem saiu, com o saque desligado), todos em rascunho; roteiro de ativação em `docs/programa-colaboradores/ROTEIRO-DE-ATIVACAO.md`. Continuam **PENDENTES**: o que acontece quando vencem os 14 dias; aviso a quem é chamado da fila; saque de excluído sem fraude e de quem está na fila.
+
+Leitura usada na execução, a confirmar: o encerrado reativado segue a regra de quem saiu (sem vaga, vai para o fim da fila), e o suspenso continua só voltando com vaga.
