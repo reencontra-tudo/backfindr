@@ -18,7 +18,7 @@ vi.mock('@/lib/db', () => ({
     if (sql.includes('INSERT INTO boost_aceites')) return { rows: [{ id: 'aceite-1' }] };
     if (sql.includes("key = 'payments_enabled'")) return { rows: [{ value: 'true' }] };
     if (sql.includes('FROM payment_settings')) return { rows: [{ key: 'boost_price_7d', value: '10.00' }, { key: 'boost_price_30d', value: '24.00' }] };
-    if (sql.includes('FROM objects')) return { rows: [{ id: OBJETO, title: 'Celular', latitude: null, longitude: null, location: null }] };
+    if (sql.includes('FROM objects')) return { rows: [{ id: OBJETO, title: 'Celular', status: 'lost', latitude: null, longitude: null, location: null }] };
     return { rows: [] };
   }),
 }));

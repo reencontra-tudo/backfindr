@@ -7,6 +7,7 @@ import { ocorrenciaForaDoBrasil, MSG_BOOST_FORA_DO_BRASIL, CODIGO_BOOST_FORA_DO_
 import { exigirAceiteBoost, vincularPreferenciaAoAceite } from "@/lib/legal/aceiteBoost";
 import type { PlanoBoost } from "@/lib/legal/avisoBoost";
 import { boostAlertaAreaVendaAtivo } from "@/lib/boostCopy";
+import { boostPermitidoParaStatus, MSG_BOOST_STATUS_INVALIDO, CODIGO_BOOST_STATUS_INVALIDO } from "@/lib/boostStatus";
 
 const getMP = () => {
   const token = process.env.MP_ACCESS_TOKEN;
@@ -106,7 +107,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Objeto não informado" }, { status: 400 });
       }
       const dono = await query(
-        "SELECT latitude, longitude, location FROM objects WHERE id::text = $1 AND user_id::text = $2 AND status <> 'deleted' LIMIT 1",
+        "SELECT status, latitude, longitude, location FROM objects WHERE id::text = $1 AND user_id::text = $2 AND status <> 'deleted' LIMIT 1",
         [String(resolvedObjectId), String(user.sub)],
       );
       if (dono.rows.length === 0) {
@@ -115,6 +116,10 @@ export async function POST(req: NextRequest) {
       // Ocorrência comprovadamente fora do Brasil: o servidor não cria cobrança de Boost.
       if (ocorrenciaForaDoBrasil(dono.rows[0])) {
         return NextResponse.json({ error: MSG_BOOST_FORA_DO_BRASIL, codigo: CODIGO_BOOST_FORA_DO_BRASIL }, { status: 403 });
+      }
+      // Boost só para perdido e roubado (decisão de 20/12/2026): sem preferência de pagamento para os demais status.
+      if (!boostPermitidoParaStatus(dono.rows[0].status)) {
+        return NextResponse.json({ error: MSG_BOOST_STATUS_INVALIDO, codigo: CODIGO_BOOST_STATUS_INVALIDO }, { status: 403 });
       }
 
       // Aceite do aviso de «sem reembolso» (BOOST_ACEITE_ATIVO): sem aceite, ou sem conseguir gravá-lo, NÃO se cria a preferência de pagamento.

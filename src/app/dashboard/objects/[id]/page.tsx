@@ -27,6 +27,7 @@ import { trackQrUsage } from '@/lib/qr/trackQr';
 import { enderecoEscaneamento, qrPngDataUrl } from '@/lib/qr/gerarQr';
 import { depsDoNavegador, salvarQr } from '@/lib/qr/baixarQr';
 import QrTelaCheia from '@/components/QrTelaCheia';
+import { boostPermitidoParaStatus } from '@/lib/boostStatus';
 import { TEMAS_QR } from '@/lib/qr/temas';
 import ObjectThumb from '@/components/ObjectThumb';
 import { APP_URL } from '@/lib/constants';
@@ -1032,7 +1033,7 @@ export default function ObjectDetailPage() {
               </div>
 
               {/* Fora do Brasil não há oferta de Boost (um Boost já ativo continua informado) */}
-              {(obj.status === 'lost' || obj.status === 'stolen') && ocorrenciaForaDoBrasil(obj) && (
+              {boostPermitidoParaStatus(obj.status) && ocorrenciaForaDoBrasil(obj) && (
                 <div id="boost" className="glass rounded-2xl p-4 sm:p-5 border border-white/10">
                   <p className="text-slate-300 text-sm">{MSG_BOOST_FORA_DO_BRASIL}</p>
                   {activeBoost && (
@@ -1042,7 +1043,7 @@ export default function ObjectDetailPage() {
               )}
 
               {/* Boost — apenas para perdidos/roubados */}
-              {(obj.status === 'lost' || obj.status === 'stolen') && !ocorrenciaForaDoBrasil(obj) && (
+              {boostPermitidoParaStatus(obj.status) && !ocorrenciaForaDoBrasil(obj) && (
                 <div id="boost" className="relative overflow-hidden glass rounded-2xl p-4 sm:p-5 border border-amber-500/20 bg-amber-500/5 group">
                   <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity pointer-events-none">
                     <Zap className="w-20 h-20 text-amber-500" />
