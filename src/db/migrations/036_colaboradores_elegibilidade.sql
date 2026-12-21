@@ -15,3 +15,8 @@ BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN EXECUTE 'REVOKE ALL ON TABLE colaborador_elegibilidade FROM anon'; END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN EXECUTE 'REVOKE ALL ON TABLE colaborador_elegibilidade FROM authenticated'; END IF;
 END $$;
+
+-- COMO DESFAZER (só depois de voltar o código; apaga os CPFs guardados, então exporte antes se houver linhas):
+-- DESFAZER:INICIO
+-- DROP TABLE IF EXISTS colaborador_elegibilidade;
+-- DESFAZER:FIM
