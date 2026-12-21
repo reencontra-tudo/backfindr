@@ -5,7 +5,7 @@ import { maskPersonNames } from '@/lib/privacy/maskPersonNames';
 import { feedCategoryKey, FEED_CATEGORY_LABELS } from '@/lib/feed/category';
 import { STATUS_LABELS } from '@/lib/feed/time';
 import { saldoDoColaborador, type Consulta, type Saldo } from './comissao';
-import { lerDadosPagamento, listarSaques, saldoVisivel, saqueAtivo, saqueMinimoCentavos, type DadosPagamentoMascarados } from './saque';
+import { ESTADOS_DE_SAIDA, lerDadosPagamento, listarSaques, saldoVisivel, saqueAtivo, saqueMinimoCentavos, type DadosPagamentoMascarados } from './saque';
 
 export interface OcorrenciaDoColaborador { code: string; title: string; status_label: string; category_label: string; created_at: string; visivel_no_feed: boolean }
 
@@ -32,7 +32,7 @@ export interface PainelDoColaborador {
   ocorrencias: OcorrenciaDoColaborador[];
   /** Só com COLABORADORES_SALDO=1; senão `null` e a tela mostra «Comissão em apuração». */
   saldo: Saldo | null;
-  saque: { ativo: boolean; minimoCentavos: number; prazoDiasUteis: number; dadosPagamento: DadosPagamentoMascarados | null; pedidos: Array<Record<string, unknown>> } | null;
+  saque: { ativo: boolean; minimoCentavos: number; semMinimo: boolean; prazoDiasUteis: number; dadosPagamento: DadosPagamentoMascarados | null; pedidos: Array<Record<string, unknown>> } | null;
   /** Mudanças de regra já agendadas (o aviso de 30 dias aparece aqui). Sem o motivo interno e sem quem mudou. */
   mudancasAgendadas: Array<{ chave: string; valor: string; vigenteDesde: string }>;
 }
@@ -42,11 +42,17 @@ export async function mudancasAgendadas(consulta: Consulta): Promise<PainelDoCol
   return r.rows.map((x) => ({ chave: String(x.chave), valor: String(x.valor), vigenteDesde: new Date(x.vigente_desde as string).toISOString() }));
 }
 
+async function minimoDoSaque(consulta: Consulta, colaboradorId: string): Promise<{ minimoCentavos: number; semMinimo: boolean }> {
+  const r = await consulta('SELECT estado FROM colaboradores WHERE id = $1', [colaboradorId]);
+  const semMinimo = ESTADOS_DE_SAIDA.includes(String(r.rows[0]?.estado));
+  return { minimoCentavos: semMinimo ? 1 : await saqueMinimoCentavos(consulta), semMinimo };
+}
+
 export async function painelDoColaborador(consulta: Consulta, colaboradorId: string, env: Record<string, string | undefined> = process.env): Promise<PainelDoColaborador> {
   const ocorrencias = await ocorrenciasDoColaborador(consulta, colaboradorId);
   const saldo = saldoVisivel(env) ? await saldoDoColaborador(consulta, colaboradorId) : null;
   const saque = saqueAtivo(env)
-    ? { ativo: true, minimoCentavos: await saqueMinimoCentavos(consulta), prazoDiasUteis: 10, dadosPagamento: await lerDadosPagamento(consulta, colaboradorId), pedidos: await listarSaques(consulta, colaboradorId) }
+    ? { ativo: true, ...(await minimoDoSaque(consulta, colaboradorId)), prazoDiasUteis: 10, dadosPagamento: await lerDadosPagamento(consulta, colaboradorId), pedidos: await listarSaques(consulta, colaboradorId) }
     : null;
   // Falha nesta consulta (ex.: banco sem a tabela de regras) não derruba o painel.
   let agendadas: PainelDoColaborador['mudancasAgendadas'] = [];

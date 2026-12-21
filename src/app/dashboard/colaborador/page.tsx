@@ -14,7 +14,7 @@ interface Painel {
   mudancasAgendadas?: Array<{ chave: string; valor: string; vigenteDesde: string }>;
   ocorrencias: Ocorrencia[];
   saldo: { pendenteCentavos: number; disponivelCentavos: number; totalCentavos: number } | null;
-  saque: { ativo: boolean; minimoCentavos: number; prazoDiasUteis: number; dadosPagamento: { tipoChave: string; chaveFinal: string; titularNome: string; documentoTipo: string; documentoFinal: string } | null; pedidos: Array<{ id: string; valor_centavos: number; estado: string; solicitado_em: string }> } | null;
+  saque: { ativo: boolean; minimoCentavos: number; semMinimo?: boolean; prazoDiasUteis: number; dadosPagamento: { tipoChave: string; chaveFinal: string; titularNome: string; documentoTipo: string; documentoFinal: string } | null; pedidos: Array<{ id: string; valor_centavos: number; estado: string; solicitado_em: string }> } | null;
 }
 const reais = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -163,7 +163,7 @@ export default function PainelColaborador() {
       {painel?.saque && !dados.interno && (
         <section className="rounded-2xl border border-white/10 p-4" aria-labelledby="saque">
           <h2 id="saque" className="text-base font-semibold text-white">Dados de pagamento e saque</h2>
-          <p className="mt-1">O repasse é feito pelo Backfindr, manualmente, por PIX, em até {painel.saque.prazoDiasUteis} dias úteis depois do pedido. Valor mínimo para saque: <strong className="text-white">{reais(painel.saque.minimoCentavos)}</strong>. Seus dados de pagamento são usados só para o repasse e ficam guardados cifrados. Por enquanto o programa aceita apenas pessoa física, com CPF.</p>
+          <p className="mt-1">O repasse é feito pelo Backfindr, manualmente, por PIX, em até {painel.saque.prazoDiasUteis} dias úteis depois do pedido. {painel.saque.semMinimo ? 'Como a sua participação foi encerrada sem fraude, não há valor mínimo: o saldo já liberado pode ser sacado.' : <>Valor mínimo para saque: <strong className="text-white">{reais(painel.saque.minimoCentavos)}</strong>.</>} Seus dados de pagamento são usados só para o repasse e ficam guardados cifrados. Por enquanto o programa aceita apenas pessoa física, com CPF.</p>
           {painel.saque.dadosPagamento ? (
             <p className="mt-2">Chave PIX ({painel.saque.dadosPagamento.tipoChave}) terminada em <strong className="text-white">{painel.saque.dadosPagamento.chaveFinal}</strong> · titular {painel.saque.dadosPagamento.titularNome} · documento terminado em {painel.saque.dadosPagamento.documentoFinal}.</p>
           ) : <p className="mt-2 text-white/60">Nenhum dado de pagamento cadastrado.</p>}

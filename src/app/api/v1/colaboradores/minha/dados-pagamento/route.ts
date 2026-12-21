@@ -16,7 +16,7 @@ export async function PUT(req: NextRequest) {
   const v = validarDadosPagamento(corpo);
   if (!v.ok) return NextResponse.json({ ok: false, erro: 'Confira os campos.', campos: v.erros }, { status: 400, headers: SEM_CACHE });
   try {
-    const c = await query(`SELECT id FROM colaboradores WHERE user_id = $1 AND interno = FALSE AND estado IN ('ativo','saiu') LIMIT 1`, [user]);
+    const c = await query(`SELECT id FROM colaboradores WHERE user_id = $1 AND interno = FALSE AND estado IN ('ativo','saiu','encerrado') LIMIT 1`, [user]);
     if (c.rows.length === 0) return NextResponse.json({ ok: false, erro: 'Não há página de colaborador.' }, { status: 409, headers: SEM_CACHE });
     const id = String(c.rows[0].id);
     await salvarDadosPagamento(query, id, v.dados, process.env, atorDoPedido(req, user));
