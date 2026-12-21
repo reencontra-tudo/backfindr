@@ -4,6 +4,10 @@ import { Pool } from 'pg';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { listaDeColaboradores } from '@/lib/colaboradores/admin';
+import { chamarFila, vagasOcupadas } from '@/lib/colaboradores/vagas';
+import { saldoDoColaborador } from '@/lib/colaboradores/comissao';
+import { carregarColaborador } from '@/lib/colaboradores/pagina';
 
 const TEST_DB = process.env.TEST_DATABASE_URL;
 const arq = (f: string) => path.join(__dirname, '../src/db/migrations', f);
@@ -55,6 +59,18 @@ describe.skipIf(!TEST_DB)('migrations 036/037 sobre o esquema de produção (Pos
   });
   it('o código de HOJE continua gravando depois das migrations (por isso dá para aplicá-las antes de publicar)', async () => {
     await q('BEGIN'); await pool.query("INSERT INTO colaboradores (slug, codigo_curto, nome) VALUES ('codigo-antigo', 'AB34', 'Antigo')"); await q('ROLLBACK');
+  });
+  it('com o código novo, os 2 colaboradores existentes continuam iguais: lista, vagas, saldo, página, @nome e código', async () => {
+    const consulta = (t: string, p?: unknown[]) => pool.query(t, p);
+    const lista = await listaDeColaboradores(consulta, '2026-12');
+    expect(lista.map((c) => [c.slug, c.estado, c.interno, c.teste]).sort()).toEqual([['backfindr', 'ativo', true, false], ['teste-exemplo', 'ativo', false, false]]);
+    const c = await pool.connect();
+    try { expect(await vagasOcupadas(c)).toBe(1); expect(await chamarFila(c, randomUUID())).toEqual([]); } finally { c.release(); }
+    const id = lista.find((x) => x.slug === 'teste-exemplo')!.id as string;
+    expect((await saldoDoColaborador(consulta, id, new Date('2027-01-01'), false)).totalCentavos).toBe(247);
+    for (const slug of ['backfindr', 'teste-exemplo']) expect((await carregarColaborador(consulta, slug)).tipo).toBe('pagina');
+    expect(await q('SELECT slug, codigo_curto FROM colaboradores ORDER BY slug')).toEqual([{ slug: 'backfindr', codigo_curto: 'BF22' }, { slug: 'teste-exemplo', codigo_curto: 'TS23' }]);
+    expect(await retrato()).toBe(antes);
   });
   it('desfazer a 037 é recusado enquanto houver alguém na fila ou encerrado, e não muda nada', async () => {
     const id = (await q("INSERT INTO colaboradores (slug, codigo_curto, nome, estado, fila_desde) VALUES ('na-fila', 'FF45', 'Fila', 'fila', now()) RETURNING id"))[0].id;
