@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Pool } from 'pg';
 import { randomUUID } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { NextRequest } from 'next/server';
 import { validarInscricao, criarInscricao } from '@/lib/colaboradores/inscricao';
@@ -68,5 +68,30 @@ describe.skipIf(!TEST_DB)('CPF gravado cifrado (Postgres real)', () => {
     expect((await pool.query('SELECT count(*)::int n FROM colaboradores')).rows[0].n).toBe(antes);
     expect(logs.join(' ')).not.toContain(CPF);
     await expect(tx((c) => criarInscricao(c, u, { slug: 'sem-chave2', nome: 'G', descricao: null, canalUrl: 'https://x.com/g', imagemUrl: null, cpf: CPF }))).rejects.toBeTruthy();
+  });
+
+  it('o CPF não volta em nenhuma resposta, nem em erro depois de cifrado, nem vai para o log', async () => {
+    process.env.PIX_CHAVE_CIFRAGEM = CHAVE; process.env.COLABORADORES_ATIVO = '1'; process.env.COLABORADORES_INSCRICAO = '1';
+    const vistos: string[] = [];
+    const espioes = (['log', 'warn', 'info'] as const).map((m) => vi.spyOn(console, m).mockImplementation((...a) => { logs.push(a.join(' ')); }));
+    const { POST } = await import('@/app/api/v1/colaboradores/inscricao/route');
+    const req = (u: string, corpo?: unknown) => new NextRequest('http://x/api', { method: corpo ? 'POST' : 'GET', headers: { authorization: `Bearer ${u}` }, ...(corpo ? { body: JSON.stringify(corpo) } : {}) });
+    const u = await usuario(); const ok = await POST(req(u, { ...OK, slug: 'resposta-ok' })); expect(ok.status).toBe(201); vistos.push(await ok.text());
+    const { GET: minha } = await import('@/app/api/v1/colaboradores/minha/route');
+    vistos.push(await (await minha(req(u))).text());
+    // falha na gravação da elegibilidade (depois de cifrar): 500 genérico e nada fica gravado
+    await pool.query("ALTER TABLE colaborador_elegibilidade ADD CONSTRAINT falha_de_teste CHECK (false) NOT VALID");
+    const antes = (await pool.query('SELECT count(*)::int n FROM colaboradores')).rows[0].n;
+    const u2 = await usuario(); const erro = await POST(req(u2, { ...OK, slug: 'resposta-erro' })); expect(erro.status).toBe(500); vistos.push(await erro.text());
+    expect((await pool.query('SELECT count(*)::int n FROM colaboradores')).rows[0].n).toBe(antes);
+    await pool.query('ALTER TABLE colaborador_elegibilidade DROP CONSTRAINT falha_de_teste');
+    for (const t of [...vistos, logs.join(' ')]) { expect(t).not.toContain(CPF); expect(t).not.toContain('529.982.247-25'); expect(t).not.toMatch(/v1:|cpf_cifrado/); }
+    espioes.forEach((e) => e.mockRestore());
+  });
+  it('nenhum código do servidor lê o CPF de volta: a tabela só aparece na gravação', () => {
+    const arquivos = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? arquivos(path.join(d, e.name)) : /\.(ts|tsx)$/.test(e.name) ? [path.join(d, e.name)] : []));
+    const citam = arquivos(path.join(__dirname, '../src')).filter((f) => /colaborador_elegibilidade|cpf_cifrado/.test(readFileSync(f, 'utf8'))).map((f) => path.basename(f));
+    expect(citam).toEqual(['inscricao.ts']);
+    expect(readFileSync(path.join(__dirname, '../src/lib/colaboradores/inscricao.ts'), 'utf8')).not.toMatch(/SELECT[^;`]*cpf_cifrado/i);
   });
 });
