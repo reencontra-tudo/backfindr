@@ -19,7 +19,7 @@ describe.skipIf(!TEST_DB)('prazo de análise (Postgres real)', () => {
     for (const m of ['026_colaboradores.sql', '027_colaboradores_inscricao.sql', '028_colaboradores_comissao.sql', '030_colaboradores_auditoria.sql', '031_colaboradores_antifraude_visitas.sql'])
       await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations', m), 'utf8'));
     dono = randomUUID(); await pool.query("INSERT INTO users (id, email) VALUES ($1, 'mesmo@exemplo.com')", [dono]);
-    colab = (await pool.query("INSERT INTO colaboradores (user_id, slug, codigo_curto, nome) VALUES ($1,'prazo-x','PZ22','P') RETURNING id", [dono])).rows[0].id;
+    colab = (await pool.query("INSERT INTO colaboradores (user_id, slug, codigo_curto, nome) VALUES ($1,'prazo-x','PZ22','Grupo Prazo') RETURNING id", [dono])).rows[0].id;
   });
   afterAll(async () => { await pool.end(); });
 
