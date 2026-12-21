@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Pool } from 'pg';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { NextRequest } from 'next/server';
 import { validarInscricao, criarInscricao } from '@/lib/colaboradores/inscricao';
@@ -42,7 +42,7 @@ describe.skipIf(!TEST_DB)('CPF gravado cifrado (Postgres real)', () => {
     pool = new Pool({ connectionString: TEST_DB });
     await pool.query('DROP TABLE IF EXISTS colaborador_elegibilidade, colaborador_sinais, colaborador_visitas_dia, auditoria, colaborador_saques, colaborador_dados_pagamento, colaborador_lancamentos, pagamento_eventos, programa_config, colaborador_verificacoes, politica_aceites, objects, colaboradores, users CASCADE');
     await pool.query('CREATE TABLE users (id uuid PRIMARY KEY, email text, created_at timestamptz DEFAULT now()); CREATE TABLE objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, created_at timestamptz DEFAULT now())');
-    for (const m of ['026_colaboradores.sql', '027_colaboradores_inscricao.sql', '030_colaboradores_auditoria.sql', '036_colaboradores_elegibilidade.sql'])
+    for (const m of ['026_colaboradores.sql', '027_colaboradores_inscricao.sql', '030_colaboradores_auditoria.sql', '036_colaboradores_elegibilidade.sql', '037_colaboradores_estados_fila.sql'].filter((f) => existsSync(path.join(__dirname, '../src/db/migrations', f))))
       await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations', m), 'utf8'));
     await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/036_colaboradores_elegibilidade.sql'), 'utf8')); // idempotente
   });
