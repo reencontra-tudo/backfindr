@@ -14,3 +14,18 @@ BEGIN
 END $$;
 
 CREATE INDEX IF NOT EXISTS idx_colaboradores_fila ON colaboradores (fila_desde) WHERE estado = 'fila';
+
+-- COMO DESFAZER (só depois de voltar o código). Recusa rodar se houver alguém em «fila» ou «encerrado»: antes, o responsável decide o destino de cada um
+-- (SELECT id, slug, estado, fila_desde FROM colaboradores WHERE estado IN ('fila','encerrado')). Perde a marcação de conta de teste e a ordem da fila.
+-- DESFAZER:INICIO
+-- DO $$
+-- BEGIN
+--   IF EXISTS (SELECT 1 FROM colaboradores WHERE estado IN ('fila','encerrado')) THEN
+--     RAISE EXCEPTION 'há colaboradores em fila ou encerrado: decida o destino deles antes de desfazer';
+--   END IF;
+--   ALTER TABLE colaboradores DROP CONSTRAINT IF EXISTS colaboradores_estado_check;
+--   ALTER TABLE colaboradores ADD CONSTRAINT colaboradores_estado_check CHECK (estado IN ('ativo','suspenso','excluido','saiu'));
+--   DROP INDEX IF EXISTS idx_colaboradores_fila;
+--   ALTER TABLE colaboradores DROP COLUMN IF EXISTS fila_desde, DROP COLUMN IF EXISTS teste;
+-- END $$;
+-- DESFAZER:FIM
