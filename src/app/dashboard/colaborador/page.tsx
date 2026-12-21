@@ -11,11 +11,14 @@ interface Minha {
 
 interface Ocorrencia { code: string; title: string; status_label: string; category_label: string; created_at: string; visivel_no_feed: boolean }
 interface Painel {
+  mudancasAgendadas?: Array<{ chave: string; valor: string; vigenteDesde: string }>;
   ocorrencias: Ocorrencia[];
   saldo: { pendenteCentavos: number; disponivelCentavos: number; totalCentavos: number } | null;
   saque: { ativo: boolean; minimoCentavos: number; prazoDiasUteis: number; dadosPagamento: { tipoChave: string; chaveFinal: string; titularNome: string; documentoTipo: string; documentoFinal: string } | null; pedidos: Array<{ id: string; valor_centavos: number; estado: string; solicitado_em: string }> } | null;
 }
 const reais = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+const ROTULO_MUDANCA: Record<string, string> = { comissao_percentual: 'Percentual da comissão (%)', comissao_arredondamento: 'Arredondamento da comissão', prazo_liberacao_dias: 'Prazo de liberação (dias)', saque_minimo_centavos: 'Saque mínimo (centavos)', prazo_saque_dias_uteis: 'Prazo do repasse (dias úteis)', exclusao_cancela_saldo: 'Cancelamento de saldo em caso de fraude' };
 
 const hdr = () => { const t = Cookies.get('access_token'); return t ? { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' } : null; };
 
@@ -78,6 +81,16 @@ export default function PainelColaborador() {
         <p className="mt-1">Situação: <strong className="text-white">{estadoTexto}</strong></p>
         {naFila && <p className="mt-2 rounded-xl border border-amber-400/30 bg-amber-500/10 p-3 text-amber-100" data-na-fila>As vagas do programa estão cheias. Você está na fila, na posição {dados.posicaoFila}. A sua página entra no ar quando chegar a sua vez; enquanto isso, o link e o código ainda não funcionam.</p>}
       </header>
+
+      {!!painel?.mudancasAgendadas?.length && (
+        <section className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-4" aria-labelledby="mudancas" data-mudancas-agendadas>
+          <h2 id="mudancas" className="text-base font-semibold text-white">Mudanças de regra agendadas</h2>
+          <ul className="mt-2 space-y-1">
+            {painel.mudancasAgendadas.map((m) => <li key={m.chave + m.vigenteDesde}>{ROTULO_MUDANCA[m.chave] ?? m.chave}: <strong className="text-white">{m.valor}</strong>, a partir de {new Date(m.vigenteDesde).toLocaleDateString('pt-BR')}.</li>)}
+          </ul>
+          <p className="mt-2 text-white/50">As comissões já geradas não mudam.</p>
+        </section>
+      )}
 
       <section className="rounded-2xl border border-white/10 p-4" aria-labelledby="comissao">
         <h2 id="comissao" className="text-base font-semibold text-white">Comissão</h2>
