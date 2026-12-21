@@ -25,7 +25,7 @@ export const SLUGS_RESERVADOS: ReadonlySet<string> = new Set([
 ]);
 
 export interface DadosInscricao { slug: string; nome: string; descricao: string | null; canalUrl: string; imagemUrl: string | null; /** Só dígitos. NUNCA vai para log, resposta, e-mail ou auditoria; gravado cifrado. */ cpf: string }
-export type ChaveErro = 'slug' | 'nome' | 'descricao' | 'canal_url' | 'imagem_url' | 'aceite';
+export type ChaveErro = 'slug' | 'nome' | 'descricao' | 'canal_url' | 'imagem_url' | 'aceite' | 'cpf' | 'conta_brasil';
 export type ErrosInscricao = Partial<Record<ChaveErro, string>>;
 
 const semControle = (t: string) => t.replace(/[\u0000-\u001F\u007F‪-‮⁦-⁩]/g, '').replace(/\s+/g, ' ').trim();

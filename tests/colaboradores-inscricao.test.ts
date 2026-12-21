@@ -36,7 +36,7 @@ const OK = { slug: 'Grupo-Zona-Leste', nome: '  Animais  Perdidos ZL ', descrica
 describe('A. validação da inscrição (sem banco)', () => {
   it('aceita um pedido correto e normaliza (@, caixa, espaços)', () => {
     const v = validarInscricao({ ...OK, slug: '@Grupo-Zona-Leste' }); expect(v.ok).toBe(true);
-    if (v.ok) expect(v.dados).toEqual({ slug: 'grupo-zona-leste', nome: 'Animais Perdidos ZL', descricao: 'Ajudamos a reencontrar pets.', canalUrl: 'https://www.facebook.com/groups/zonaleste', imagemUrl: null });
+    if (v.ok) expect(v.dados).toEqual({ slug: 'grupo-zona-leste', nome: 'Animais Perdidos ZL', descricao: 'Ajudamos a reencontrar pets.', canalUrl: 'https://www.facebook.com/groups/zonaleste', imagemUrl: null, cpf: '52998224725' });
   });
   it('o ACEITE da política é obrigatório, explícito e da versão vigente (nunca presumido)', () => {
     for (const aceite of [undefined, false, 'true', 1, null]) { const v = validarInscricao({ ...OK, aceite }); expect(v.ok).toBe(false); if (!v.ok) expect(v.erros.aceite).toBeTruthy(); }
