@@ -4,6 +4,8 @@
 
 Fonte: ordem escrita do fundador, 07/12/2026. Registro nos documentos apenas: nenhum código, interruptor, dado ou fluxo foi alterado. O programa segue em modo teste, sem divulgação pública, com o saque desligado (registro de 25/11/2026; as variáveis da Vercel não foram conferidas em 07/12).
 
+> **Atualização de 20/12/2026 (decisões do fundador):** (1) a leitura jurídica e contábil feita por IA basta para abrir com estas regras; a revisão humana vem depois. **SUPERADO em 20/12/2026** o bloqueio que exigia essa revisão antes da abertura pública. (2) **SUPERADO EM PARTE em 20/12/2026:** «sem residente no exterior» deixa de ser exigência própria; CPF e conta no Brasil bastam. (3) Sem teto de comissão no começo; prazo de análise da comissão retida: 14 dias; fila por ordem de chegada. O texto abaixo fica como histórico.
+
 Onde este arquivo divergir de `POLITICA.md`, valem estas regras provisórias. O texto da Política que o site mostra **ainda é o de 23/11/2026** (ver «Bloqueio obrigatório»).
 
 > **Atualização (07/12/2026, segunda rodada):** o fundador decidiu os 5 pontos que estavam pendentes (seção 8). Onde a seção 8 detalhar ou mudar o texto das seções 1 a 4, vale a seção 8.
