@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getClient } from '@/lib/db';
 import { trocarCanal } from '@/lib/colaboradores/inscricao';
-import { desligada, limitar, naoAutenticado, SEM_CACHE, usuarioLogado } from '@/lib/colaboradores/rotaInscricao';
+import { desligada, limitar, naoAutenticado, SEM_CACHE, usuarioLogado, atorDoPedido } from '@/lib/colaboradores/rotaInscricao';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
   try { corpo = await req.json(); } catch { return NextResponse.json({ ok: false, erro: 'Corpo inválido.' }, { status: 400, headers: SEM_CACHE }); }
   const client = await getClient();
   try {
-    const r = await trocarCanal(client, user, corpo?.canal_url);
+    const r = await trocarCanal(client, user, corpo?.canal_url, atorDoPedido(req, user));
     if (r.ok) return NextResponse.json({ ok: true, verificacao: r.verificacao }, { headers: SEM_CACHE });
     return r.erro === 'CANAL_INVALIDO'
       ? NextResponse.json({ ok: false, erro: 'Informe o endereço (https) do seu novo grupo, perfil ou página.', campos: { canal_url: 'Endereço inválido.' } }, { status: 400, headers: SEM_CACHE })

@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getClient } from '@/lib/db';
 import { reativarPagina } from '@/lib/colaboradores/inscricao';
-import { desligada, naoAutenticado, SEM_CACHE, usuarioLogado } from '@/lib/colaboradores/rotaInscricao';
+import { desligada, naoAutenticado, SEM_CACHE, usuarioLogado, atorDoPedido } from '@/lib/colaboradores/rotaInscricao';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
   const user = usuarioLogado(req); if (!user) return naoAutenticado();
   const client = await getClient();
   try {
-    const ok = await reativarPagina(client, user);
+    const ok = await reativarPagina(client, user, atorDoPedido(req, user));
     return ok ? NextResponse.json({ ok: true, estado: ok }, { headers: SEM_CACHE }) : NextResponse.json({ ok: false, erro: 'Esta página não pode ser reativada por aqui.' }, { status: 409, headers: SEM_CACHE });
   } catch (e) {
     console.error('[colaboradores] reativar falhou', e instanceof Error ? e.message : 'erro');

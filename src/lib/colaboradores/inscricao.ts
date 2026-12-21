@@ -106,7 +106,7 @@ const codigoDe = (e: unknown) => (e as { code?: string })?.code;
 const restricaoDe = (e: unknown) => String((e as { constraint?: string })?.constraint ?? '');
 
 /** Cria colaborador + aceite + verificação na MESMA transação (o chamador abre e fecha a conexão). `BEGIN`/`COMMIT` ficam aqui. */
-export async function criarInscricao(tx: Transacao, userId: string, d: DadosInscricao): Promise<ResultadoInscricao> {
+export async function criarInscricao(tx: Transacao, userId: string, d: DadosInscricao, ator: string = userId): Promise<ResultadoInscricao> {
   const cpfCifrado = cifrar(d.cpf); // antes do BEGIN: sem a chave de cifragem, nada é gravado (nunca em claro)
   await tx.query('BEGIN');
   try {
@@ -143,7 +143,7 @@ export async function criarInscricao(tx: Transacao, userId: string, d: DadosInsc
     await tx.query(`INSERT INTO colaborador_elegibilidade (colaborador_id, cpf_cifrado, conta_no_brasil, politica_versao) VALUES ($1, $2, TRUE, $3)`, [colab.id, cpfCifrado, POLITICA_VERSAO]);
     await tx.query(`INSERT INTO politica_aceites (user_id, versao) VALUES ($1, $2) ON CONFLICT (user_id, versao) DO NOTHING`, [userId, POLITICA_VERSAO]);
     const verificacao = await novaVerificacao(tx, String(colab.id), d.canalUrl);
-    await auditar(tx, { ator: userId, acao: 'inscricao_criada', alvoTipo: 'colaborador', alvoId: String(colab.id), depois: { slug: String(colab.slug), politicaVersao: POLITICA_VERSAO, estado } });
+    await auditar(tx, { ator, emNomeDe: userId, acao: 'inscricao_criada', alvoTipo: 'colaborador', alvoId: String(colab.id), depois: { slug: String(colab.slug), politicaVersao: POLITICA_VERSAO, estado } });
     await tx.query('COMMIT');
     return { ok: true, colaborador: { id: String(colab.id), slug: String(colab.slug), codigoCurto: String(colab.codigo_curto), nome: String(colab.nome), estado }, verificacao };
   } catch (e) {
@@ -204,7 +204,7 @@ export async function minhaColaboracao(consulta: Consulta, userId: string, appUr
 }
 
 /** Saída voluntária (também de quem está na fila): a linha nunca é apagada (PC-13, POLÍTICA §8). A vaga aberta chama o primeiro da fila, na mesma transação. */
-export async function sairDoPrograma(tx: Transacao, userId: string): Promise<boolean> {
+export async function sairDoPrograma(tx: Transacao, userId: string, ator: string = userId): Promise<boolean> {
   await tx.query('BEGIN');
   try {
     await travarVagas(tx);
@@ -212,7 +212,7 @@ export async function sairDoPrograma(tx: Transacao, userId: string): Promise<boo
     if (c.rows.length === 0) { await tx.query('ROLLBACK'); return false; }
     const id = String(c.rows[0].id);
     await tx.query(`UPDATE colaboradores SET estado = 'saiu', saiu_em = NOW(), fila_desde = NULL, atualizado_em = NOW() WHERE id = $1`, [id]);
-    await auditar(tx, { ator: userId, acao: 'colaborador_saiu', alvoTipo: 'colaborador', alvoId: id, antes: { estado: c.rows[0].estado }, depois: { estado: 'saiu' } });
+    await auditar(tx, { ator, emNomeDe: userId, acao: 'colaborador_saiu', alvoTipo: 'colaborador', alvoId: id, antes: { estado: c.rows[0].estado }, depois: { estado: 'saiu' } });
     await chamarFila(tx, userId);
     await tx.query('COMMIT');
     return true;
@@ -223,7 +223,7 @@ export async function sairDoPrograma(tx: Transacao, userId: string): Promise<boo
 }
 
 /** Volta PELO PRÓPRIO colaborador que saiu por vontade própria: com vaga e sem fila, volta na hora; senão entra no FIM da fila. Suspenso e excluído NÃO se reativam sozinhos. */
-export async function reativarPagina(tx: Transacao, userId: string): Promise<'ativo' | 'fila' | null> {
+export async function reativarPagina(tx: Transacao, userId: string, ator: string = userId): Promise<'ativo' | 'fila' | null> {
   await tx.query('BEGIN');
   try {
     await travarVagas(tx);
@@ -233,7 +233,7 @@ export async function reativarPagina(tx: Transacao, userId: string): Promise<'at
     const teste = (await tx.query('SELECT teste FROM colaboradores WHERE id = $1', [id])).rows[0]?.teste === true;
     const estado = teste ? 'ativo' : await estadoDeQuemChega(tx, userId); // conta de teste não ocupa vaga
     await tx.query(`UPDATE colaboradores SET estado = $2, saiu_em = NULL, fila_desde = CASE WHEN $2 = 'fila' THEN now() END, atualizado_em = NOW() WHERE id = $1`, [id, estado]);
-    await auditar(tx, { ator: userId, acao: 'colaborador_reativou', alvoTipo: 'colaborador', alvoId: id, antes: { estado: 'saiu' }, depois: { estado } });
+    await auditar(tx, { ator, emNomeDe: userId, acao: 'colaborador_reativou', alvoTipo: 'colaborador', alvoId: id, antes: { estado: 'saiu' }, depois: { estado } });
     await tx.query('COMMIT');
     return estado;
   } catch (e) {
@@ -243,7 +243,7 @@ export async function reativarPagina(tx: Transacao, userId: string): Promise<'at
 }
 
 /** Troca de canal: nova verificação; a liberação (verificado_em) fica suspensa até a confirmação (POLÍTICA §3). */
-export async function trocarCanal(tx: Transacao, userId: string, canalUrlBruto: unknown): Promise<{ ok: true; verificacao: { codigo: string; estado: string } } | { ok: false; erro: 'CANAL_INVALIDO' | 'NAO_ENCONTRADO' }> {
+export async function trocarCanal(tx: Transacao, userId: string, canalUrlBruto: unknown, ator: string = userId): Promise<{ ok: true; verificacao: { codigo: string; estado: string } } | { ok: false; erro: 'CANAL_INVALIDO' | 'NAO_ENCONTRADO' }> {
   const canal = typeof canalUrlBruto === 'string' ? urlSegura(canalUrlBruto) : null;
   if (!canal || /(^|\.)backfindr\.com$/i.test(new URL(canal).hostname)) return { ok: false, erro: 'CANAL_INVALIDO' };
   await tx.query('BEGIN');
@@ -255,7 +255,7 @@ export async function trocarCanal(tx: Transacao, userId: string, canalUrlBruto: 
     await tx.query(`UPDATE colaborador_verificacoes SET estado = 'substituida', decidido_em = NOW() WHERE colaborador_id = $1 AND estado = 'pendente'`, [id]);
     await tx.query(`UPDATE colaboradores SET canal_url = $2, verificado_em = NULL, verificado_por = NULL, atualizado_em = NOW() WHERE id = $1`, [id, canal]);
     const verificacao = await novaVerificacao(tx, id, canal);
-    await auditar(tx, { ator: userId, acao: 'canal_trocado', alvoTipo: 'colaborador', alvoId: id, antes: { canalUrl: anterior.rows[0]?.canal_url ?? null }, depois: { canalUrl: canal, verificado: false } });
+    await auditar(tx, { ator, emNomeDe: userId, acao: 'canal_trocado', alvoTipo: 'colaborador', alvoId: id, antes: { canalUrl: anterior.rows[0]?.canal_url ?? null }, depois: { canalUrl: canal, verificado: false } });
     await tx.query('COMMIT');
     return { ok: true, verificacao };
   } catch (e) {
