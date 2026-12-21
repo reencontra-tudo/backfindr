@@ -52,7 +52,7 @@ export async function carregarColaborador(consulta: Consulta, slug: string): Pro
   const c = r.rows[0];
   if (!c) return { tipo: 'nao-existe' };
   const estado = String(c.estado) as EstadoColaborador;
-  if (estado === 'suspenso' || estado === 'saiu' || estado === 'fila') return { tipo: 'redirecionar', permanente: false };
+  if (estado === 'suspenso' || estado === 'saiu' || estado === 'fila' || estado === 'encerrado') return { tipo: 'redirecionar', permanente: false };
   if (estado === 'excluido') return { tipo: 'redirecionar', permanente: true };
   return {
     tipo: 'pagina',
