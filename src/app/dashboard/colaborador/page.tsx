@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Cookies from 'js-cookie';
 
 interface Minha {
-  slug: string; codigoCurto: string; nome: string; estado: string; verificado: boolean; interno: boolean; linkPublico: string; comissao: string; canalUrl: string | null;
+  slug: string; codigoCurto: string; nome: string; estado: string; posicaoFila: number | null; verificado: boolean; interno: boolean; linkPublico: string; comissao: string; canalUrl: string | null;
   verificacao: { codigo: string; estado: string; canalUrl: string; motivo: string | null } | null;
 }
 
@@ -68,14 +68,15 @@ export default function PainelColaborador() {
     );
   }
 
-  const ativo = dados.estado === 'ativo'; const saiu = dados.estado === 'saiu';
-  const estadoTexto = ativo ? 'No ar' : saiu ? 'Encerrada por você' : dados.estado === 'suspenso' ? 'Suspensa' : 'Encerrada';
+  const ativo = dados.estado === 'ativo'; const saiu = dados.estado === 'saiu'; const naFila = dados.estado === 'fila';
+  const estadoTexto = ativo ? 'No ar' : naFila ? 'Na fila de espera' : saiu ? 'Encerrada por você' : dados.estado === 'suspenso' ? 'Suspensa' : 'Encerrada';
   return (
     <main className="mx-auto max-w-2xl space-y-6 px-4 py-8 text-sm text-white/75" data-painel-colaborador>
       <header>
         <h1 className="text-xl font-bold text-white">{dados.nome}</h1>
         <p className="mt-1 text-white/50">Página: <a className="underline underline-offset-2 hover:text-white" href={dados.linkPublico}>{dados.linkPublico.replace(/^https?:\/\//, '')}</a> · Código curto: <strong className="text-white">{dados.codigoCurto}</strong></p>
         <p className="mt-1">Situação: <strong className="text-white">{estadoTexto}</strong></p>
+        {naFila && <p className="mt-2 rounded-xl border border-amber-400/30 bg-amber-500/10 p-3 text-amber-100" data-na-fila>As vagas do programa estão cheias. Você está na fila, na posição {dados.posicaoFila}. A sua página entra no ar quando chegar a sua vez; enquanto isso, o link e o código ainda não funcionam.</p>}
       </header>
 
       <section className="rounded-2xl border border-white/10 p-4" aria-labelledby="comissao">
@@ -174,13 +175,16 @@ export default function PainelColaborador() {
         </section>
       )}
 
-      {!dados.interno && (ativo || saiu) && (
+      {!dados.interno && (ativo || saiu || naFila) && (
         <section className="rounded-2xl border border-white/10 p-4" aria-labelledby="saida">
-          <h2 id="saida" className="text-base font-semibold text-white">{ativo ? 'Sair do programa' : 'Reativar minha página'}</h2>
+          <h2 id="saida" className="text-base font-semibold text-white">{ativo ? 'Sair do programa' : naFila ? 'Sair da fila' : 'Reativar minha página'}</h2>
           {ativo
-            ? <><p className="mt-1">A sua página sai do ar e o endereço passa a levar ao Feed do Backfindr. As ocorrências cadastradas continuam no Backfindr. Você pode reativar o seu @nome a qualquer momento.</p>
+            ? <><p className="mt-1">A sua página sai do ar e o endereço passa a levar ao Feed do Backfindr. As ocorrências cadastradas continuam no Backfindr. Você pode voltar depois; se as vagas estiverem cheias, entra no fim da fila.</p>
                 <button type="button" disabled={ocupado} onClick={() => acao('sair', undefined, 'Sair do Programa de Colaboradores? A sua página sairá do ar.')} className="mt-2 min-h-[44px] rounded-xl border border-red-400/40 px-4 font-semibold text-red-200 hover:bg-red-500/10 disabled:opacity-50">Sair do programa</button></>
-            : <><p className="mt-1">Você pode reativar o seu @nome a qualquer momento.</p>
+            : naFila
+            ? <><p className="mt-1">Se sair da fila e voltar depois, você entra no fim.</p>
+                <button type="button" disabled={ocupado} onClick={() => acao('sair', undefined, 'Sair da fila do Programa de Colaboradores?')} className="mt-2 min-h-[44px] rounded-xl border border-red-400/40 px-4 font-semibold text-red-200">Sair da fila</button></>
+            : <><p className="mt-1">Você pode reativar o seu @nome quando houver vaga; com as vagas cheias, entra no fim da fila.</p>
                 <button type="button" disabled={ocupado} onClick={() => acao('reativar')} className="mt-2 min-h-[44px] rounded-xl bg-teal-500 px-4 font-semibold text-black hover:bg-teal-400 disabled:opacity-50">Reativar minha página</button></>}
         </section>
       )}

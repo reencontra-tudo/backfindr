@@ -99,6 +99,7 @@ describe.skipIf(!TEST_DB)('B. banco real: inscrição, verificação, saída e r
     await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/026_colaboradores.sql'), 'utf8'));
     await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/027_colaboradores_inscricao.sql'), 'utf8'));
     await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/036_colaboradores_elegibilidade.sql'), 'utf8'));
+    await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/037_colaboradores_estados_fila.sql'), 'utf8'));
     await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/030_colaboradores_auditoria.sql'), 'utf8')); // E8: a inscrição e o resto agora gravam auditoria
   });
   afterAll(async () => { await pool?.end(); const { closePool } = await import('@/lib/db'); await closePool(); });
@@ -106,6 +107,7 @@ describe.skipIf(!TEST_DB)('B. banco real: inscrição, verificação, saída e r
   it('a migration 027 é idempotente (rodar de novo não falha nem duplica)', async () => {
     await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/027_colaboradores_inscricao.sql'), 'utf8'));
     await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/036_colaboradores_elegibilidade.sql'), 'utf8'));
+    await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/037_colaboradores_estados_fila.sql'), 'utf8'));
     expect((await q("SELECT count(*)::int n FROM information_schema.tables WHERE table_name IN ('politica_aceites','colaborador_verificacoes')"))[0].n).toBe(2);
   });
   it('inscrição: cria colaborador ATIVO, NÃO verificado, NÃO interno, com aceite da versão e verificação pendente (mesma transação)', async () => {
@@ -176,16 +178,16 @@ describe.skipIf(!TEST_DB)('B. banco real: inscrição, verificação, saída e r
   });
   it('sair e reativar: saída voluntária (saiu_em); só quem SAIU reativa; suspenso, excluído e interno não', async () => {
     const u = await novoUsuario(); const r = await tx((c) => criarInscricao(c, u, dados())); if (!r.ok) throw new Error('x');
-    expect(await reativarPagina(pool.query.bind(pool), u)).toBe(false);          // ativo: nada a reativar
-    expect(await sairDoPrograma(pool.query.bind(pool), u)).toBe(true);
+    expect(await tx((c2) => reativarPagina(c2, u))).toBeNull();          // ativo: nada a reativar
+    expect(await tx((c2) => sairDoPrograma(c2, u))).toBe(true);
     const c = (await q('SELECT estado, saiu_em FROM colaboradores WHERE id = $1', [r.colaborador.id]))[0]; expect(c.estado).toBe('saiu'); expect(c.saiu_em).toBeTruthy();
-    expect(await sairDoPrograma(pool.query.bind(pool), u)).toBe(false);
-    expect(await reativarPagina(pool.query.bind(pool), u)).toBe(true);
+    expect(await tx((c2) => sairDoPrograma(c2, u))).toBe(false);
+    expect(await tx((c2) => reativarPagina(c2, u))).toBe('ativo');
     expect((await q('SELECT estado, saiu_em FROM colaboradores WHERE id = $1', [r.colaborador.id]))[0]).toMatchObject({ estado: 'ativo', saiu_em: null });
-    await pool.query("UPDATE colaboradores SET estado = 'suspenso' WHERE id = $1", [r.colaborador.id]); expect(await reativarPagina(pool.query.bind(pool), u)).toBe(false);
-    await pool.query("UPDATE colaboradores SET estado = 'excluido' WHERE id = $1", [r.colaborador.id]); expect(await reativarPagina(pool.query.bind(pool), u)).toBe(false);
+    await pool.query("UPDATE colaboradores SET estado = 'suspenso' WHERE id = $1", [r.colaborador.id]); expect(await tx((c2) => reativarPagina(c2, u))).toBeNull();
+    await pool.query("UPDATE colaboradores SET estado = 'excluido' WHERE id = $1", [r.colaborador.id]); expect(await tx((c2) => reativarPagina(c2, u))).toBeNull();
     const ui = await novoUsuario(); await pool.query("INSERT INTO colaboradores (user_id, slug, codigo_curto, nome, interno) VALUES ($1, 'interno-x', 'ZZ22', 'Interno', TRUE)", [ui]);
-    expect(await sairDoPrograma(pool.query.bind(pool), ui)).toBe(false);
+    expect(await tx((c2) => sairDoPrograma(c2, ui))).toBe(false);
   });
   it('a linha do colaborador continua sem poder ser apagada; o aceite é um por pessoa e versão', async () => {
     const u = await novoUsuario(); const r = await tx((c) => criarInscricao(c, u, dados())); if (!r.ok) throw new Error('x');
@@ -212,6 +214,7 @@ describe.skipIf(!TEST_DB)('C. rotas com banco real', () => {
     await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/026_colaboradores.sql'), 'utf8'));
     await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/027_colaboradores_inscricao.sql'), 'utf8'));
     await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/036_colaboradores_elegibilidade.sql'), 'utf8'));
+    await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/037_colaboradores_estados_fila.sql'), 'utf8'));
     await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/030_colaboradores_auditoria.sql'), 'utf8'));
     R.inscricao = (await import('@/app/api/v1/colaboradores/inscricao/route')).POST as never;
     R.disp = (await import('@/app/api/v1/colaboradores/disponibilidade/route')).GET as never;

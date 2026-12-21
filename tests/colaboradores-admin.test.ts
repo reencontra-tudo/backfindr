@@ -74,7 +74,7 @@ describe.skipIf(!TEST_DB)('B/D. com Postgres real', () => {
     await pool.query('CREATE TABLE users (id uuid PRIMARY KEY)');
     await pool.query("CREATE TABLE objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, title text, status text DEFAULT 'lost', created_at timestamp DEFAULT now())");
     await pool.query(`CREATE TABLE boosts (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), object_id uuid NOT NULL, user_id uuid NOT NULL, type varchar NOT NULL, status varchar NOT NULL, amount_paid numeric, provider varchar, provider_ref varchar, starts_at timestamptz, expires_at timestamptz, created_at timestamptz DEFAULT now(), updated_at timestamptz, active boolean NOT NULL DEFAULT true)`);
-    for (const m of ['026_colaboradores.sql', '027_colaboradores_inscricao.sql', '028_colaboradores_comissao.sql', '029_colaboradores_saque.sql', '030_colaboradores_auditoria.sql']) await pool.query(MIG(m));
+    for (const m of ['026_colaboradores.sql', '027_colaboradores_inscricao.sql', '028_colaboradores_comissao.sql', '029_colaboradores_saque.sql', '030_colaboradores_auditoria.sql', '037_colaboradores_estados_fila.sql']) await pool.query(MIG(m));
   });
   beforeEach(async () => { adm.papel = 'admin'; adm.id = await novoUsuario(); });
   afterAll(async () => { await pool?.end(); const { closePool } = await import('@/lib/db'); await closePool(); });
