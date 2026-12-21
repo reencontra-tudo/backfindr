@@ -30,7 +30,7 @@ describe.skipIf(!TEST_DB)('limite e fila (Postgres real)', () => {
     await q('CREATE TABLE users (id uuid PRIMARY KEY, email text, role text, created_at timestamptz DEFAULT now())');
     await q('CREATE TABLE objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, created_at timestamptz DEFAULT now())');
     await q('CREATE TABLE boosts (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, object_id uuid, provider text, provider_ref text, status text, created_at timestamptz DEFAULT now())');
-    for (const m of ['026_colaboradores.sql', '027_colaboradores_inscricao.sql', '028_colaboradores_comissao.sql', '030_colaboradores_auditoria.sql', '037_colaboradores_estados_fila.sql']) await q(MIG(m));
+    for (const m of ['026_colaboradores.sql', '027_colaboradores_inscricao.sql', '028_colaboradores_comissao.sql', '029_colaboradores_saque.sql', '030_colaboradores_auditoria.sql', '037_colaboradores_estados_fila.sql']) await q(MIG(m));
     if (existsSync(path.join(__dirname, '../src/db/migrations/036_colaboradores_elegibilidade.sql'))) await q(MIG('036_colaboradores_elegibilidade.sql')); // quando o tema A entrar, a inscrição grava nessa tabela
     await q(MIG('037_colaboradores_estados_fila.sql')); // idempotente
   });
