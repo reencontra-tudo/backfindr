@@ -25,6 +25,8 @@ import { RegisteredObject, ObjectStatus } from '@/types';
 import Cookies from 'js-cookie';
 import { trackQrUsage } from '@/lib/qr/trackQr';
 import { enderecoEscaneamento, qrPngDataUrl } from '@/lib/qr/gerarQr';
+import { depsDoNavegador, salvarQr } from '@/lib/qr/baixarQr';
+import QrTelaCheia from '@/components/QrTelaCheia';
 import { TEMAS_QR } from '@/lib/qr/temas';
 import ObjectThumb from '@/components/ObjectThumb';
 import { APP_URL } from '@/lib/constants';
@@ -87,13 +89,13 @@ function QRCodeDisplay({ code, title, status, objectId }: { code: string; title:
   }, [scanUrl, t.fg, t.bg]);
 
   const copyLink = () => { navigator.clipboard.writeText(scanUrl); toast.success('Link copiado!'); };
-  const downloadQR = () => {
+  const [qrTelaCheia, setQrTelaCheia] = useState(false);
+  // Blob + createObjectURL, folha de compartilhamento ou tela cheia (src/lib/qr/baixarQr.ts). Roda dentro do toque.
+  const downloadQR = async () => {
     if (!qrImageUrl) { toast.error('O QR Code ainda não ficou pronto. Tente de novo em instantes.'); return; }
-    const link = document.createElement('a');
-    link.href = qrImageUrl;
-    link.download = `backfindr-qr-${code}.png`;
-    link.click();
-    trackQrUsage(objectId, 'qr_downloaded', 'png');
+    const r = await salvarQr(qrImageUrl, code, title, depsDoNavegador());
+    if (r === 'tela') setQrTelaCheia(true);
+    if (r !== 'cancelado') trackQrUsage(objectId, 'qr_downloaded', 'png');
   };
   const shareWhatsApp = () => {
     const msg = isProtected
@@ -128,11 +130,13 @@ function QRCodeDisplay({ code, title, status, objectId }: { code: string; title:
   };
 
   const printLabel = async () => {
+    // A janela abre NO toque, antes de qualquer espera: o Safari bloqueia window.open depois de um await. Falha nunca fica em silêncio.
+    const printWindow = window.open('', '_blank', 'width=600,height=700');
+    if (!printWindow) { toast.error('O navegador bloqueou a janela de impressão. Permita pop-ups para este site ou use «Baixar QR Code».'); return; }
     let qrImpressao: string;
     try { qrImpressao = await qrPngDataUrl(scanUrl, { tamanho: 600, fg: t.fg, bg: t.bg }); }
-    catch { toast.error('Não foi possível gerar o QR Code para impressão.'); return; }
-    const printWindow = window.open('', '_blank', 'width=600,height=700');
-    if (!printWindow) return;
+    catch { printWindow.close(); toast.error('Não foi possível gerar o QR Code para impressão.'); return; }
+    printWindow.document.open();
     printWindow.document.write(buildPrintHTML(qrImpressao));
     printWindow.document.close();
     printWindow.onload = () => { printWindow.focus(); printWindow.print(); };
@@ -141,6 +145,7 @@ function QRCodeDisplay({ code, title, status, objectId }: { code: string; title:
 
   return (
     <div className="space-y-4">
+      {qrTelaCheia && qrImageUrl && <QrTelaCheia src={qrImageUrl} titulo={title} onFechar={() => setQrTelaCheia(false)} />}
       {/* QR centralizado */}
       <div className="flex flex-col items-center gap-3">
         <div className="p-3 bg-surface rounded-xl border border-surface-border">
