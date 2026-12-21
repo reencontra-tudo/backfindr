@@ -6,7 +6,7 @@ import Link from 'next/link';
 import Cookies from 'js-cookie';
 
 type Disp = { tipo: 'vazio' } | { tipo: 'checando' } | { tipo: 'ok' } | { tipo: 'nao'; motivo: string } | { tipo: 'erro' };
-type Resultado = { slug: string; codigoVerificacao: string };
+type Resultado = { slug: string; codigoVerificacao: string; naFila: boolean };
 
 const auth = () => { const t = Cookies.get('access_token'); return t ? { Authorization: `Bearer ${t}` } : null; };
 
@@ -56,7 +56,7 @@ export default function FormularioInscricao({ politicaVersao }: { politicaVersao
         body: JSON.stringify({ slug, nome, descricao: descricao || undefined, canal_url: canal, imagem_url: imagem ?? undefined, aceite, politica_versao: politicaVersao }),
       });
       const j = await r.json();
-      if (r.ok && j?.ok) setFeito({ slug: j.colaborador.slug, codigoVerificacao: j.verificacao.codigo });
+      if (r.ok && j?.ok) setFeito({ slug: j.colaborador.slug, codigoVerificacao: j.verificacao.codigo, naFila: j.colaborador.estado === 'fila' });
       else { setErros(j?.campos ?? {}); setErroGeral(String(j?.erro ?? 'Não foi possível concluir.')); }
     } catch { setErroGeral('Não foi possível concluir agora. Tente de novo.'); } finally { setSalvando(false); }
   }
@@ -64,8 +64,10 @@ export default function FormularioInscricao({ politicaVersao }: { politicaVersao
   if (feito) {
     return (
       <div className="mt-8 rounded-2xl border border-teal-400/30 bg-teal-500/10 p-5 text-sm text-white/80" data-inscricao-feita>
-        <p className="text-base font-semibold text-white">Sua página está no ar</p>
-        <p className="mt-2">Ela já existe em <strong className="text-white">backfindr.com/@{feito.slug}</strong>, mas a comissão só é liberada depois que o Backfindr confirmar que você administra o grupo ou perfil informado.</p>
+        <p className="text-base font-semibold text-white">{feito.naFila ? 'Você está na fila' : 'Sua página está no ar'}</p>
+        {feito.naFila
+          ? <p className="mt-2" data-inscricao-na-fila>As vagas do programa estão cheias. O @{feito.slug} ficou reservado e a página entra no ar quando chegar a sua vez, por ordem de chegada. Acompanhe a posição no seu painel.</p>
+          : <p className="mt-2">Ela já existe em <strong className="text-white">backfindr.com/@{feito.slug}</strong>, mas a comissão só é liberada depois que o Backfindr confirmar que você administra o grupo ou perfil informado.</p>}
         <p className="mt-3">Para confirmar, publique este código no seu canal (ou coloque o link da página na bio do perfil):</p>
         <p className="mt-2 select-all rounded-lg bg-black/30 px-3 py-2 text-center font-mono text-lg tracking-wider text-teal-200">{feito.codigoVerificacao}</p>
         <p className="mt-3">Comissão: <strong className="text-white">em apuração</strong>.</p>
