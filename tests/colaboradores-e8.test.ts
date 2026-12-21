@@ -193,6 +193,7 @@ describe.skipIf(!TEST_DB)('B/C/D. com Postgres real', () => {
 
   describe('D. auditoria completa: cada ação deixa rastro, sem dado sensível', () => {
     it('inscrição, verificação, troca de canal, saída e reativação (esta e a saída em UMA instrução: a mudança e o rastro juntos)', async () => {
+      await q('UPDATE colaboradores SET teste = TRUE'); // os colaboradores dos testes anteriores não ocupam as 10 vagas
       const user = await usuario(); const admin = await usuario(); const v = validarInscricao({ slug: `a-${randomUUID().slice(0, 8)}`, nome: 'Grupo', canal_url: 'https://www.facebook.com/g', aceite: true, politica_versao: POLITICA_VERSAO });
       if (!v.ok) throw new Error('x'); const r = await tx((t) => criarInscricao(t, user, v.dados)); if (!r.ok) throw new Error('x');
       const id = r.colaborador.id;
