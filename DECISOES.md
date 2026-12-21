@@ -335,3 +335,20 @@ Fonte: Marcos, segunda tarefa escrita de 07/12/2026. Linguagem simples, sem nume
 **Regras de trabalho do Marcos (registradas):** foco na tarefa pedida; achado paralelo só em bloco separado e em destaque, nunca dentro de um prompt; merge, migration, variável na Vercel e abrir ao Google só com ordem expressa; o repositório é público (sem detalhe de falha, vulnerabilidade ou abuso); nunca abrir `/objeto` nem `/scan` em produção; o Code não usa a CLI da Vercel nem cria deploy manual; o Claude do chat lê os logs da Vercel pelo Chrome; a Vercel instala com pnpm, então toda dependência nova entra no `pnpm-lock.yaml`.
 
 A pergunta "CPF ou CNPJ?" da seção "Expansão internacional" foi respondida pelas regras provisórias do Programa de Colaboradores (PC-17, PR #221, rascunho): por ora, só pessoa física com CPF. (O #221 foi mesclado depois, em 07/12/2026.)
+
+## Programa de Colaboradores: pacote para a abertura da inscrição (20/12/2026)
+
+Fonte: ordem escrita do Marcos, 20/12/2026 (versão consolidada, substitui as anteriores). Estado do código nesta data: feito em PRs em **rascunho**, nada mesclado, nenhuma migration aplicada, nenhuma chave alterada.
+
+| Assunto | Decisão | Estado |
+|---|---|---|
+| Revisão jurídica e contábil | A leitura feita por IA basta para abrir com as regras provisórias de 07/12/2026; a revisão humana vem depois, quando o Marcos puder. **SUPERA** o bloqueio que exigia revisão humana antes da abertura pública. A regra de 25/11 continua: nenhuma divulgação pública antes de tudo pronto e verificado | DECIDIDO |
+| Quem participa | Só pessoa física com CPF (validado pelos dígitos) e declaração de conta de recebimento no Brasil; CNPJ recusado. **Não** se exige declaração de residência: isso **SUPERA EM PARTE** o «sem residente no exterior» de 07/12/2026. A conferência de documento fica para o primeiro saque | DECIDIDO; código no PR #249 |
+| Teto de comissão | Sem teto por colaborador no começo; reavaliar depois do primeiro mês | DECIDIDO |
+| Comissão retida pelo antifraude | Prazo de 14 dias para análise. O que acontece quando o prazo vence **não foi decidido** (nada é liberado nem cancelado sozinho) | DECIDIDO; código no PR #253 |
+| Limite e fila | 10 colaboradores ativos; fila por ordem de chegada; quem sai e volta entra no fim; suspenso reativado só volta com vaga | DECIDIDO; código no PR #250 |
+| Saldo | Só se perde com fraude comprovada; existe o encerramento sem fraude; o saque de quem saiu fica como regra, com o saque desligado | DECIDIDO; código no PR #251 |
+| Mudança de regra | Aviso de 30 dias, só para frente | DECIDIDO; código no PR #252 |
+| Impersonação pelo admin | Fica registrada em auditoria, com quem impersonou e quem | DECIDIDO; código no PR #254 |
+| Boosts repetidos | Continuam gerando comissão | DECIDIDO (sem mudança de código) |
+| Política no site | Alinhada às regras acima, versão 2026-12-20 | DECIDIDO; texto no PR #255 |

@@ -6,6 +6,14 @@
 
 > **07/12/2026:** o programa, as comissões e os saques ficam somente no Brasil até o fim do piloto e o parecer jurídico e contábil; só pessoa física com CPF e conta no Brasil, sem MEI, empresa ou residente no exterior (o sistema ainda não exige). A página `/@nome` e o painel têm regra nova de exibição, ainda não aplicada. Ver `DECISOES.md` e `docs/EXPANSAO-INTERNACIONAL.md`.
 
+> **Atualização de 20/12/2026 (vale sobre o que divergir abaixo):** o Marcos decidiu que a leitura feita por IA basta para abrir com as regras provisórias (**SUPERADO** o «sem esse parecer, a abertura pública não acontece» do passo 8 da seção 5; a revisão humana vem depois). Nenhuma divulgação antes de tudo pronto e verificado. CPF e conta no Brasil bastam (sem exigência de residência).
+>
+> **Feito em rascunho, nada mesclado:** inscrição com CPF e conta no Brasil (#249), limite de 10 e fila (#250), saldo e encerramento sem fraude (#251), aviso de 30 dias (#252), prazo de 14 dias da comissão retida (#253), registro da impersonação (#254, atende a pendência da seção 6 quando mesclado), Política atualizada (#255).
+>
+> **Ordem para publicar, cada passo só com ordem do Marcos:** (1) conferir que a chave de cifragem está configurada; (2) aplicar as migrations 036 e 037; (3) mesclar os PRs, a Política por último; (4) verificar em produção; (5) só então pensar em divulgar. **O saque continua desligado.**
+>
+> **Ainda em aberto:** o que fazer quando vencem os 14 dias; avisar quem sai da fila e entra (hoje só o painel mostra); o saque de quem saiu ainda não está implementado; marcar como teste a conta de teste existente.
+
 ## 1. Em uma frase
 O programa está **todo construído** (etapas E0 a E8). Para o público só existe o piloto (a página do colaborador e o link com `@nome`). **Desde 25/11/2026 (MODO TESTE, sem divulgação) estão LIGADOS em produção:** antifraude, contador de visitas, inscrição (só por endereço, `noindex`, link só no admin) e saldo. **Seguem DESLIGADOS: o saque e a chave de cifragem do PIX (ainda não configurada).** A abertura pública continua dependendo do parecer jurídico e contábil. Cada interruptor só liga com ordem sua, um por vez.
 
