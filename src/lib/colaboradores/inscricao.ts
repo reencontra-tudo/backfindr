@@ -7,6 +7,7 @@ import { SLUG_REGEX } from './rota';
 import { urlSegura } from './pagina';
 import { POLITICA_VERSAO } from '@/content/politicaColaboradores';
 import { auditar } from './auditoria';
+import { cifrar, cpfValido, MSG_SO_PESSOA_FISICA } from './pagamento';
 
 export const ALFABETO = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // sem 0, O, 1, I
 export const TEXTO_COMISSAO_EM_APURACAO = 'Comissão em apuração';
@@ -23,7 +24,7 @@ export const SLUGS_RESERVADOS: ReadonlySet<string> = new Set([
   'flow', 'scan', 'objeto', 'objetos', 'u', 'checkout', 'boost', 'support', 'help', 'status', 'security', 'seguranca', 'imprensa', 'equipe', 'time',
 ]);
 
-export interface DadosInscricao { slug: string; nome: string; descricao: string | null; canalUrl: string; imagemUrl: string | null }
+export interface DadosInscricao { slug: string; nome: string; descricao: string | null; canalUrl: string; imagemUrl: string | null; /** Só dígitos. NUNCA vai para log, resposta, e-mail ou auditoria; gravado cifrado. */ cpf: string }
 export type ChaveErro = 'slug' | 'nome' | 'descricao' | 'canal_url' | 'imagem_url' | 'aceite';
 export type ErrosInscricao = Partial<Record<ChaveErro, string>>;
 
@@ -68,10 +69,15 @@ export function validarInscricao(corpo: unknown, env: Record<string, string | un
     if (typeof b.imagem_url === 'string' && imagemPropria(b.imagem_url, env)) imagemUrl = urlSegura(b.imagem_url);
     else erros.imagem_url = 'Envie a imagem pelo próprio formulário (não é possível usar link externo).';
   }
+  // Só pessoa física (decisão de 20/12/2026): CPF válido e declaração de conta de recebimento no Brasil. Não há declaração de residência.
+  const cpf = typeof b.cpf === 'string' ? b.cpf.replace(/\D/g, '') : '';
+  if (cpf.length === 14) erros.cpf = MSG_SO_PESSOA_FISICA;
+  else if (!cpfValido(cpf)) erros.cpf = 'Informe um CPF válido.';
+  if (b.conta_brasil !== true) erros.conta_brasil = 'É preciso declarar que a conta de recebimento é no Brasil.';
   // Aceite da política: precisa ser explícito e da versão vigente (nunca presumido).
   if (b.aceite !== true || b.politica_versao !== POLITICA_VERSAO) erros.aceite = 'É preciso ler e aceitar a Política do Programa de Colaboradores.';
   if (Object.keys(erros).length > 0) return { ok: false, erros };
-  return { ok: true, dados: { slug, nome, descricao, canalUrl: canal as string, imagemUrl } };
+  return { ok: true, dados: { slug, nome, descricao, canalUrl: canal as string, imagemUrl, cpf } };
 }
 
 const sorteia = (n: number) => Array.from({ length: n }, () => ALFABETO[randomInt(ALFABETO.length)]).join('');
@@ -100,6 +106,7 @@ const restricaoDe = (e: unknown) => String((e as { constraint?: string })?.const
 
 /** Cria colaborador + aceite + verificação na MESMA transação (o chamador abre e fecha a conexão). `BEGIN`/`COMMIT` ficam aqui. */
 export async function criarInscricao(tx: Transacao, userId: string, d: DadosInscricao): Promise<ResultadoInscricao> {
+  const cpfCifrado = cifrar(d.cpf); // antes do BEGIN: sem a chave de cifragem, nada é gravado (nunca em claro)
   await tx.query('BEGIN');
   try {
     const jaTem = await tx.query('SELECT 1 FROM colaboradores WHERE user_id = $1 LIMIT 1', [userId]);
@@ -129,6 +136,7 @@ export async function criarInscricao(tx: Transacao, userId: string, d: DadosInsc
     }
     if (!colab) throw new Error('não foi possível gerar um código curto único');
 
+    await tx.query(`INSERT INTO colaborador_elegibilidade (colaborador_id, cpf_cifrado, conta_no_brasil, politica_versao) VALUES ($1, $2, TRUE, $3)`, [colab.id, cpfCifrado, POLITICA_VERSAO]);
     await tx.query(`INSERT INTO politica_aceites (user_id, versao) VALUES ($1, $2) ON CONFLICT (user_id, versao) DO NOTHING`, [userId, POLITICA_VERSAO]);
     const verificacao = await novaVerificacao(tx, String(colab.id), d.canalUrl);
     await auditar(tx, { ator: userId, acao: 'inscricao_criada', alvoTipo: 'colaborador', alvoId: String(colab.id), depois: { slug: String(colab.slug), politicaVersao: POLITICA_VERSAO } });

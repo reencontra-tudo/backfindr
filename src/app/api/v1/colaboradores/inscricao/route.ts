@@ -3,6 +3,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getClient } from '@/lib/db';
 import { criarInscricao, validarInscricao, TEXTO_COMISSAO_EM_APURACAO } from '@/lib/colaboradores/inscricao';
+import { cifragemConfigurada } from '@/lib/colaboradores/pagamento';
 import { desligada, limitar, naoAutenticado, SEM_CACHE, usuarioLogado } from '@/lib/colaboradores/rotaInscricao';
 
 export const dynamic = 'force-dynamic';
@@ -16,6 +17,12 @@ export async function POST(req: NextRequest) {
   try { corpo = await req.json(); } catch { return NextResponse.json({ ok: false, erro: 'Corpo inválido.' }, { status: 400, headers: SEM_CACHE }); }
   const v = validarInscricao(corpo);
   if (!v.ok) return NextResponse.json({ ok: false, erro: 'Confira os campos.', campos: v.erros }, { status: 400, headers: SEM_CACHE });
+
+  // Sem a chave de cifragem não há como guardar o CPF com proteção: a inscrição fica indisponível (nada é gravado).
+  if (!cifragemConfigurada()) {
+    console.error('[colaboradores] inscrição indisponível: chave de cifragem não configurada');
+    return NextResponse.json({ ok: false, erro: 'As inscrições estão temporariamente indisponíveis. Tente mais tarde.' }, { status: 503, headers: SEM_CACHE });
+  }
 
   const client = await getClient();
   try {
