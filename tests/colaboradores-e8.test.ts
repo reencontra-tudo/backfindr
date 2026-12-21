@@ -126,7 +126,7 @@ describe.skipIf(!TEST_DB)('B/C/D. com Postgres real', () => {
       ligarAntifraude(); const c = await colab(); const comprador = await usuario(); const agora = new Date();
       const [p1, p2, p3] = [await compra(c, comprador), await compra(c, comprador), await compra(c, comprador)];
       for (const p of [p1, p2, p3]) await lancarComissao(p.pay, p.valor, agora);
-      const s = await sinais(c.id); expect(s).toHaveLength(1); expect(s[0]).toMatchObject({ tipo: 'pagador_repetido', bloqueia: true, pagamento_ref: p3.pay }); expect(s[0].detalhe).toEqual({ compras_30d: 3, limiar: 3 });
+      const s = await sinais(c.id); expect(s).toHaveLength(1); expect(s[0]).toMatchObject({ tipo: 'pagador_repetido', bloqueia: true, pagamento_ref: p3.pay }); expect(s[0].detalhe).toEqual({ compras_30d: 3, limiar: 3, analise_ate: expect.any(String) });
       const futuro = new Date(agora.getTime() + 20 * 86_400_000);
       expect((await saldoDoColaborador(consulta, c.id, futuro)).disponivelCentavos).toBe(247 * 2); expect((await saldoDoColaborador(consulta, c.id, futuro)).pendenteCentavos).toBe(247);
     });

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 
 type Aba = 'colaboradores' | 'verificacoes' | 'saques' | 'analises' | 'regras' | 'auditoria';
-interface Sinal { id: string; tipo: string; pagamento_ref: string | null; bloqueia: boolean; detalhe: Record<string, unknown>; criado_em: string; slug: string; nome: string }
+interface Sinal { id: string; tipo: string; pagamento_ref: string | null; bloqueia: boolean; detalhe: Record<string, unknown>; analise_ate: string | null; criado_em: string; slug: string; nome: string }
 interface Registro { id: string; acao: string; alvo_tipo: string; alvo_id: string; motivo: string | null; criado_em: string; antes: unknown; depois: unknown }
 const ROTULO_SINAL: Record<string, string> = { pagador_igual_colaborador: 'Pagador com o mesmo e-mail do colaborador', pagador_repetido: 'Mesmo pagador comprou várias vezes', contas_novas_com_codigo: 'Muitas ocorrências de contas recém-criadas', pico_de_ocorrencias: 'Pico de ocorrências em 24 horas' };
 interface Colab { teste: boolean; id: string; visitas_no_mes: number | null; slug: string; nome: string; estado: string; interno: boolean; verificado: boolean; ocorrencias_no_mes: number; compras_no_mes: number; comissao_no_mes_centavos: number; saldo_total_centavos: number }
@@ -121,6 +121,7 @@ export default function AdminColaboradores() {
               <ul className="space-y-2">{sinais.map((x) => (
                 <li key={x.id} className="rounded-xl border border-white/10 p-3"><p className="text-white">@{x.slug} · {ROTULO_SINAL[x.tipo] ?? x.tipo}{x.bloqueia ? ' · comissão retida' : ' · só aviso'}</p>
                   <p className="text-white/60">{Object.entries(x.detalhe).map(([k, v]) => `${k.replace(/_/g, ' ')}: ${String(v)}`).join(' · ')} · {new Date(x.criado_em).toLocaleDateString('pt-BR')}</p>
+                  {x.analise_ate && <p data-prazo-analise className={new Date(x.analise_ate).getTime() < Date.now() ? 'text-red-300' : 'text-amber-200'}>Analisar até {new Date(x.analise_ate).toLocaleDateString('pt-BR')}{new Date(x.analise_ate).getTime() < Date.now() ? ' · PRAZO VENCIDO (a comissão continua retida até você decidir)' : ''}</p>}
                   <div className="mt-2 space-x-2"><button className={btn} disabled={ocupado} onClick={() => { const m = pedirMotivo('Motivo para DESCARTAR (a comissão é liberada):'); if (m) agir(`/api/v1/admin/colaboradores/sinais/${x.id}`, { decisao: 'descartar', motivo: m }, 'Sinal descartado.'); }}>Descartar</button>
                     <button className={btn} disabled={ocupado} onClick={() => { const m = pedirMotivo('Motivo para CONFIRMAR (a comissão continua retida):'); if (m) agir(`/api/v1/admin/colaboradores/sinais/${x.id}`, { decisao: 'confirmar', motivo: m }, 'Sinal confirmado.'); }}>Confirmar</button></div></li>))}
                 {sinais.length === 0 && <li className="text-white/50">Nenhum sinal em aberto.</li>}</ul>
