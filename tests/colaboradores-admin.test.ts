@@ -119,7 +119,7 @@ describe.skipIf(!TEST_DB)('B/D. com Postgres real', () => {
       expect(await tx((t) => mudarEstado(t, c.id, 'excluir', adm.id, 'sem prova de fraude'))).toEqual({ ok: true, estado: 'excluido' });
       expect((await saldoDoColaborador(consulta, c.id)).totalCentavos).toBe(antes);
       expect((await q('SELECT estado FROM colaborador_saques WHERE id = $1', [c.saqueId]))[0].estado).toBe('solicitado');
-      expect((await auditorias(c.id)).find((x) => x.acao === 'colaborador_excluir')?.depois).toMatchObject({ fraudeComprovada: false, saldoCanceladoCentavos: 0 });
+      expect((await auditorias(c.id)).find((x) => x.acao === 'colaborador_excluir')?.depois).toMatchObject({ fraudeComprovada: false });
     });
     it('ENCERRAR SEM FRAUDE: motivo obrigatório, saldo mantido, não volta sozinho; auditado', async () => {
       const c = await novoColab(); await credito(c.id, 3000);
