@@ -104,18 +104,34 @@ describe.skipIf(!TEST_DB)('B/D. com Postgres real', () => {
       const e = await novoColab(); await tx((t) => mudarEstado(t, e.id, 'excluir', adm.id, 'golpe comprovado'));
       for (const acao of ['reativar', 'suspender', 'excluir'] as const) expect(await tx((t) => mudarEstado(t, e.id, acao, adm.id, 'x'))).toEqual({ ok: false, erro: 'TRANSICAO_INVALIDA' });
     });
-    it('EXCLUIR cancela o saldo não pago (pendente e disponível) e recusa o saque aberto; a linha e as ocorrências permanecem', async () => {
+    it('EXCLUIR com FRAUDE comprovada cancela o saldo não pago (pendente e disponível) e recusa o saque aberto; a linha e as ocorrências permanecem', async () => {
       const c = await comSaque(7000); await credito(c.id, 1200, true);
       const objId = randomUUID(); await pool.query(`INSERT INTO objects (id, user_id, title, colaborador_id, colaborador_codigo) VALUES ($1,$2,'x',$3,'@x')`, [objId, await novoUsuario(), c.id]);
-      const r = await tx((t) => mudarEstado(t, c.id, 'excluir', adm.id, 'transgressão comprovada')); expect(r).toEqual({ ok: true, estado: 'excluido', saldoCancelado: 8200 });
+      const r = await tx((t) => mudarEstado(t, c.id, 'excluir', adm.id, 'transgressão comprovada', { fraudeComprovada: true })); expect(r).toEqual({ ok: true, estado: 'excluido', saldoCancelado: 8200 });
       expect((await saldoDoColaborador(consulta, c.id)).totalCentavos).toBe(0);   // o total (a soma do livro) é a verdade; a divisão pendente/disponível não importa para quem foi excluído
       expect((await q('SELECT estado, motivo FROM colaborador_saques WHERE id = $1', [c.saqueId]))[0]).toMatchObject({ estado: 'recusado', motivo: 'exclusão do colaborador' });
       expect((await q('SELECT count(*)::int n FROM colaboradores WHERE id = $1', [c.id]))[0].n).toBe(1); expect((await q('SELECT colaborador_codigo FROM objects WHERE id = $1', [objId]))[0].colaborador_codigo).toBe('@x');
       expect((await auditorias(c.id)).find((x) => x.acao === 'colaborador_excluir')?.depois).toMatchObject({ estado: 'excluido', saldoCanceladoCentavos: 8200 });
     });
+    it('EXCLUIR sem fraude comprovada NÃO cancela o saldo nem recusa o saque aberto', async () => {
+      const c = await comSaque(7000); await credito(c.id, 1200, true);
+      const antes = (await saldoDoColaborador(consulta, c.id)).totalCentavos;
+      expect(await tx((t) => mudarEstado(t, c.id, 'excluir', adm.id, 'sem prova de fraude'))).toEqual({ ok: true, estado: 'excluido' });
+      expect((await saldoDoColaborador(consulta, c.id)).totalCentavos).toBe(antes);
+      expect((await q('SELECT estado FROM colaborador_saques WHERE id = $1', [c.saqueId]))[0].estado).toBe('solicitado');
+      expect((await auditorias(c.id)).find((x) => x.acao === 'colaborador_excluir')?.depois).toMatchObject({ fraudeComprovada: false });
+    });
+    it('ENCERRAR SEM FRAUDE: motivo obrigatório, saldo mantido, não volta sozinho; auditado', async () => {
+      const c = await novoColab(); await credito(c.id, 3000);
+      expect(await tx((t) => mudarEstado(t, c.id, 'encerrar', adm.id, null))).toEqual({ ok: false, erro: 'MOTIVO_OBRIGATORIO' });
+      expect(await tx((t) => mudarEstado(t, c.id, 'encerrar', adm.id, 'fim da parceria'))).toEqual({ ok: true, estado: 'encerrado' });
+      expect((await saldoDoColaborador(consulta, c.id)).totalCentavos).toBe(3000);
+      expect(await tx((t) => mudarEstado(t, c.id, 'reativar', adm.id, null))).toEqual({ ok: false, erro: 'TRANSICAO_INVALIDA' });
+      expect((await auditorias(c.id)).map((x) => x.acao)).toContain('colaborador_encerrar');
+    });
     it('com a regra «exclusao_cancela_saldo = nao», excluir NÃO cancela o saldo', async () => {
       await pool.query(`INSERT INTO programa_config (chave, valor, vigente_desde) VALUES ('exclusao_cancela_saldo','nao', now() - interval '1 minute')`);
-      try { const c = await novoColab(); await credito(c.id, 3000); expect(await tx((t) => mudarEstado(t, c.id, 'excluir', adm.id, 'x motivo'))).toEqual({ ok: true, estado: 'excluido' }); expect((await saldoDoColaborador(consulta, c.id)).totalCentavos).toBe(3000); }
+      try { const c = await novoColab(); await credito(c.id, 3000); expect(await tx((t) => mudarEstado(t, c.id, 'excluir', adm.id, 'x motivo', { fraudeComprovada: true }))).toEqual({ ok: true, estado: 'excluido' }); expect((await saldoDoColaborador(consulta, c.id)).totalCentavos).toBe(3000); }
       finally { await pool.query(`DELETE FROM programa_config WHERE chave = 'exclusao_cancela_saldo' AND valor = 'nao'`); }
     });
     it('ajuste: valor inteiro com sinal e motivo obrigatório; entra no livro e na auditoria', async () => {
