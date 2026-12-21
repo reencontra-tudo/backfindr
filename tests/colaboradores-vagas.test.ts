@@ -34,7 +34,7 @@ describe.skipIf(!TEST_DB)('limite e fila (Postgres real)', () => {
     if (existsSync(path.join(__dirname, '../src/db/migrations/036_colaboradores_elegibilidade.sql'))) await q(MIG('036_colaboradores_elegibilidade.sql')); // quando o tema A entrar, a inscrição grava nessa tabela
     await q(MIG('037_colaboradores_estados_fila.sql')); // idempotente
   });
-  beforeEach(async () => { await q('TRUNCATE colaborador_verificacoes, politica_aceites, colaboradores, users CASCADE'); admin = await usuario(); });
+  beforeEach(async () => { await q("UPDATE colaboradores SET estado = 'saiu', teste = TRUE, fila_desde = NULL"); admin = await usuario(); }); // nada é apagado: os de antes deixam de contar
   afterAll(async () => { await pool.end(); });
 
   it('o 11º entra na fila (página no ar não), com posição por ordem de chegada', async () => {
@@ -45,7 +45,7 @@ describe.skipIf(!TEST_DB)('limite e fila (Postgres real)', () => {
     expect((await carregarColaborador(pool.query.bind(pool), a.slug)).tipo).toBe('redirecionar');
   });
   it('a página própria e as contas de teste não ocupam vaga (sem depender do prefixo do @nome)', async () => {
-    await q("INSERT INTO colaboradores (user_id, slug, codigo_curto, nome, interno) VALUES ($1, 'propria', 'ZZ22', 'Propria', TRUE)", [await usuario()]);
+    await q("INSERT INTO colaboradores (user_id, slug, codigo_curto, nome, interno) VALUES ($1, 'propria', 'ZZ22', 'Propria', TRUE)", [await usuario()]); // única página própria do arquivo
     const l = await encher(); expect(l.every((c) => c.estado === 'ativo')).toBe(true);
     const fila = await inscrever(); expect(fila.estado).toBe('fila');
     expect(await tx((c) => marcarTeste(c, l[0].id, true, admin))).toEqual({ ok: true, teste: true });
@@ -53,12 +53,14 @@ describe.skipIf(!TEST_DB)('limite e fila (Postgres real)', () => {
     expect(await tx((c) => marcarTeste(c, l[0].id, false, admin))).toEqual({ ok: false, erro: 'SEM_VAGA' });
   });
   it('vaga aberta (saída, suspensão ou exclusão) chama o primeiro da fila, com auditoria', async () => {
+    const chamados = async () => (await q("SELECT count(*)::int n FROM auditoria WHERE acao = 'colaborador_chamado_da_fila'"))[0].n as number;
+    const antes = await chamados();
     const l = await encher(); const a = await inscrever(); const b = await inscrever(); const c3 = await inscrever();
     expect(await tx((c) => sairDoPrograma(c, l[0].u))).toBe(true); expect(await estado(a.id)).toBe('ativo'); expect(await estado(b.id)).toBe('fila');
     await tx((c) => mudarEstado(c, l[1].id, 'suspender', admin, 'análise')); expect(await estado(b.id)).toBe('ativo');
     await tx((c) => mudarEstado(c, l[2].id, 'excluir', admin, 'motivo')); expect(await estado(c3.id)).toBe('ativo');
     expect(await ativosQueContam()).toBe(10);
-    expect((await q("SELECT count(*)::int n FROM auditoria WHERE acao = 'colaborador_chamado_da_fila'"))[0].n).toBe(3);
+    expect(await chamados() - antes).toBe(3);
   });
   it('quem sai e volta entra no FIM da fila', async () => {
     const l = await encher(); const a = await inscrever(); const b = await inscrever();
@@ -83,7 +85,7 @@ describe.skipIf(!TEST_DB)('limite e fila (Postgres real)', () => {
     expect(r.filter((x) => x.estado === 'ativo')).toHaveLength(1); expect(await ativosQueContam()).toBe(10);
   });
   it('a lista do admin traz o marcador de teste e a fila', async () => {
-    await inscrever(); const linhas = await listaDeColaboradores(pool.query.bind(pool), mesAtual());
-    expect(linhas[0]).toMatchObject({ teste: false, fila_desde: null });
+    const a = await inscrever(); const linhas = await listaDeColaboradores(pool.query.bind(pool), mesAtual());
+    expect(linhas.find((x) => x.id === a.id)).toMatchObject({ teste: false, fila_desde: null });
   });
 });
