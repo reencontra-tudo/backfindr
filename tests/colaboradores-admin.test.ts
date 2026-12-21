@@ -121,13 +121,14 @@ describe.skipIf(!TEST_DB)('B/D. com Postgres real', () => {
       expect((await q('SELECT estado FROM colaborador_saques WHERE id = $1', [c.saqueId]))[0].estado).toBe('solicitado');
       expect((await auditorias(c.id)).find((x) => x.acao === 'colaborador_excluir')?.depois).toMatchObject({ fraudeComprovada: false });
     });
-    it('ENCERRAR SEM FRAUDE: motivo obrigatório, saldo mantido, não volta sozinho; auditado', async () => {
+    it('ENCERRAR SEM FRAUDE: motivo obrigatório, saldo mantido, só o admin traz de volta; auditado', async () => {
       const c = await novoColab(); await credito(c.id, 3000);
       expect(await tx((t) => mudarEstado(t, c.id, 'encerrar', adm.id, null))).toEqual({ ok: false, erro: 'MOTIVO_OBRIGATORIO' });
       expect(await tx((t) => mudarEstado(t, c.id, 'encerrar', adm.id, 'fim da parceria'))).toEqual({ ok: true, estado: 'encerrado' });
       expect((await saldoDoColaborador(consulta, c.id)).totalCentavos).toBe(3000);
-      expect(await tx((t) => mudarEstado(t, c.id, 'reativar', adm.id, null))).toEqual({ ok: false, erro: 'TRANSICAO_INVALIDA' });
       expect((await auditorias(c.id)).map((x) => x.acao)).toContain('colaborador_encerrar');
+      expect((await tx((t) => mudarEstado(t, c.id, 'reativar', adm.id, null))).ok).toBe(true);   // a volta está em colaboradores-reativar-encerrado.test.ts
+      expect((await saldoDoColaborador(consulta, c.id)).totalCentavos).toBe(3000);
     });
     it('com a regra «exclusao_cancela_saldo = nao», excluir NÃO cancela o saldo', async () => {
       await pool.query(`INSERT INTO programa_config (chave, valor, vigente_desde) VALUES ('exclusao_cancela_saldo','nao', now() - interval '1 minute')`);

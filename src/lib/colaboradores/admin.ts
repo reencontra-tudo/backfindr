@@ -2,7 +2,7 @@
 // Nada é apagado: excluir muda `estado`; as ocorrências e o `colaborador_codigo` gravado nelas permanecem. Regras só valem daqui para frente.
 import { saldoDoColaborador, type Consulta, type Transacao } from './comissao';
 import { semControleTexto } from './texto';
-import { travarVagas, chamarFila, vagasOcupadas, LIMITE_ATIVOS } from './vagas';
+import { travarVagas, chamarFila, vagasOcupadas, LIMITE_ATIVOS, estadoDeQuemChega } from './vagas';
 
 export const adminAtivo = (env: Record<string, string | undefined> = process.env): boolean => env.COLABORADORES_ATIVO === '1';
 
@@ -15,7 +15,8 @@ export type ResultadoEstado = { ok: true; estado: string; saldoCancelado?: numbe
 const TRANSICOES: Record<AcaoDeEstado, { de: string[]; para: string; motivoObrigatorio: boolean }> = {
   suspender: { de: ['ativo'], para: 'suspenso', motivoObrigatorio: true },
   encerrar: { de: ['ativo', 'suspenso', 'saiu', 'fila'], para: 'encerrado', motivoObrigatorio: true }, // encerrado SEM fraude: o saldo fica
-  reativar: { de: ['suspenso', 'saiu'], para: 'ativo', motivoObrigatorio: false },
+  // Encerrado sem fraude também volta, como quem saiu: com vaga e sem fila, entra na hora; senão, no FIM da fila.
+  reativar: { de: ['suspenso', 'saiu', 'encerrado'], para: 'ativo', motivoObrigatorio: false },
   excluir: { de: ['ativo', 'suspenso', 'saiu', 'fila', 'encerrado'], para: 'excluido', motivoObrigatorio: true },
 };
 
@@ -31,8 +32,10 @@ export async function mudarEstado(tx: Transacao, colaboradorId: string, acao: Ac
     if (c.rows[0].interno === true) { await tx.query('ROLLBACK'); return { ok: false, erro: 'INTERNO' }; }
     const antes = String(c.rows[0].estado);
     if (!t.de.includes(antes)) { await tx.query('ROLLBACK'); return { ok: false, erro: 'TRANSICAO_INVALIDA' }; }
+    let para = t.para;
+    if (acao === 'reativar' && antes === 'encerrado' && c.rows[0].teste !== true) para = await estadoDeQuemChega(tx, adminId);
     // Voltar a «ativo» (suspenso ou quem saiu) só com vaga; conta de teste não ocupa vaga.
-    if (t.para === 'ativo' && c.rows[0].teste !== true) {
+    else if (para === 'ativo' && c.rows[0].teste !== true) {
       await chamarFila(tx, adminId);
       if (await vagasOcupadas(tx) >= LIMITE_ATIVOS) { await tx.query('ROLLBACK'); return { ok: false, erro: 'SEM_VAGA' }; }
     }
@@ -56,11 +59,11 @@ export async function mudarEstado(tx: Transacao, colaboradorId: string, acao: Ac
         }
       }
     }
-    await tx.query(`UPDATE colaboradores SET estado = $2, fila_desde = NULL, atualizado_em = now() WHERE id = $1`, [colaboradorId, t.para]);
-    await auditar(tx, { ator: adminId, acao: `colaborador_${acao}`, alvoTipo: 'colaborador', alvoId: colaboradorId, antes: { estado: antes }, depois: { estado: t.para, ...(acao === 'excluir' ? { fraudeComprovada: fraude } : {}), saldoCanceladoCentavos: cancelado || undefined }, motivo });
-    if (t.para !== 'ativo') await chamarFila(tx, adminId); // vaga aberta chama o primeiro da fila
+    await tx.query(`UPDATE colaboradores SET estado = $2, fila_desde = CASE WHEN $2 = 'fila' THEN now() END, atualizado_em = now() WHERE id = $1`, [colaboradorId, para]);
+    await auditar(tx, { ator: adminId, acao: `colaborador_${acao}`, alvoTipo: 'colaborador', alvoId: colaboradorId, antes: { estado: antes }, depois: { estado: para, ...(acao === 'excluir' ? { fraudeComprovada: fraude } : {}), saldoCanceladoCentavos: cancelado || undefined }, motivo });
+    if (para !== 'ativo') await chamarFila(tx, adminId); // vaga aberta chama o primeiro da fila
     await tx.query('COMMIT');
-    return { ok: true, estado: t.para, ...(cancelado ? { saldoCancelado: cancelado } : {}) };
+    return { ok: true, estado: para, ...(cancelado ? { saldoCancelado: cancelado } : {}) };
   } catch (e) {
     try { await tx.query('ROLLBACK'); } catch { /* já encerrada */ }
     throw e;
