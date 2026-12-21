@@ -76,7 +76,7 @@ describe('tela de sucesso: QR, botão «Baixar QR Code» e texto verdadeiro do m
     expect(s.indexOf('<QrCodeImagem')).toBeLessThan(s.indexOf('Baixar cartaz'));
     expect(s.slice(s.lastIndexOf('{code && (', s.indexOf('<QrCodeImagem')), s.indexOf('<QrCodeImagem'))).not.toMatch(/status/);
     const c = src('src/components/QrCodeImagem.tsx');
-    expect(c).toContain('Baixar QR Code'); expect(c).toContain('backfindr-qr-${code}.png'); expect(c).toContain('QR_TEMA_PADRAO'); expect(c).toContain('enderecoEscaneamento(APP_URL, code)');
+    expect(c).toContain('Baixar QR Code'); expect(src('src/lib/qr/baixarQr.ts')).toContain('backfindr-qr-${codigo}.png'); /* nome do arquivo agora vem de nomeArquivoQr (20/12/2026, download no iPhone) */ expect(c).toContain('salvarQr(src, code,'); expect(c).toContain('QR_TEMA_PADRAO'); expect(c).toContain('enderecoEscaneamento(APP_URL, code)');
   });
   it('o endereço do QR da tela de sucesso é o mesmo da tela de detalhes (mesmo código, mesmo tema)', async () => {
     expect(s).toContain("code={obj.unique_code || obj.qr_code || ''}");

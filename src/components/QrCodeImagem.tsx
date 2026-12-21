@@ -6,10 +6,13 @@ import { Download } from 'lucide-react';
 import { APP_URL } from '@/lib/constants';
 import { enderecoEscaneamento, qrPngDataUrl, QR_TEMA_PADRAO } from '@/lib/qr/gerarQr';
 import { trackQrUsage } from '@/lib/qr/trackQr';
+import { depsDoNavegador, salvarQr } from '@/lib/qr/baixarQr';
+import QrTelaCheia from '@/components/QrTelaCheia';
 
 export default function QrCodeImagem({ code, title, objectId }: { code: string; title: string; objectId?: string }) {
   const [src, setSrc] = useState<string | null>(null);
   const [erro, setErro] = useState(false);
+  const [telaCheia, setTelaCheia] = useState(false);
 
   useEffect(() => {
     let vivo = true;
@@ -20,13 +23,12 @@ export default function QrCodeImagem({ code, title, objectId }: { code: string; 
     return () => { vivo = false; };
   }, [code]);
 
-  const baixar = () => {
+  // Blob + createObjectURL, folha de compartilhamento ou tela cheia (ver src/lib/qr/baixarQr.ts). Roda dentro do toque.
+  const baixar = async () => {
     if (!src) return;
-    const link = document.createElement('a');
-    link.href = src;
-    link.download = `backfindr-qr-${code}.png`;
-    link.click();
-    trackQrUsage(objectId, 'qr_downloaded', 'png');
+    const r = await salvarQr(src, code, title, depsDoNavegador());
+    if (r === 'tela') setTelaCheia(true);
+    if (r !== 'cancelado') trackQrUsage(objectId, 'qr_downloaded', 'png');
   };
 
   return (
@@ -49,6 +51,7 @@ export default function QrCodeImagem({ code, title, objectId }: { code: string; 
         <Download className="w-4 h-4" />
         Baixar QR Code
       </button>
+      {telaCheia && src && <QrTelaCheia src={src} titulo={title} onFechar={() => setTelaCheia(false)} />}
     </div>
   );
 }
