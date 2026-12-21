@@ -114,7 +114,7 @@ export async function criarInscricao(tx: Transacao, userId: string, d: DadosInsc
     if (jaTem.rows.length > 0) { await tx.query('ROLLBACK'); return { ok: false, erro: 'JA_E_COLABORADOR' }; }
 
     await travarVagas(tx);
-    const estado = await estadoDeQuemChega(tx, userId);
+    const estado = await estadoDeQuemChega(tx, ator);
 
     let colab: Linha | null = null;
     for (let tentativa = 0; tentativa < 8 && !colab; tentativa++) {
@@ -213,7 +213,7 @@ export async function sairDoPrograma(tx: Transacao, userId: string, ator: string
     const id = String(c.rows[0].id);
     await tx.query(`UPDATE colaboradores SET estado = 'saiu', saiu_em = NOW(), fila_desde = NULL, atualizado_em = NOW() WHERE id = $1`, [id]);
     await auditar(tx, { ator, emNomeDe: userId, acao: 'colaborador_saiu', alvoTipo: 'colaborador', alvoId: id, antes: { estado: c.rows[0].estado }, depois: { estado: 'saiu' } });
-    await chamarFila(tx, userId);
+    await chamarFila(tx, ator);
     await tx.query('COMMIT');
     return true;
   } catch (e) {
@@ -231,7 +231,7 @@ export async function reativarPagina(tx: Transacao, userId: string, ator: string
     if (c.rows.length === 0) { await tx.query('ROLLBACK'); return null; }
     const id = String(c.rows[0].id);
     const teste = (await tx.query('SELECT teste FROM colaboradores WHERE id = $1', [id])).rows[0]?.teste === true;
-    const estado = teste ? 'ativo' : await estadoDeQuemChega(tx, userId); // conta de teste não ocupa vaga
+    const estado = teste ? 'ativo' : await estadoDeQuemChega(tx, ator); // conta de teste não ocupa vaga
     await tx.query(`UPDATE colaboradores SET estado = $2, saiu_em = NULL, fila_desde = CASE WHEN $2 = 'fila' THEN now() END, atualizado_em = NOW() WHERE id = $1`, [id, estado]);
     await auditar(tx, { ator, emNomeDe: userId, acao: 'colaborador_reativou', alvoTipo: 'colaborador', alvoId: id, antes: { estado: 'saiu' }, depois: { estado } });
     await tx.query('COMMIT');
