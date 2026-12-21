@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { definirRegra, regrasVigentes, AVISO_DIAS } from '@/lib/colaboradores/admin';
 import { mudancasAgendadas } from '@/lib/colaboradores/painel';
+import { configVigente } from '@/lib/colaboradores/comissao';
 
 const TEST_DB = process.env.TEST_DATABASE_URL;
 const DIA = 86_400_000;
@@ -42,9 +43,24 @@ describe.skipIf(!TEST_DB)('aviso de 30 dias (Postgres real)', () => {
     }
     expect((await definir('saque_minimo_centavos', '6000', new Date(agora.getTime() + 31 * DIA).toISOString(), agora)).ok).toBe(true);
   });
+  it('borda de data (UTC e São Paulo): o dia sugerido é aceito, o anterior não; no instante exato vale', async () => {
+    const agora = new Date('2027-03-01T02:00:00Z');                     // 28/02 às 23h em São Paulo
+    const minimo = new Date(agora.getTime() + 30 * DIA);                // 31/03 02:00 UTC = 30/03 às 23h em São Paulo
+    const cedo = await definir('prazo_saque_dias_uteis', '8', '2027-03-30', agora);
+    expect(cedo.ok).toBe(false); if (!cedo.ok) expect(cedo.erro).toContain('31/03/2027');
+    expect((await definir('prazo_saque_dias_uteis', '8', new Date(minimo.getTime() - 61_000).toISOString(), agora)).ok).toBe(false);
+    expect(await definir('prazo_saque_dias_uteis', '8', '2027-03-31', agora)).toEqual({ ok: true, vigenteDesde: '2027-03-31T03:00:00.000Z' });
+    expect((await definir('prazo_saque_dias_uteis', '9', '2027-03-30T23:00:00-03:00', agora)).ok).toBe(true);   // exatamente 30 dias
+  });
+  it('a comissão usa a regra antiga até o instante da vigência', async () => {
+    const agora = new Date(); const r = await definir('prazo_liberacao_dias', '21', undefined, agora); if (!r.ok) throw new Error(r.erro);
+    const vig = new Date(r.vigenteDesde);
+    expect((await configVigente(consulta, new Date(vig.getTime() - 1000))).prazoLiberacaoDias).toBe(14);
+    expect((await configVigente(consulta, vig)).prazoLiberacaoDias).toBe(21);
+  });
   it('o painel recebe as mudanças agendadas, sem motivo nem autor', async () => {
     const l = await mudancasAgendadas(consulta);
-    expect(l.map((x) => x.chave).sort()).toEqual(['comissao_percentual', 'saque_minimo_centavos']);
+    expect(l.map((x) => x.chave).sort()).toEqual(['comissao_percentual', 'prazo_liberacao_dias', 'prazo_saque_dias_uteis', 'prazo_saque_dias_uteis', 'saque_minimo_centavos']);
     for (const x of l) expect(Object.keys(x).sort()).toEqual(['chave', 'valor', 'vigenteDesde']);
   });
 });
