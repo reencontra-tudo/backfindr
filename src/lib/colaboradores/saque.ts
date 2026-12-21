@@ -11,6 +11,8 @@ export const saldoVisivel = (env: Record<string, string | undefined> = process.e
 export const saqueAtivo = (env: Record<string, string | undefined> = process.env) => saldoVisivel(env) && env.COLABORADORES_SAQUE === '1';
 
 export const SAQUE_MINIMO_PADRAO_CENTAVOS = 5000;
+/** Quem saiu, ou foi encerrado sem fraude, saca o saldo já liberado mesmo abaixo do mínimo (decisão de 07/12/2026). Suspenso, excluído e fila: não. */
+export const ESTADOS_DE_SAIDA = ['saiu', 'encerrado'];
 export const PRAZO_SAQUE_DIAS_UTEIS_PADRAO = 10;
 
 export async function saqueMinimoCentavos(consulta: Consulta, quando: Date = new Date()): Promise<number> {
@@ -62,7 +64,7 @@ export type ResultadoSaque =
 export async function solicitarSaque(tx: Transacao, userId: string, agora: Date = new Date(), ator: string = userId): Promise<ResultadoSaque> {
   await tx.query('BEGIN');
   try {
-    const c = await tx.query(`SELECT id, (verificado_em IS NOT NULL) AS verificado FROM colaboradores WHERE user_id = $1 AND estado = 'ativo' AND interno = FALSE FOR UPDATE`, [userId]);
+    const c = await tx.query(`SELECT id, estado, (verificado_em IS NOT NULL) AS verificado FROM colaboradores WHERE user_id = $1 AND estado IN ('ativo','saiu','encerrado') AND interno = FALSE FOR UPDATE`, [userId]);
     if (c.rows.length === 0) { await tx.query('ROLLBACK'); return { ok: false, erro: 'NAO_ENCONTRADO' }; }
     const id = String(c.rows[0].id);
     if (c.rows[0].verificado !== true) { await tx.query('ROLLBACK'); return { ok: false, erro: 'NAO_VERIFICADO' }; }
@@ -71,7 +73,8 @@ export async function solicitarSaque(tx: Transacao, userId: string, agora: Date 
     const aberto = await tx.query(`SELECT 1 FROM colaborador_saques WHERE colaborador_id = $1 AND estado = 'solicitado'`, [id]);
     if (aberto.rows.length > 0) { await tx.query('ROLLBACK'); return { ok: false, erro: 'SAQUE_ABERTO' }; }
     const consulta: Consulta = (t, p) => tx.query(t, p);
-    const saldo = await saldoDoColaborador(consulta, id, agora); const minimo = await saqueMinimoCentavos(consulta, agora);
+    const saldo = await saldoDoColaborador(consulta, id, agora); // Na saída não há mínimo (só precisa haver saldo liberado; o que ainda está no prazo de liberação não entra).
+    const minimo = ESTADOS_DE_SAIDA.includes(String(c.rows[0].estado)) ? 1 : await saqueMinimoCentavos(consulta, agora);
     if (saldo.disponivelCentavos < minimo) { await tx.query('ROLLBACK'); return { ok: false, erro: 'SALDO_INSUFICIENTE', disponivelCentavos: Math.max(saldo.disponivelCentavos, 0), minimoCentavos: minimo }; }
     const s = await tx.query(`INSERT INTO colaborador_saques (colaborador_id, valor_centavos, solicitado_em) VALUES ($1,$2,$3) RETURNING id`, [id, saldo.disponivelCentavos, agora.toISOString()]);
     const sid = String(s.rows[0].id);

@@ -140,8 +140,8 @@ describe.skipIf(!TEST_DB)('B/D. com Postgres real', () => {
       expect((await q(`SELECT tipo, valor_centavos FROM colaborador_lancamentos WHERE colaborador_id = $1 AND tipo = 'saque_reservado'`, [ok.id]))[0]).toMatchObject({ valor_centavos: -7345 });
       expect(await tx((t) => solicitarSaque(t, ok.user, agora))).toEqual({ ok: false, erro: 'SAQUE_ABERTO' });
     });
-    it('suspenso, excluído, que saiu e interno NÃO pedem saque', async () => {
-      for (const o of [{ estado: 'suspenso' }, { estado: 'excluido' }, { estado: 'saiu' }, { interno: true }]) { const c = await pronto(9000, o); expect(await tx((t) => solicitarSaque(t, c.user))).toEqual({ ok: false, erro: 'NAO_ENCONTRADO' }); }
+    it('suspenso, excluído e interno NÃO pedem saque (quem saiu: ver colaboradores-saque-na-saida.test.ts)', async () => {
+      for (const o of [{ estado: 'suspenso' }, { estado: 'excluido' }, { interno: true }]) { const c = await pronto(9000, o); expect(await tx((t) => solicitarSaque(t, c.user))).toEqual({ ok: false, erro: 'NAO_ENCONTRADO' }); }
     });
     it('pedidos SIMULTÂNEOS: só um vale (o saldo não é sacado duas vezes)', async () => {
       const c = await pronto(8000); const rs = await Promise.all([1, 2, 3].map(() => tx((t) => solicitarSaque(t, c.user))));

@@ -8,7 +8,7 @@ import { desligada, desligadaSaque, limitar, naoAutenticado, SEM_CACHE, usuarioL
 export const dynamic = 'force-dynamic';
 
 const MENSAGENS = {
-  NAO_ENCONTRADO: 'Não há página de colaborador ativa.', NAO_VERIFICADO: 'O saque só é liberado depois que o Backfindr confirmar o seu canal.',
+  NAO_ENCONTRADO: 'Não há página de colaborador que permita saque.', NAO_VERIFICADO: 'O saque só é liberado depois que o Backfindr confirmar o seu canal.',
   SEM_DADOS_PAGAMENTO: 'Cadastre os dados de pagamento antes de pedir o saque.', SAQUE_ABERTO: 'Você já tem um pedido de saque em andamento.',
   SALDO_INSUFICIENTE: 'O saldo disponível ainda não atingiu o valor mínimo para saque.',
 } as const;
