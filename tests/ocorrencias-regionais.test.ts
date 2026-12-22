@@ -85,6 +85,37 @@ describe('HTML do servidor: links reais, sem contagens', () => {
     expect(ler('src/components/home/Navbar.tsx')).not.toContain('/feed');
     expect(CIDADES_DO_RODAPE.length).toBeGreaterThanOrEqual(10);
   });
+  it('rodapé comum: UM link para o hub /furtos-e-roubos, logo depois do Feed, no HTML do servidor (autorizado em 22/12/2026)', async () => {
+    const html = renderToStaticMarkup(React.createElement(RodapePublico));
+    expect(html.match(/href="\/furtos-e-roubos"/g)?.length).toBe(1);
+    expect(html).toContain('>Furtos e roubos de celular</a>');
+    expect(html.indexOf('href="/feed"')).toBeLessThan(html.indexOf('href="/furtos-e-roubos"'));
+    expect(html.indexOf('href="/furtos-e-roubos"')).toBeLessThan(html.indexOf('href="/blog"'));
+    expect(html).not.toContain('/furtos-e-roubos/');           // só o hub; nunca o cartão (noindex) nem as páginas de lugar
+    expect(html).not.toMatch(/<(script|meta|link|title|head)\b/i); // o rodapé não mexe em canonical, metadados nem JSON-LD das páginas
+    // o destino é uma URL da onda 1, indexável (index,follow) e está no sitemap da seção
+    const { ONDA_ATUAL, paginaIndexavel, robotsDoCaminho } = await import('@/lib/furtos-roubos/ondas');
+    expect([...ONDA_ATUAL]).toContain('/furtos-e-roubos');
+    expect(paginaIndexavel('/furtos-e-roubos')).toBe(true);
+    expect(robotsDoCaminho('/furtos-e-roubos')).toEqual({ index: true, follow: true });
+    // fora do rodapé: nada de link no menu principal nem no código da home
+    expect(ler('src/components/home/Navbar.tsx')).not.toContain('/furtos-e-roubos');
+    expect(ler('src/app/page.tsx')).not.toContain('/furtos-e-roubos');
+    expect(ler('src/app/HomeClient.tsx')).not.toContain('/furtos-e-roubos');
+  });
+  it('as páginas que usam o rodapé são as 7 de sempre (home, blog, post, achados, cidade, categoria, objeto); o rodapé não entra em metadados', () => {
+    const paginas = ['src/app/page.tsx', 'src/app/blog/page.tsx', 'src/app/blog/[slug]/page.tsx', 'src/app/achados-perdidos/page.tsx', 'src/app/achados-perdidos/[cidade]/page.tsx', 'src/app/achados-perdidos/[cidade]/[categoria]/page.tsx', 'src/app/objeto/[code]/page.tsx'];
+    for (const f of paginas) expect(ler(f), f).toMatch(/<RodapePublico \/>/);
+    const rodape = ler('src/components/RodapePublico.tsx');
+    expect(rodape).not.toMatch(/generateMetadata|application\/ld\+json|canonical|dangerouslySetInnerHTML/);
+    // /objeto/[code]: metadados (generateMetadata) e JSON-LD (buildJsonLd) são funções à parte e não usam o rodapé; o rodapé só entra no corpo da página
+    const o = ler('src/app/objeto/[code]/page.tsx');
+    const meta = o.slice(o.indexOf('export async function generateMetadata'), o.indexOf('function buildJsonLd'));
+    const jsonld = o.slice(o.indexOf('function buildJsonLd'), o.indexOf('export default async function PublicObjectPage'));
+    expect(meta).not.toContain('RodapePublico'); expect(meta).not.toContain('furtos-e-roubos');
+    expect(jsonld).not.toContain('RodapePublico'); expect(jsonld).not.toContain('furtos-e-roubos');
+    expect(o.indexOf('<RodapePublico />')).toBeGreaterThan(o.indexOf('export default async function PublicObjectPage'));
+  });
   it('home, hub, cidade e categoria usam o rodapé e a revalidação em cache (não force-dynamic)', () => {
     for (const f of ['src/app/page.tsx', 'src/app/achados-perdidos/page.tsx', 'src/app/achados-perdidos/[cidade]/page.tsx', 'src/app/achados-perdidos/[cidade]/[categoria]/page.tsx']) {
       const t = ler(f);
