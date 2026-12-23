@@ -3,7 +3,7 @@ import FoundFlowClient from './client';
 
 export const metadata: Metadata = {
   title: 'Encontrou algo? — Backfindr',
-  description: 'Publique o achado em menos de 30 segundos. O dono recebe uma notificação e entra em contato com segurança.',
+  description: 'Publique o achado em menos de 30 segundos. Se o dono tiver um registro parecido no Backfindr, ele é avisado e pode entrar em contato.',
   robots: 'noindex',
 };
 

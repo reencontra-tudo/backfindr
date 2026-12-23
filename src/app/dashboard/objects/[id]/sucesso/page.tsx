@@ -89,14 +89,14 @@ function buildWhatsAppText(obj: ObjectData): string {
   const publicUrl = `${APP_URL}/objeto/${code}`;
 
   if (obj.status === 'protected') {
-    return `Colei um QR Code do Backfindr no meu ${obj.title}. Se você encontrar, é só escanear — ele me avisa automaticamente: ${publicUrl}`;
+    return `Colei um QR Code do Backfindr no meu ${obj.title}. Se você encontrar, é só escanear para me avisar: ${publicUrl}`;
   }
 
   if (obj.status === 'lost') {
     if (location) {
-      return `Gente, perdi meu ${obj.title} perto de ${location}. Cadastrei no Backfindr — se alguém encontrar, o link já identifica o dono: ${publicUrl}`;
+      return `Gente, perdi meu ${obj.title} perto de ${location}. Cadastrei no Backfindr — se alguém encontrar, é só abrir o link: ${publicUrl}`;
     }
-    return `Gente, perdi meu ${obj.title}. Cadastrei no Backfindr — se alguém encontrar, o link já identifica o dono: ${publicUrl}`;
+    return `Gente, perdi meu ${obj.title}. Cadastrei no Backfindr — se alguém encontrar, é só abrir o link: ${publicUrl}`;
   }
 
   if (obj.status === 'stolen') {
@@ -237,10 +237,10 @@ export default function SucessoPage() {
 
 
   const SHARE_NUDGES = [
-    { label: 'Compartilhar no WhatsApp', sub: 'Aumenta muito as chances' },
-    { label: 'Mandar para mais um grupo', sub: '2 grupos = o dobro de alcance 🚀' },
-    { label: 'Mais um grupo — vale muito!', sub: 'Cada grupo tem centenas de pessoas' },
-    { label: 'Compartilhar de novo', sub: 'Cada envio aumenta as chances' },
+    { label: 'Compartilhar no WhatsApp', sub: 'Mais gente pode ver o seu registro' },
+    { label: 'Mandar para mais um grupo', sub: 'Compartilhe em outro grupo' },
+    { label: 'Mais um grupo', sub: 'Compartilhe em outro grupo' },
+    { label: 'Compartilhar de novo', sub: 'Você pode compartilhar quantas vezes quiser' },
   ];
   const nudge = SHARE_NUDGES[Math.min(shareCount, SHARE_NUDGES.length - 1)];
 
@@ -404,7 +404,7 @@ export default function SucessoPage() {
             checklist acima, sem nenhum botão atrás — o convite existia mas
             não fazia nada. */}
         <PushPromptCard
-          description="Seja avisado na hora se alguém encontrar ou escanear este objeto."
+          description="Receba um aviso no celular se alguém escanear este objeto ou se houver um registro parecido."
           className="mb-4"
         />
 

@@ -78,7 +78,7 @@ export default function PhoneFlowClient() {
                 📱 Perdeu o celular?<br />Ainda dá tempo.
               </h1>
               <p className="text-white/40 text-sm leading-relaxed">
-                Registre em 30 segundos. A rede começa a procurar imediatamente.
+                Registre em 30 segundos. O Backfindr compara com os registros de achados.
               </p>
             </div>
 
@@ -166,8 +166,8 @@ export default function PhoneFlowClient() {
                   <div className="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5 mb-6 flex gap-3">
                     <AlertCircle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-white/70 text-sm font-medium mb-1">A rede fica de olho.</p>
-                      <p className="text-white/40 text-xs leading-relaxed">Se alguém reportar um celular parecido, você é avisado imediatamente.</p>
+                      <p className="text-white/70 text-sm font-medium mb-1">Seu registro fica no Backfindr.</p>
+                      <p className="text-white/40 text-xs leading-relaxed">Se for publicado um registro de celular parecido, você é avisado por e-mail e, se tiver ativado, por push.</p>
                     </div>
                   </div>
                 )}
@@ -194,7 +194,7 @@ export default function PhoneFlowClient() {
                 <span className="text-teal-400 text-xs font-medium">Quase lá</span>
               </div>
               <h2 className="text-2xl font-bold text-white leading-tight mb-2">Publique o alerta.</h2>
-              <p className="text-white/40 text-sm leading-relaxed">Conta gratuita em segundos. Se seu celular aparecer, você recebe notificação na hora.</p>
+              <p className="text-white/40 text-sm leading-relaxed">Conta gratuita em segundos. Se aparecer um registro parecido, você é avisado por e-mail e, se tiver ativado, por push.</p>
             </div>
             <div className="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-4 mb-6 space-y-2">
               <div className="flex items-center gap-2 text-sm"><span className="text-white/40 w-20 flex-shrink-0">Categoria:</span><span className="text-white font-medium">📱 Celular</span></div>

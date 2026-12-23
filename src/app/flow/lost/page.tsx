@@ -3,7 +3,7 @@ import LostFlowClient from './client';
 
 export const metadata: Metadata = {
   title: 'Perdeu algo? — Backfindr',
-  description: 'Publique um alerta em menos de 30 segundos. A rede Backfindr cruza relatos de perda e achado em tempo real.',
+  description: 'Publique um alerta em menos de 30 segundos. O Backfindr compara com os registros de achados e avisa você se houver um parecido.',
   robots: 'noindex',
 };
 

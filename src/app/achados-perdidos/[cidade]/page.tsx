@@ -228,8 +228,8 @@ export default async function CidadePage({ params }: Props) {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             {[
               { n: '1', title: 'Cadastre o objeto', desc: 'Descreva o que perdeu, onde e quando. Menos de 1 minuto.' },
-              { n: '2', title: 'QR Code gerado', desc: 'Cada cadastro gera um QR Code único para identificação imediata.' },
-              { n: '3', title: 'Notificação na hora', desc: 'Quando alguém encontrar e escanear, você é avisado imediatamente.' },
+              { n: '2', title: 'QR Code gerado', desc: 'Cada cadastro gera um QR Code único para identificar o objeto.' },
+              { n: '3', title: 'Aviso ao escanear', desc: 'Quando alguém escanear o QR Code, você pode ser avisado no Backfindr e, conforme as suas configurações, por push ou e-mail.' },
             ].map(step => (
               <div key={step.n} className="flex gap-4 items-start">
                 <div

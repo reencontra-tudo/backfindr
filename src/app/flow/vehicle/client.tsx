@@ -66,7 +66,7 @@ export default function VehicleFlowClient() {
                 <span className="text-red-400 text-xs font-medium">Registre agora — cada detalhe importa</span>
               </div>
               <h1 className="text-2xl font-bold text-white leading-tight mb-2">🚗 Veículo roubado?<br />Registre agora.</h1>
-              <p className="text-white/40 text-sm leading-relaxed">Quanto mais cedo registrar, maiores as chances. A rede monitora continuamente.</p>
+              <p className="text-white/40 text-sm leading-relaxed">Registre assim que puder: o Backfindr compara seu registro com os já publicados e com os novos.</p>
             </div>
             <form onSubmit={handleStep1Submit} className="space-y-4">
               <div>
@@ -127,7 +127,7 @@ export default function VehicleFlowClient() {
             {loadingMatches ? (
               <div className="flex flex-col items-center py-16 gap-4">
                 <div className="w-14 h-14 rounded-2xl bg-teal-500/10 border border-teal-500/20 flex items-center justify-center"><Loader2 className="w-7 h-7 text-teal-400 animate-spin" /></div>
-                <div className="text-center"><p className="text-white font-semibold mb-1">Procurando na rede...</p><p className="text-white/40 text-sm">Cruzando relatos de veículos em SP.</p></div>
+                <div className="text-center"><p className="text-white font-semibold mb-1">Procurando na rede...</p><p className="text-white/40 text-sm">Cruzando relatos de veículos no Backfindr.</p></div>
               </div>
             ) : (
               <>
@@ -136,7 +136,7 @@ export default function VehicleFlowClient() {
                   <p className="text-white/40 text-sm">{matches.length > 0 ? `${matches.length} registro(s) encontrado(s)` : 'Nenhum veículo parecido encontrado — publique um alerta agora.'}</p>
                 </div>
                 {matches.length > 0 && <div className="space-y-3 mb-6">{matches.map(item => <FlowMatchCard key={item.id} item={item} onSelect={i => { analytics.flowMatchClicked('vehicle', i.unique_code || ''); router.push(`/objeto/${i.unique_code}`); }} label="Pode ser o meu" />)}</div>}
-                {matches.length === 0 && <div className="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5 mb-6 flex gap-3"><AlertCircle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" /><div><p className="text-white/70 text-sm font-medium mb-1">A rede continua monitorando.</p><p className="text-white/40 text-xs leading-relaxed">Quando um veículo parecido aparecer, você é avisado imediatamente.</p></div></div>}
+                {matches.length === 0 && <div className="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5 mb-6 flex gap-3"><AlertCircle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" /><div><p className="text-white/70 text-sm font-medium mb-1">Seu registro fica no Backfindr.</p><p className="text-white/40 text-xs leading-relaxed">Quando for publicado um registro de veículo parecido, você é avisado por e-mail e, se tiver ativado, por push.</p></div></div>}
                 <div className="space-y-3">
                   <button onClick={() => { analytics.flowStep('vehicle', 3, 3); setStep(3); }}
                     className="w-full flex items-center justify-center gap-2 bg-teal-500 hover:bg-teal-400 text-white font-bold py-4 rounded-xl transition-all text-base"
@@ -157,7 +157,7 @@ export default function VehicleFlowClient() {
             <div className="mb-7">
               <div className="inline-flex items-center gap-2 bg-teal-500/10 border border-teal-500/20 rounded-full px-3 py-1 mb-4"><CheckCircle2 className="w-3.5 h-3.5 text-teal-400" /><span className="text-teal-400 text-xs font-medium">Quase lá</span></div>
               <h2 className="text-2xl font-bold text-white leading-tight mb-2">Publique o alerta.</h2>
-              <p className="text-white/40 text-sm leading-relaxed">Conta gratuita em segundos. Se seu veículo aparecer em qualquer canal, você é avisado na hora.</p>
+              <p className="text-white/40 text-sm leading-relaxed">Conta gratuita em segundos. Se aparecer um registro parecido, você é avisado por e-mail e, se tiver ativado, por push.</p>
             </div>
             <div className="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-4 mb-6 space-y-2">
               <div className="flex items-center gap-2 text-sm"><span className="text-white/40 w-20 flex-shrink-0">Tipo:</span><span className="text-white font-medium">{selectedVehicle?.emoji} {selectedVehicle?.label}</span></div>

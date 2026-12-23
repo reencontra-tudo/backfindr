@@ -3,7 +3,7 @@ import KeysFlowClient from './client';
 
 export const metadata: Metadata = {
   title: 'Perdeu as chaves? — Backfindr',
-  description: 'Registre suas chaves perdidas agora. A rede Backfindr conecta você com quem encontrou.',
+  description: 'Registre suas chaves perdidas agora. Se houver um registro parecido de chaves achadas, o Backfindr avisa você.',
   robots: 'noindex',
 };
 

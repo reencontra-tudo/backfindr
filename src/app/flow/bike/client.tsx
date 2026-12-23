@@ -87,13 +87,13 @@ export default function BikeFlowClient() {
             <div className="mb-7">
               <div className="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 rounded-full px-3 py-1 mb-4">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
-                <span className="text-blue-400 text-xs font-medium">Registre agora — a rede vigia por você</span>
+                <span className="text-blue-400 text-xs font-medium">Registre agora — avisamos se aparecer um registro parecido</span>
               </div>
               <h1 className="text-2xl font-bold text-white leading-tight mb-2">
                 🚲 Sua bike sumiu?<br />Vamos agir agora.
               </h1>
               <p className="text-white/40 text-sm leading-relaxed">
-                Registre em 30 segundos. Se ela aparecer em qualquer canal, você é avisado.
+                Registre em 30 segundos. Se aparecer um registro parecido no Backfindr, você é avisado.
               </p>
             </div>
 
@@ -199,7 +199,7 @@ export default function BikeFlowClient() {
                 </div>
                 <div className="text-center">
                   <p className="text-white font-semibold mb-1">Procurando sua bike na rede...</p>
-                  <p className="text-white/40 text-sm">Cruzando relatos em São Paulo.</p>
+                  <p className="text-white/40 text-sm">Cruzando relatos no Backfindr.</p>
                 </div>
               </div>
             ) : (
@@ -227,9 +227,9 @@ export default function BikeFlowClient() {
                   <div className="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5 mb-6 flex gap-3">
                     <AlertCircle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-white/70 text-sm font-medium mb-1">A rede continua monitorando.</p>
+                      <p className="text-white/70 text-sm font-medium mb-1">Seu registro fica no Backfindr.</p>
                       <p className="text-white/40 text-xs leading-relaxed">
-                        Quando alguém reportar uma bike parecida, você será avisado na hora.
+                        Quando for publicado um registro de bike parecida, você é avisado por e-mail e, se tiver ativado, por push.
                       </p>
                     </div>
                   </div>
@@ -265,7 +265,7 @@ export default function BikeFlowClient() {
               </div>
               <h2 className="text-2xl font-bold text-white leading-tight mb-2">Publique o alerta.</h2>
               <p className="text-white/40 text-sm leading-relaxed">
-                Conta gratuita em segundos. Se sua bike aparecer em qualquer canal, você recebe notificação na hora.
+                Conta gratuita em segundos. Se aparecer um registro parecido, você é avisado por e-mail e, se tiver ativado, por push.
               </p>
             </div>
 

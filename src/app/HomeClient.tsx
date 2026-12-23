@@ -469,7 +469,7 @@ export default function HomePage({ extra }: { extra?: ReactNode } = {}) {
             </h2>
             <p className="mx-auto mb-12 max-w-xl text-center text-sm leading-relaxed text-white/42 md:text-base">
               {isDenseRegion
-                ? <>Há <span className="text-teal-400 font-semibold">{nearbyCount} objeto{nearbyCount !== 1 ? 's' : ''} registrado{nearbyCount !== 1 ? 's' : ''}</span> próximos a você. Cada cadastro aumenta as chances de todos na rede.</>
+                ? <>Há <span className="text-teal-400 font-semibold">{nearbyCount} objeto{nearbyCount !== 1 ? 's' : ''} registrado{nearbyCount !== 1 ? 's' : ''}</span> próximos a você. Cada cadastro entra na comparação do Backfindr.</>
                 : isDenseRegion === false
                   ? 'Sua região ainda está crescendo. Registre agora e quando alguém achar seu objeto, o Backfindr já estará aqui.'
                   : 'A diferença é quem já está preparado.'}
@@ -530,8 +530,8 @@ export default function HomePage({ extra }: { extra?: ReactNode } = {}) {
                     </div>
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-xs text-white/45">
-                        {item.type === 'lost' && 'Registro publicado na rede e visível para quem pode ajudar.'}
-                        {item.type === 'found' && 'Objeto localizado e pronto para gerar contato com segurança.'}
+                        {item.type === 'lost' && 'Registro público no Backfindr.'}
+                        {item.type === 'found' && 'Objeto localizado e registrado no Backfindr.'}
                         {item.type === 'match' && 'A plataforma detectou uma conexão forte entre registros.'}
                       </p>
                       {isClickable && (
@@ -619,7 +619,7 @@ export default function HomePage({ extra }: { extra?: ReactNode } = {}) {
                 <span className="text-3xl mb-4">😟</span>
                 <h3 className="text-base font-bold text-white mb-2">Perdi algo</h3>
                 <p className="text-sm text-white/45 leading-relaxed flex-1 mb-5">
-                  Publique em segundos e a rede começa a procurar com você.
+                  Publique em segundos e o Backfindr compara seu registro com os já publicados.
                 </p>
                 <Link
                   href="/flow/lost"

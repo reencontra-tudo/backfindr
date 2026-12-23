@@ -3,7 +3,7 @@ import PetFlowClient from './client';
 
 export const metadata: Metadata = {
   title: 'Meu pet sumiu — Backfindr',
-  description: 'Publique um alerta de pet desaparecido em segundos. A rede Backfindr cruza relatos de animais encontrados em tempo real.',
+  description: 'Publique um alerta de pet desaparecido em segundos. O Backfindr compara com os relatos de animais encontrados e avisa se houver um parecido.',
   robots: 'noindex',
 };
 
