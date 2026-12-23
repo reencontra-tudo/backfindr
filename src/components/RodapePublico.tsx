@@ -1,6 +1,8 @@
 // Rodapé comum das páginas PÚBLICAS: links reais (<a href>) no HTML do servidor para as áreas que o Google precisa descobrir.
 // Sem estado, sem efeitos. O link para o Feed vale SÓ AQUI (rodapé comum, inclusive o da home): fora do menu principal (decisão do fundador, 03/12/2026, que
 // refina a de 12/11/2026). Não colocar o Feed em Navbar nem em menus.
+// O link para o hub /furtos-e-roubos (Mapa de Ocorrências) também vale SÓ AQUI, no rodapé comum (autorizado pelo Marcos em 22/12/2026; antes o piloto não tinha link). Não colocar em Navbar,
+// menus nem home fora do rodapé. Aponta só para o hub (index,follow, onda 1); nunca para /furtos-e-roubos/cartao/… (noindex).
 // As cidades abaixo são capitais e cidades que EXISTEM em `municipalities` (conferido em 03/12/2026); a página da cidade devolve 404 se um slug sumir,
 // e o teste `tests/ocorrencias-regionais.test.ts` trava a lista inteira contra o banco de teste quando há TEST_DATABASE_URL.
 import Link from 'next/link';
@@ -29,6 +31,7 @@ export default function RodapePublico() {
         <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium">
           <li><Link href="/achados-perdidos" className={link}>Achados e perdidos por cidade</Link></li>
           <li><Link href="/feed" className={link}>Ocorrências recentes (Feed)</Link></li>
+          <li><Link href="/furtos-e-roubos" className={link}>Furtos e roubos de celular</Link></li>
           <li><Link href="/blog" className={link}>Blog</Link></li>
           <li><Link href="/comunidade" className={link}>Comunidade</Link></li>
         </ul>

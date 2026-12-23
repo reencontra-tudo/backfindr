@@ -57,6 +57,7 @@ export default function robots(): MetadataRoute.Robots {
     sitemap: [
       `${BASE_URL}/sitemap.xml`,
       `${BASE_URL}/achados-perdidos/sitemap.xml`,
+      `${BASE_URL}/furtos-e-roubos/sitemap.xml`,
     ],
     host: BASE_URL,
   };
