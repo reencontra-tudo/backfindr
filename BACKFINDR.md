@@ -371,6 +371,8 @@ Estrutura de governança do produto instituída em 29/06/2026.
 
 ## 17. PRIORIDADES ABERTAS (atualizado em 26/10/2026)
 
+- **Aviso de objeto parecido (25/12/2026, Etapa 1 em PR rascunho, DUP-01):** `src/lib/similarObjects.ts` avisa por descrição parecida e título×descrição (≥ 0,60), com dicionário curto de sinônimos (`SINONIMOS_DO_AVISO`; para acrescentar um par, inclua também um caso em `tests/objects-similar.test.ts`). Só avisa; só do próprio usuário e da mesma categoria. Medição das escolhas: eventos PostHog `aviso_parecido_exibido` e `aviso_parecido_escolha` (sem texto). Pendentes: sinal «possível duplicata» no admin (Etapa 2), arquivar uma das duas (Etapa 3), fotos.
+
 > ~~Título anterior: «17. PRIORIDADES ABERTAS (29/06/2026 — fonte única de verdade)»~~ — **SUPERADO em 26/10/2026**: as pendências que dependem do Marcos estão no quadro privado "Central M2RPrime — Pendências" (fonte única desde 03/10/2026); este §17 registra o estado técnico do produto.
 > Os itens das seções "Alto", "Médio", "Baixo" e "Resolvidos" abaixo são registros de 29/06 a 22/08/2026 e **não foram reverificados em 26/10/2026**: tratar como hipótese até conferir na fonte.
 

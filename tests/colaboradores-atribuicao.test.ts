@@ -34,7 +34,7 @@ describe.skipIf(!TEST_DB)('Programa de Colaboradores E1 — atribuição na ocor
   const post = (uid: string, body: Record<string, unknown>) => POST(new NextRequest('http://localhost/api/v1/objects', {
     method: 'POST', headers: { authorization: `Bearer ${uid}`, 'content-type': 'application/json' }, body: JSON.stringify(body),
   }));
-  const corpo = (over: Record<string, unknown> = {}) => ({ title: `Chaves ${randomUUID().slice(0, 8)}`, description: `Molho com chaveiro ${randomUUID().slice(0, 8)} azul`, category: 'keys', status: 'lost', ...over });   // título e descrição únicos: não disparam o aviso de objeto parecido
+  const corpo = (over: Record<string, unknown> = {}) => ({ title: `Chaves ${randomUUID().slice(0, 8)}`, description: `Molho ${randomUUID()}`, category: 'keys', status: 'lost', ...over });   // título e descrição únicos (descrição: só o UUID inteiro, porque desde 25/12/2026 o aviso compara descrições por semelhança e uma frase fixa com 8 caracteres trocados passa de 0,60): não disparam o aviso de objeto parecido
   const linha = async (id: string) => (await pool.query('SELECT * FROM objects WHERE id = $1', [id])).rows[0];
   const total = async () => Number((await pool.query('SELECT COUNT(*) FROM objects')).rows[0].count);
   const validar = (codigo: string, ip = '10.0.0.1') => VALIDAR(new NextRequest(`http://localhost/api/v1/colaboradores/validar?codigo=${encodeURIComponent(codigo)}`, { headers: { 'x-real-ip': ip } }));

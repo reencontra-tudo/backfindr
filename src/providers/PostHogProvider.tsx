@@ -153,6 +153,13 @@ export const analytics = {
     posthog.capture('flow_match_needs_details_shown', { flow, recent_count: recentCount }),
   flowMatchNoneShown:         (flow: string) => posthog.capture('flow_match_none_shown', { flow }),
 
+  // Aviso «Você já tem um objeto parecido» ao registrar (/dashboard/objects/new). SÓ a categoria, a quantidade e a escolha: nunca título, descrição nem
+  // id de objeto. Serve para medir se o aviso aparece e o que as pessoas escolhem (sem isso não dá para saber se uma duplicata passou com ou sem aviso).
+  avisoParecidoExibido: (categoria: string, quantidade: number) =>
+    posthog.capture('aviso_parecido_exibido', { categoria, quantidade }),
+  avisoParecidoEscolha: (escolha: 'ver_existente' | 'registrar_mesmo_assim' | 'fechar', categoria: string) =>
+    posthog.capture('aviso_parecido_escolha', { escolha, categoria }),
+
   // Identify
   // Só o id interno: e-mail, nome e qualquer outro dado pessoal NÃO vão para o
   // PostHog (a assinatura não aceita propriedades de propósito).

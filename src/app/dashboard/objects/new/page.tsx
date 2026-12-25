@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
+import { analytics } from '@/providers/PostHogProvider';
 import {
   ChevronLeft, ChevronRight, Loader2, Upload,
   MapPin, Package, Info, Check, Gift, X, Shield, Search
@@ -377,7 +378,9 @@ function NewObjectForm() {
       // Objeto parecido já existente: pede confirmação em vez de criar
       if (axios.isAxiosError(err) && err.response?.status === 409 && err.response.data?.error === 'SIMILAR_OBJECT_FOUND') {
         pendingDataRef.current = data;
-        setSimilarObjects(err.response.data.similar_objects ?? []);
+        const parecidos = err.response.data.similar_objects ?? [];
+        setSimilarObjects(parecidos);
+        analytics.avisoParecidoExibido(String(data.category), parecidos.length);   // só categoria e quantidade (nada de texto)
         return;
       }
       setSimilarObjects(null);
@@ -439,11 +442,21 @@ function NewObjectForm() {
   useEffect(() => { if (faltando && !mostrarAviso) setFaltando(null); }, [faltando, mostrarAviso]);
 
   const confirmDuplicateSubmit = () => {
-    if (pendingDataRef.current) submitObject(pendingDataRef.current, true);
+    if (pendingDataRef.current) {
+      analytics.avisoParecidoEscolha('registrar_mesmo_assim', String(pendingDataRef.current.category));
+      submitObject(pendingDataRef.current, true);
+    }
+  };
+
+  // «Ver objeto existente» (botão e links da lista): a pessoa vai para o objeto que já tem em vez de registrar de novo.
+  const verObjetoExistente = (id: string) => {
+    analytics.avisoParecidoEscolha('ver_existente', String(pendingDataRef.current?.category ?? ''));
+    router.push(`/dashboard/objects/${id}`);
   };
 
   const closeSimilarModal = () => {
     if (submittingRef.current) return;
+    analytics.avisoParecidoEscolha('fechar', String(pendingDataRef.current?.category ?? ''));
     setSimilarObjects(null);
   };
 
@@ -913,6 +926,7 @@ function NewObjectForm() {
                 <li key={obj.id}>
                   <Link
                     href={`/dashboard/objects/${obj.id}`}
+                    onClick={() => analytics.avisoParecidoEscolha('ver_existente', String(pendingDataRef.current?.category ?? ''))}
                     className="block glass rounded-xl px-4 py-3 hover:bg-white/[0.06] transition-colors"
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -932,7 +946,7 @@ function NewObjectForm() {
             <div className="flex flex-col gap-2">
               <button
                 type="button"
-                onClick={() => similarObjects[0] && router.push(`/dashboard/objects/${similarObjects[0].id}`)}
+                onClick={() => similarObjects[0] && verObjetoExistente(similarObjects[0].id)}
                 disabled={submitting || similarObjects.length === 0}
                 className="w-full px-5 py-2.5 bg-brand-500 hover:bg-brand-400 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all text-sm"
               >
