@@ -153,17 +153,26 @@ export async function regrasVigentes(consulta: Consulta) {
   return { vigentes: r.rows, agendadas: futuras.rows };
 }
 
-/** Mudança de regra só vale DAQUI PARA FRENTE: nova linha com vigência de agora em diante (nunca no passado); a história fica. Motivo obrigatório; auditada. */
+/** Aviso prévio de qualquer mudança de regra do programa (decisões de 07 e 20/12/2026). */
+export const AVISO_DIAS = 30;
+
+/** Primeiro dia (calendário de São Paulo) cuja meia-noite já cumpre o aviso: o dia seguinte ao do mínimo. */
+const primeiroDiaValido = (minimo: Date) => new Date(minimo.getTime() - 3 * 3_600_000 + 86_400_000).toISOString().slice(0, 10).split('-').reverse().join('/');
+
+/** Mudança de regra só vale DAQUI PARA FRENTE e com AVISO DE 30 DIAS: nova linha agendada (vigência a partir de hoje + 30 dias); a história fica. Motivo obrigatório; auditada. */
 export async function definirRegra(tx: Transacao, chave: string, valor: unknown, vigenteDesde: unknown, motivoBruto: unknown, adminId: string, agora: Date = new Date()):
   Promise<{ ok: true; vigenteDesde: string } | { ok: false; erro: string }> {
   if (!(CHAVES_DE_REGRA as readonly string[]).includes(chave)) return { ok: false, erro: 'Regra desconhecida.' };
   const v = validarRegra(chave, valor); if (!v.ok) return v;
   const motivo = typeof motivoBruto === 'string' ? semControleTexto(motivoBruto).slice(0, 500) : ''; if (motivo.length < 5) return { ok: false, erro: 'Informe o motivo da mudança.' };
-  let quando = agora;
+  const minimo = new Date(agora.getTime() + AVISO_DIAS * 86_400_000);
+  let quando = minimo;
   if (vigenteDesde !== undefined && vigenteDesde !== null && vigenteDesde !== '') {
-    const d = new Date(String(vigenteDesde)); if (Number.isNaN(d.getTime())) return { ok: false, erro: 'Data de vigência inválida.' };
-    if (d.getTime() < agora.getTime() - 60_000) return { ok: false, erro: 'A vigência não pode ficar no passado: a mudança só vale daqui para frente.' };
-    quando = d.getTime() < agora.getTime() ? agora : d;
+    // Só a data («2027-01-31») vale a partir da meia-noite de São Paulo (UTC-3, sem horário de verão), não da meia-noite UTC.
+    const texto = String(vigenteDesde);
+    const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(texto) ? `${texto}T00:00:00-03:00` : texto); if (Number.isNaN(d.getTime())) return { ok: false, erro: 'Data de vigência inválida.' };
+    if (d.getTime() < minimo.getTime() - 60_000) return { ok: false, erro: `A mudança exige aviso prévio de ${AVISO_DIAS} dias: escolha uma data a partir de ${primeiroDiaValido(minimo)}.` };
+    quando = d.getTime() < minimo.getTime() ? minimo : d;
   }
   await tx.query('BEGIN');
   try {
