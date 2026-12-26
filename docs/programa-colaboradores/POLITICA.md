@@ -2,7 +2,7 @@
 >
 > ## ⚠️ REGRAS PROVISÓRIAS de 07/12/2026 (a revisar com advogado e contador)
 > Onde o texto abaixo divergir, valem estas. Detalhe e histórico: `REGRAS-PROVISORIAS-07-12-2026.md`.
-> - Só participa pessoa física com CPF e conta no Brasil (por ora, sem MEI, pessoa jurídica ou residente no exterior).
+> - Só participa pessoa física com CPF e conta no Brasil (por ora, sem MEI, pessoa jurídica ou residente no exterior). Nos dados de pagamento o sistema recusa CNPJ; conta no Brasil e residência não são conferidas.
 > - Perda de saldo só em caso de fraude comprovada; saída voluntária ou outra exclusão mantém o saldo já liberado.
 > - Mudança nas regras de comissão exige aviso prévio de 30 dias e vale só para frente; comissões já geradas ficam preservadas.
 > - Guardar o registro de cada comissão, pagamento e estorno de dados reais.
@@ -11,6 +11,8 @@
 > - **Segunda rodada de 07/12/2026:** comissão sobre o efetivamente pago (100 % de desconto = sem comissão); quem sai, ou é encerrado sem fraude comprovada, saca o saldo liberado mesmo abaixo de R$ 50; no máximo 10 colaboradores ativos, e quem saiu reativa quando houver vaga, em fila por ordem de pedido (muda a frase «a qualquer momento» da §8); a retenção da 3ª compra do mesmo pagador é mantida, com prazo de análise a definir.
 >
 > **BLOQUEIO antes da abertura pública:** o texto abaixo é o de 23/11/2026, o mesmo que o site mostra e que o teste confere. Site, código e teste precisam ser alinhados junto com a revisão humana.
+>
+> **SUPERADO em 20/12/2026 (decisão do Marcos):** (1) o texto abaixo foi alinhado às regras provisórias (versão 2026-12-20); (2) a leitura jurídica e contábil feita por IA basta para abrir com as regras provisórias, e a revisão humana vem depois (nenhuma divulgação pública antes de tudo pronto e verificado); (3) «sem residente no exterior» deixa de valer como exigência própria: CPF e conta de recebimento no Brasil bastam, sem declaração de residência.
 
 # Política do Programa de Colaboradores Backfindr
 
@@ -20,7 +22,7 @@ Nov 23, 2026 · @Marcos Makarara
 
 O Programa de Colaboradores leva o Backfindr a mais pessoas que perderam, acharam ou tiveram algo roubado. Em troca, o colaborador recebe uma página própria e comissão sobre o "ampliar alcance".
 
-Pode participar o administrador de qualquer grupo, perfil ou página em rede social, **de qualquer tamanho**, desde que divulgue a sua página de colaborador e o Backfindr.
+Pode participar o administrador de qualquer grupo, perfil ou página em rede social, **de qualquer tamanho**, desde que divulgue a sua página de colaborador e o Backfindr. Só participa pessoa física, com CPF e conta de recebimento no Brasil; por ora, MEI e pessoa jurídica ficam fora. No começo há no máximo 10 colaboradores ativos; quem se inscreve com as vagas cheias entra numa fila, por ordem de chegada.
 
 A participação é gratuita. O colaborador não paga nada para entrar nem para manter a página.
 
@@ -53,14 +55,14 @@ O colaborador recebe **25% do valor pago pelo usuário** em cada compra de "ampl
 - **Código do colaborador:** cada ocorrência pode levar o código de um colaborador, informado no cadastro da ocorrência. O código pode ser o @nome do colaborador ou um código curto exclusivo dele (ex.: ZL27); os dois valem. Ao digitar, o sistema mostra o nome do colaborador para confirmação. Quem chega pelo link do colaborador já encontra o código preenchido. O código fica vinculado àquela ocorrência e não pode ser trocado. Cada nova ocorrência depende do link ou do código usado no cadastro dela. Compras de "ampliar alcance" para uma ocorrência geram comissão ao colaborador do código dela, enquanto ele estiver no programa.
 - **Compras que não contam:** compras do próprio colaborador e compras canceladas, estornadas ou contestadas. Se o estorno ocorrer depois do crédito, o valor é descontado do saldo.
 - **Acúmulo:** o painel mostra o valor ganho, que vai se somando até o pedido de saque.
-- **Saque:** o colaborador pede o saque pelo painel quando o saldo atingir o valor mínimo. O valor mínimo para saque é de R$ 50.
+- **Saque:** o colaborador pede o saque pelo painel quando o saldo atingir o valor mínimo. O valor mínimo para saque é de R$ 50, com a exceção da saída do programa (seção 8).
 - **Repasse:** no início, o Backfindr faz o repasse manualmente, por PIX, para a conta informada pelo colaborador, em até 10 dias úteis após o pedido. Quando houver volume, o processo passa a ser automático.
 - **Natureza:** a comissão é uma participação nas vendas que o colaborador ajudou a gerar. Não é salário, não cria vínculo de emprego e não é pagamento por cadastro.
 - **Tributos:** cada colaborador é responsável pelos tributos sobre o que recebe.
 
-**Verificação do canal:** a página entra no ar logo após o cadastro, mas a comissão só é liberada depois que o Backfindr confirma que o colaborador administra o grupo ou perfil informado. A confirmação é feita por um código publicado no canal ou pelo link da página na bio do perfil.
+**Verificação do canal:** a página entra no ar logo após o cadastro, se houver vaga, mas a comissão só é liberada depois que o Backfindr confirma que o colaborador administra o grupo ou perfil informado. A confirmação é feita por um código publicado no canal ou pelo link da página na bio do perfil.
 
-**Caráter das regras de comissão:** as regras desta seção valem apenas para o Programa de Colaboradores, não constituem regra geral do Backfindr e podem ser alteradas a qualquer tempo, a critério do Backfindr.
+**Caráter das regras de comissão:** as regras desta seção valem apenas para o Programa de Colaboradores, não constituem regra geral do Backfindr e podem ser alteradas a critério do Backfindr, com aviso prévio de 30 dias e valendo só dali para frente; comissões já geradas ficam preservadas.
 
 ## 5. Condutas proibidas
 
@@ -81,7 +83,7 @@ O colaborador recebe **25% do valor pago pelo usuário** em cada compra de "ampl
 **Qualquer transgressão desta política leva à perda da página e da participação no programa.** Não há advertência prévia.
 
 - A página sai do ar e o link deixa de funcionar.
-- Todo o saldo de comissão ainda não pago é cancelado.
+- O saldo de comissão ainda não pago só é cancelado em caso de fraude comprovada; nos demais casos, o saldo já liberado é mantido.
 - O Backfindr pode suspender a página durante a análise de uma suspeita, sem pagar saques nesse período.
 - Casos de golpe ou crime são comunicados às autoridades quando a lei exigir ou permitir.
 - O colaborador excluído não pode voltar ao programa com outro grupo, perfil ou cadastro.
@@ -98,14 +100,14 @@ O Backfindr é o responsável pelos dados dos usuários que se cadastram pela p�
 
 O colaborador pode sair quando quiser, pelo painel ou por mensagem ao Backfindr. O Backfindr também pode encerrar o programa ou a participação de um colaborador.
 
-- A página sai do ar, e o endereço passa a levar ao Feed do Backfindr. O próprio colaborador pode reativar o seu @nome a qualquer momento. Outra pessoa só pode usar o mesmo @nome depois de 12 meses sem atividade, e recebe um código curto novo.
+- A página sai do ar, e o endereço passa a levar ao Feed do Backfindr. O próprio colaborador pode reativar o seu @nome quando houver vaga; com as vagas cheias, entra no fim da fila. Outra pessoa só pode usar o mesmo @nome depois de 12 meses sem atividade, e recebe um código curto novo.
 - As ocorrências cadastradas por ela **continuam no Backfindr**, porque já fazem parte da plataforma.
-- Na saída voluntária, o saldo de comissão que já atingiu o valor mínimo pode ser sacado.
+- Quem sai, ou é encerrado sem fraude comprovada, pode sacar o saldo já liberado, depois do prazo de 14 dias, mesmo abaixo do valor mínimo.
 - Após a saída, compras de usuários vindos do antigo link deixam de gerar comissão.
 
 ## 9. Alterações e pontos em aberto
 
-O Backfindr pode alterar esta política e as regras de comissão a qualquer tempo, a seu critério, avisando os colaboradores pelo painel. Continuar no programa após o aviso significa aceitar a nova versão.
+O Backfindr pode alterar esta política a qualquer tempo, a seu critério, avisando os colaboradores pelo painel; mudanças nas regras de comissão têm aviso prévio de 30 dias e valem só dali para frente. Continuar no programa após o aviso significa aceitar a nova versão.
 
 Antes de publicar para colaboradores reais:
 

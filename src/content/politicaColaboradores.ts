@@ -2,7 +2,7 @@
 // NÃO redigir política nova: alterações só com ordem do fundador (e, ao mudar, trocar `POLITICA_VERSAO`). Pendente: revisão por advogado e contador.
 // Gerado a partir do POLITICA.md; `tests/colaboradores-politica.test.ts` confere que continua igual ao documento.
 
-export const POLITICA_VERSAO = '2026-11-23';
+export const POLITICA_VERSAO = '2026-12-20';
 export const POLITICA_TITULO = 'Política do Programa de Colaboradores Backfindr';
 
 export interface BlocoPolitica { tipo: 'p' | 'li' | 'check'; texto: string }
@@ -18,7 +18,7 @@ export const POLITICA_SECOES: SecaoPolitica[] = [
       },
       {
         "tipo": "p",
-        "texto": "Pode participar o administrador de qualquer grupo, perfil ou página em rede social, **de qualquer tamanho**, desde que divulgue a sua página de colaborador e o Backfindr."
+        "texto": "Pode participar o administrador de qualquer grupo, perfil ou página em rede social, **de qualquer tamanho**, desde que divulgue a sua página de colaborador e o Backfindr. Só participa pessoa física, com CPF e conta de recebimento no Brasil; por ora, MEI e pessoa jurídica ficam fora. No começo há no máximo 10 colaboradores ativos; quem se inscreve com as vagas cheias entra numa fila, por ordem de chegada."
       },
       {
         "tipo": "p",
@@ -113,7 +113,7 @@ export const POLITICA_SECOES: SecaoPolitica[] = [
       },
       {
         "tipo": "li",
-        "texto": "**Saque:** o colaborador pede o saque pelo painel quando o saldo atingir o valor mínimo. O valor mínimo para saque é de R$ 50."
+        "texto": "**Saque:** o colaborador pede o saque pelo painel quando o saldo atingir o valor mínimo. O valor mínimo para saque é de R$ 50, com a exceção da saída do programa (seção 8)."
       },
       {
         "tipo": "li",
@@ -129,11 +129,11 @@ export const POLITICA_SECOES: SecaoPolitica[] = [
       },
       {
         "tipo": "p",
-        "texto": "**Verificação do canal:** a página entra no ar logo após o cadastro, mas a comissão só é liberada depois que o Backfindr confirma que o colaborador administra o grupo ou perfil informado. A confirmação é feita por um código publicado no canal ou pelo link da página na bio do perfil."
+        "texto": "**Verificação do canal:** a página entra no ar logo após o cadastro, se houver vaga, mas a comissão só é liberada depois que o Backfindr confirma que o colaborador administra o grupo ou perfil informado. A confirmação é feita por um código publicado no canal ou pelo link da página na bio do perfil."
       },
       {
         "tipo": "p",
-        "texto": "**Caráter das regras de comissão:** as regras desta seção valem apenas para o Programa de Colaboradores, não constituem regra geral do Backfindr e podem ser alteradas a qualquer tempo, a critério do Backfindr."
+        "texto": "**Caráter das regras de comissão:** as regras desta seção valem apenas para o Programa de Colaboradores, não constituem regra geral do Backfindr e podem ser alteradas a critério do Backfindr, com aviso prévio de 30 dias e valendo só dali para frente; comissões já geradas ficam preservadas."
       }
     ]
   },
@@ -199,7 +199,7 @@ export const POLITICA_SECOES: SecaoPolitica[] = [
       },
       {
         "tipo": "li",
-        "texto": "Todo o saldo de comissão ainda não pago é cancelado."
+        "texto": "O saldo de comissão ainda não pago só é cancelado em caso de fraude comprovada; nos demais casos, o saldo já liberado é mantido."
       },
       {
         "tipo": "li",
@@ -245,7 +245,7 @@ export const POLITICA_SECOES: SecaoPolitica[] = [
       },
       {
         "tipo": "li",
-        "texto": "A página sai do ar, e o endereço passa a levar ao Feed do Backfindr. O próprio colaborador pode reativar o seu @nome a qualquer momento. Outra pessoa só pode usar o mesmo @nome depois de 12 meses sem atividade, e recebe um código curto novo."
+        "texto": "A página sai do ar, e o endereço passa a levar ao Feed do Backfindr. O próprio colaborador pode reativar o seu @nome quando houver vaga; com as vagas cheias, entra no fim da fila. Outra pessoa só pode usar o mesmo @nome depois de 12 meses sem atividade, e recebe um código curto novo."
       },
       {
         "tipo": "li",
@@ -253,7 +253,7 @@ export const POLITICA_SECOES: SecaoPolitica[] = [
       },
       {
         "tipo": "li",
-        "texto": "Na saída voluntária, o saldo de comissão que já atingiu o valor mínimo pode ser sacado."
+        "texto": "Quem sai, ou é encerrado sem fraude comprovada, pode sacar o saldo já liberado, depois do prazo de 14 dias, mesmo abaixo do valor mínimo."
       },
       {
         "tipo": "li",
@@ -266,7 +266,7 @@ export const POLITICA_SECOES: SecaoPolitica[] = [
     "blocos": [
       {
         "tipo": "p",
-        "texto": "O Backfindr pode alterar esta política e as regras de comissão a qualquer tempo, a seu critério, avisando os colaboradores pelo painel. Continuar no programa após o aviso significa aceitar a nova versão."
+        "texto": "O Backfindr pode alterar esta política a qualquer tempo, a seu critério, avisando os colaboradores pelo painel; mudanças nas regras de comissão têm aviso prévio de 30 dias e valem só dali para frente. Continuar no programa após o aviso significa aceitar a nova versão."
       },
       {
         "tipo": "p",

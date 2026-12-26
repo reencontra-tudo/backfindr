@@ -29,7 +29,7 @@ export function somarDiasUteis(de: Date, n: number): Date {
 
 export interface DadosPagamentoMascarados { tipoChave: string; chaveFinal: string; titularNome: string; documentoTipo: string; documentoFinal: string }
 
-export async function salvarDadosPagamento(consulta: Consulta, colaboradorId: string, d: DadosPagamento, env: Record<string, string | undefined> = process.env): Promise<void> {
+export async function salvarDadosPagamento(consulta: Consulta, colaboradorId: string, d: DadosPagamento, env: Record<string, string | undefined> = process.env, ator: string | null = null): Promise<void> {
   // cifrar() lança CifragemIndisponivel sem a chave: nunca grava em claro.
   const chaveCif = cifrar(d.chave, env); const docCif = cifrar(d.documento, env);
   // Uma só instrução: a gravação e a auditoria (só tipo e final; NUNCA a chave nem o documento) acontecem juntas ou nenhuma.
@@ -41,8 +41,10 @@ export async function salvarDadosPagamento(consulta: Consulta, colaboradorId: st
          documento_tipo = EXCLUDED.documento_tipo, documento_cifrado = EXCLUDED.documento_cifrado, documento_final = EXCLUDED.documento_final, atualizado_em = NOW()
        RETURNING colaborador_id, tipo_chave, chave_final)
      INSERT INTO auditoria (ator_id, acao, alvo_tipo, alvo_id, depois)
-     SELECT (SELECT user_id FROM colaboradores WHERE id = colaborador_id), 'dados_pagamento_atualizados', 'colaborador', colaborador_id::text, jsonb_build_object('tipoChave', tipo_chave, 'chaveFinal', chave_final) FROM gravada`,
-    [colaboradorId, d.tipoChave, chaveCif, finalDe(d.chave), d.titularNome, d.documentoTipo, docCif, finalDe(d.documento)],
+     SELECT COALESCE($9::uuid, c.user_id), 'dados_pagamento_atualizados', 'colaborador', g.colaborador_id::text,
+            jsonb_build_object('tipoChave', g.tipo_chave, 'chaveFinal', g.chave_final) || CASE WHEN $9::uuid <> c.user_id THEN jsonb_build_object('em_nome_de', c.user_id::text) ELSE '{}'::jsonb END
+       FROM gravada g JOIN colaboradores c ON c.id = g.colaborador_id`,
+    [colaboradorId, d.tipoChave, chaveCif, finalDe(d.chave), d.titularNome, d.documentoTipo, docCif, finalDe(d.documento), ator],
   );
 }
 
@@ -57,7 +59,7 @@ export type ResultadoSaque =
   | { ok: false; erro: 'NAO_ENCONTRADO' | 'NAO_VERIFICADO' | 'SEM_DADOS_PAGAMENTO' | 'SAQUE_ABERTO' | 'SALDO_INSUFICIENTE'; disponivelCentavos?: number; minimoCentavos?: number };
 
 /** Pede o saque de TODO o saldo disponível (precisa atingir o mínimo). Transação própria; reserva o valor no livro na hora (o saldo disponível cai). */
-export async function solicitarSaque(tx: Transacao, userId: string, agora: Date = new Date()): Promise<ResultadoSaque> {
+export async function solicitarSaque(tx: Transacao, userId: string, agora: Date = new Date(), ator: string = userId): Promise<ResultadoSaque> {
   await tx.query('BEGIN');
   try {
     const c = await tx.query(`SELECT id, (verificado_em IS NOT NULL) AS verificado FROM colaboradores WHERE user_id = $1 AND estado = 'ativo' AND interno = FALSE FOR UPDATE`, [userId]);
@@ -74,7 +76,7 @@ export async function solicitarSaque(tx: Transacao, userId: string, agora: Date 
     const s = await tx.query(`INSERT INTO colaborador_saques (colaborador_id, valor_centavos, solicitado_em) VALUES ($1,$2,$3) RETURNING id`, [id, saldo.disponivelCentavos, agora.toISOString()]);
     const sid = String(s.rows[0].id);
     await tx.query(`INSERT INTO colaborador_lancamentos (colaborador_id, tipo, valor_centavos, chave_idempotencia, motivo) VALUES ($1,'saque_reservado',$2,$3,'saque solicitado')`, [id, -saldo.disponivelCentavos, `saque:${sid}`]);
-    await auditar(tx, { ator: userId, acao: 'saque_solicitado', alvoTipo: 'saque', alvoId: sid, depois: { valorCentavos: saldo.disponivelCentavos } });
+    await auditar(tx, { ator, emNomeDe: userId, acao: 'saque_solicitado', alvoTipo: 'saque', alvoId: sid, depois: { valorCentavos: saldo.disponivelCentavos } });
     await tx.query('COMMIT');
     return { ok: true, saque: { id: sid, valorCentavos: saldo.disponivelCentavos, previstoAte: somarDiasUteis(agora, PRAZO_SAQUE_DIAS_UTEIS_PADRAO).toISOString() } };
   } catch (e) {
@@ -84,7 +86,7 @@ export async function solicitarSaque(tx: Transacao, userId: string, agora: Date 
 }
 
 /** O próprio colaborador cancela o pedido ainda aberto: o valor volta ao saldo (lançamento `saque_cancelado`). */
-export async function cancelarSaque(tx: Transacao, userId: string, agora: Date = new Date()): Promise<{ ok: true; valorCentavos: number } | { ok: false; erro: 'NAO_ENCONTRADO' | 'SEM_SAQUE_ABERTO' }> {
+export async function cancelarSaque(tx: Transacao, userId: string, agora: Date = new Date(), ator: string = userId): Promise<{ ok: true; valorCentavos: number } | { ok: false; erro: 'NAO_ENCONTRADO' | 'SEM_SAQUE_ABERTO' }> {
   await tx.query('BEGIN');
   try {
     const c = await tx.query(`SELECT id FROM colaboradores WHERE user_id = $1 AND interno = FALSE FOR UPDATE`, [userId]);
@@ -95,7 +97,7 @@ export async function cancelarSaque(tx: Transacao, userId: string, agora: Date =
     const sid = String(s.rows[0].id); const valor = Number(s.rows[0].valor_centavos);
     await tx.query(`UPDATE colaborador_saques SET estado = 'cancelado', decidido_em = $2, motivo = 'cancelado pelo colaborador' WHERE id = $1`, [sid, agora.toISOString()]);
     await tx.query(`INSERT INTO colaborador_lancamentos (colaborador_id, tipo, valor_centavos, chave_idempotencia, motivo) VALUES ($1,'saque_cancelado',$2,$3,'cancelado pelo colaborador')`, [id, valor, `saque_cancelado:${sid}`]);
-    await auditar(tx, { ator: userId, acao: 'saque_cancelado_pelo_colaborador', alvoTipo: 'saque', alvoId: sid, antes: { estado: 'solicitado' }, depois: { estado: 'cancelado', valorCentavos: valor } });
+    await auditar(tx, { ator, emNomeDe: userId, acao: 'saque_cancelado_pelo_colaborador', alvoTipo: 'saque', alvoId: sid, antes: { estado: 'solicitado' }, depois: { estado: 'cancelado', valorCentavos: valor } });
     await tx.query('COMMIT');
     return { ok: true, valorCentavos: valor };
   } catch (e) {

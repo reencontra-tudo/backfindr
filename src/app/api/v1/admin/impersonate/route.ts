@@ -59,6 +59,12 @@ export async function POST(req: NextRequest) {
       { id: superAdmin.id, email: superAdmin.email },
     );
 
+    // Registro de QUEM impersonou e QUEM (tabela só-inclusão). Sem registro, sem token.
+    await query(
+      `INSERT INTO auditoria (ator_id, acao, alvo_tipo, alvo_id) VALUES ($1, 'impersonacao_iniciada', 'usuario', $2)`,
+      [superAdmin.id, targetUser.id],
+    );
+
     return NextResponse.json({
       access_token: impersonationToken,
       token_type: 'Bearer',

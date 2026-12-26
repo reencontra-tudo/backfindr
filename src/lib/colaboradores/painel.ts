@@ -33,6 +33,13 @@ export interface PainelDoColaborador {
   /** Só com COLABORADORES_SALDO=1; senão `null` e a tela mostra «Comissão em apuração». */
   saldo: Saldo | null;
   saque: { ativo: boolean; minimoCentavos: number; prazoDiasUteis: number; dadosPagamento: DadosPagamentoMascarados | null; pedidos: Array<Record<string, unknown>> } | null;
+  /** Mudanças de regra já agendadas (o aviso de 30 dias aparece aqui). Sem o motivo interno e sem quem mudou. */
+  mudancasAgendadas: Array<{ chave: string; valor: string; vigenteDesde: string }>;
+}
+
+export async function mudancasAgendadas(consulta: Consulta): Promise<PainelDoColaborador['mudancasAgendadas']> {
+  const r = await consulta(`SELECT chave, valor, vigente_desde FROM programa_config WHERE vigente_desde > now() ORDER BY vigente_desde ASC, chave ASC LIMIT 20`);
+  return r.rows.map((x) => ({ chave: String(x.chave), valor: String(x.valor), vigenteDesde: new Date(x.vigente_desde as string).toISOString() }));
 }
 
 export async function painelDoColaborador(consulta: Consulta, colaboradorId: string, env: Record<string, string | undefined> = process.env): Promise<PainelDoColaborador> {
@@ -41,5 +48,8 @@ export async function painelDoColaborador(consulta: Consulta, colaboradorId: str
   const saque = saqueAtivo(env)
     ? { ativo: true, minimoCentavos: await saqueMinimoCentavos(consulta), prazoDiasUteis: 10, dadosPagamento: await lerDadosPagamento(consulta, colaboradorId), pedidos: await listarSaques(consulta, colaboradorId) }
     : null;
-  return { ocorrencias, saldo, saque };
+  // Falha nesta consulta (ex.: banco sem a tabela de regras) não derruba o painel.
+  let agendadas: PainelDoColaborador['mudancasAgendadas'] = [];
+  try { agendadas = await mudancasAgendadas(consulta); } catch (e) { console.error('[colaboradores] regras agendadas indisponíveis', e instanceof Error ? e.message : 'erro'); }
+  return { ocorrencias, saldo, saque, mudancasAgendadas: agendadas };
 }

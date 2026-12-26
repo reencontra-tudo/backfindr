@@ -5,17 +5,20 @@ import { useCallback, useEffect, useState } from 'react';
 import Cookies from 'js-cookie';
 
 interface Minha {
-  slug: string; codigoCurto: string; nome: string; estado: string; verificado: boolean; interno: boolean; linkPublico: string; comissao: string; canalUrl: string | null;
+  slug: string; codigoCurto: string; nome: string; estado: string; posicaoFila: number | null; verificado: boolean; interno: boolean; linkPublico: string; comissao: string; canalUrl: string | null;
   verificacao: { codigo: string; estado: string; canalUrl: string; motivo: string | null } | null;
 }
 
 interface Ocorrencia { code: string; title: string; status_label: string; category_label: string; created_at: string; visivel_no_feed: boolean }
 interface Painel {
+  mudancasAgendadas?: Array<{ chave: string; valor: string; vigenteDesde: string }>;
   ocorrencias: Ocorrencia[];
   saldo: { pendenteCentavos: number; disponivelCentavos: number; totalCentavos: number } | null;
   saque: { ativo: boolean; minimoCentavos: number; prazoDiasUteis: number; dadosPagamento: { tipoChave: string; chaveFinal: string; titularNome: string; documentoTipo: string; documentoFinal: string } | null; pedidos: Array<{ id: string; valor_centavos: number; estado: string; solicitado_em: string }> } | null;
 }
 const reais = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+const ROTULO_MUDANCA: Record<string, string> = { comissao_percentual: 'Percentual da comissão (%)', comissao_arredondamento: 'Arredondamento da comissão', prazo_liberacao_dias: 'Prazo de liberação (dias)', saque_minimo_centavos: 'Saque mínimo (centavos)', prazo_saque_dias_uteis: 'Prazo do repasse (dias úteis)', exclusao_cancela_saldo: 'Cancelamento de saldo em caso de fraude' };
 
 const hdr = () => { const t = Cookies.get('access_token'); return t ? { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' } : null; };
 
@@ -31,7 +34,7 @@ export default function PainelColaborador() {
   const [painel, setPainel] = useState<Painel | null>(null);
   const [pix, setPix] = useState({ tipo_chave: 'cpf', chave: '', titular_nome: '', documento: '' });
   const [indisponivel, setIndisponivel] = useState(false);
-  const [msg, setMsg] = useState(''); const [novoCanal, setNovoCanal] = useState(''); const [ocupado, setOcupado] = useState(false);
+  const [msg, setMsg] = useState(''); const [erroPix, setErroPix] = useState(''); const [novoCanal, setNovoCanal] = useState(''); const [ocupado, setOcupado] = useState(false);
   const [copiado, setCopiado] = useState<number | null>(null);
 
   const carregar = useCallback(async () => {
@@ -47,11 +50,13 @@ export default function PainelColaborador() {
 
   async function acao(caminho: string, corpo?: unknown, confirmar?: string, metodo: 'POST' | 'PUT' = 'POST') {
     const h = hdr(); if (!h) return; if (confirmar && !window.confirm(confirmar)) return;
-    setOcupado(true); setMsg('');
+    setOcupado(true); setMsg(''); setErroPix('');
+    // O erro dos dados de pagamento aparece junto do formulário; os demais, no fim da tela.
+    const avisar = caminho === 'dados-pagamento' ? setErroPix : setMsg;
     try {
       const r = await fetch(`/api/v1/colaboradores/minha/${caminho}`, { method: metodo, headers: h, body: corpo ? JSON.stringify(corpo) : undefined });
-      const j = await r.json(); if (!r.ok || !j?.ok) setMsg(String(j?.erro ?? 'Não foi possível concluir.')); else { setNovoCanal(''); setPix({ tipo_chave: 'cpf', chave: '', titular_nome: '', documento: '' }); await carregar(); }
-    } catch { setMsg('Não foi possível concluir agora.'); } finally { setOcupado(false); }
+      const j = await r.json(); if (!r.ok || !j?.ok) avisar([...new Set(Object.values((j?.campos ?? {}) as Record<string, string>))].join(' ') || String(j?.erro ?? 'Não foi possível concluir.')); else { setNovoCanal(''); setPix({ tipo_chave: 'cpf', chave: '', titular_nome: '', documento: '' }); await carregar(); }
+    } catch { avisar('Não foi possível concluir agora.'); } finally { setOcupado(false); }
   }
 
   if (indisponivel) return <main className="mx-auto max-w-2xl px-4 py-10 text-sm text-white/60">O Programa de Colaboradores ainda não está disponível.</main>;
@@ -66,15 +71,26 @@ export default function PainelColaborador() {
     );
   }
 
-  const ativo = dados.estado === 'ativo'; const saiu = dados.estado === 'saiu';
-  const estadoTexto = ativo ? 'No ar' : saiu ? 'Encerrada por você' : dados.estado === 'suspenso' ? 'Suspensa' : 'Encerrada';
+  const ativo = dados.estado === 'ativo'; const saiu = dados.estado === 'saiu'; const naFila = dados.estado === 'fila';
+  const estadoTexto = ativo ? 'No ar' : naFila ? 'Na fila de espera' : saiu ? 'Encerrada por você' : dados.estado === 'suspenso' ? 'Suspensa' : 'Encerrada';
   return (
     <main className="mx-auto max-w-2xl space-y-6 px-4 py-8 text-sm text-white/75" data-painel-colaborador>
       <header>
         <h1 className="text-xl font-bold text-white">{dados.nome}</h1>
         <p className="mt-1 text-white/50">Página: <a className="underline underline-offset-2 hover:text-white" href={dados.linkPublico}>{dados.linkPublico.replace(/^https?:\/\//, '')}</a> · Código curto: <strong className="text-white">{dados.codigoCurto}</strong></p>
         <p className="mt-1">Situação: <strong className="text-white">{estadoTexto}</strong></p>
+        {naFila && <p className="mt-2 rounded-xl border border-amber-400/30 bg-amber-500/10 p-3 text-amber-100" data-na-fila>As vagas do programa estão cheias. Você está na fila, na posição {dados.posicaoFila}. A sua página entra no ar quando chegar a sua vez; enquanto isso, o link e o código ainda não funcionam.</p>}
       </header>
+
+      {!!painel?.mudancasAgendadas?.length && (
+        <section className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-4" aria-labelledby="mudancas" data-mudancas-agendadas>
+          <h2 id="mudancas" className="text-base font-semibold text-white">Mudanças de regra agendadas</h2>
+          <ul className="mt-2 space-y-1">
+            {painel.mudancasAgendadas.map((m) => <li key={m.chave + m.vigenteDesde}>{ROTULO_MUDANCA[m.chave] ?? m.chave}: <strong className="text-white">{m.valor}</strong>, a partir de {new Date(m.vigenteDesde).toLocaleDateString('pt-BR')}.</li>)}
+          </ul>
+          <p className="mt-2 text-white/50">As comissões já geradas não mudam.</p>
+        </section>
+      )}
 
       <section className="rounded-2xl border border-white/10 p-4" aria-labelledby="comissao">
         <h2 id="comissao" className="text-base font-semibold text-white">Comissão</h2>
@@ -147,19 +163,20 @@ export default function PainelColaborador() {
       {painel?.saque && !dados.interno && (
         <section className="rounded-2xl border border-white/10 p-4" aria-labelledby="saque">
           <h2 id="saque" className="text-base font-semibold text-white">Dados de pagamento e saque</h2>
-          <p className="mt-1">O repasse é feito pelo Backfindr, manualmente, por PIX, em até {painel.saque.prazoDiasUteis} dias úteis depois do pedido. Valor mínimo para saque: <strong className="text-white">{reais(painel.saque.minimoCentavos)}</strong>. Seus dados de pagamento são usados só para o repasse e ficam guardados cifrados.</p>
+          <p className="mt-1">O repasse é feito pelo Backfindr, manualmente, por PIX, em até {painel.saque.prazoDiasUteis} dias úteis depois do pedido. Valor mínimo para saque: <strong className="text-white">{reais(painel.saque.minimoCentavos)}</strong>. Seus dados de pagamento são usados só para o repasse e ficam guardados cifrados. Por enquanto o programa aceita apenas pessoa física, com CPF.</p>
           {painel.saque.dadosPagamento ? (
             <p className="mt-2">Chave PIX ({painel.saque.dadosPagamento.tipoChave}) terminada em <strong className="text-white">{painel.saque.dadosPagamento.chaveFinal}</strong> · titular {painel.saque.dadosPagamento.titularNome} · documento terminado em {painel.saque.dadosPagamento.documentoFinal}.</p>
           ) : <p className="mt-2 text-white/60">Nenhum dado de pagamento cadastrado.</p>}
           <div className="mt-3 grid grid-cols-1 gap-2">
             <label className="sr-only" htmlFor="pix-tipo">Tipo da chave PIX</label>
             <select id="pix-tipo" value={pix.tipo_chave} onChange={(e) => setPix({ ...pix, tipo_chave: e.target.value })} className="min-h-[44px] rounded-xl border border-white/15 bg-white/5 px-3 text-base text-white">
-              <option value="cpf">CPF</option><option value="cnpj">CNPJ</option><option value="email">E-mail</option><option value="telefone">Telefone</option><option value="aleatoria">Chave aleatória</option>
+              <option value="cpf">CPF</option><option value="email">E-mail</option><option value="telefone">Telefone</option><option value="aleatoria">Chave aleatória</option>
             </select>
             <input aria-label="Chave PIX" value={pix.chave} onChange={(e) => setPix({ ...pix, chave: e.target.value })} placeholder="Chave PIX" autoCapitalize="off" className="min-h-[44px] rounded-xl border border-white/15 bg-white/5 px-3 text-base text-white placeholder:text-white/30" />
             <input aria-label="Nome completo do titular" value={pix.titular_nome} onChange={(e) => setPix({ ...pix, titular_nome: e.target.value })} placeholder="Nome completo do titular" className="min-h-[44px] rounded-xl border border-white/15 bg-white/5 px-3 text-base text-white placeholder:text-white/30" />
-            <input aria-label="CPF ou CNPJ do titular" value={pix.documento} onChange={(e) => setPix({ ...pix, documento: e.target.value })} placeholder="CPF ou CNPJ do titular" inputMode="numeric" className="min-h-[44px] rounded-xl border border-white/15 bg-white/5 px-3 text-base text-white placeholder:text-white/30" />
+            <input aria-label="CPF do titular" value={pix.documento} onChange={(e) => setPix({ ...pix, documento: e.target.value })} placeholder="CPF do titular" inputMode="numeric" className="min-h-[44px] rounded-xl border border-white/15 bg-white/5 px-3 text-base text-white placeholder:text-white/30" />
             <button type="button" disabled={ocupado || !pix.chave || !pix.titular_nome || !pix.documento} onClick={() => acao('dados-pagamento', pix, undefined, 'PUT')} className="min-h-[44px] rounded-xl bg-white/10 px-4 font-semibold text-white hover:bg-white/15 disabled:opacity-50">Salvar dados de pagamento</button>
+            {erroPix && <p className="text-red-300" role="alert">{erroPix}</p>}
           </div>
           <div className="mt-4 border-t border-white/10 pt-3">
             {painel.saque.pedidos.some((p) => p.estado === 'solicitado')
@@ -171,13 +188,16 @@ export default function PainelColaborador() {
         </section>
       )}
 
-      {!dados.interno && (ativo || saiu) && (
+      {!dados.interno && (ativo || saiu || naFila) && (
         <section className="rounded-2xl border border-white/10 p-4" aria-labelledby="saida">
-          <h2 id="saida" className="text-base font-semibold text-white">{ativo ? 'Sair do programa' : 'Reativar minha página'}</h2>
+          <h2 id="saida" className="text-base font-semibold text-white">{ativo ? 'Sair do programa' : naFila ? 'Sair da fila' : 'Reativar minha página'}</h2>
           {ativo
-            ? <><p className="mt-1">A sua página sai do ar e o endereço passa a levar ao Feed do Backfindr. As ocorrências cadastradas continuam no Backfindr. Você pode reativar o seu @nome a qualquer momento.</p>
+            ? <><p className="mt-1">A sua página sai do ar e o endereço passa a levar ao Feed do Backfindr. As ocorrências cadastradas continuam no Backfindr. Você pode voltar depois; se as vagas estiverem cheias, entra no fim da fila.</p>
                 <button type="button" disabled={ocupado} onClick={() => acao('sair', undefined, 'Sair do Programa de Colaboradores? A sua página sairá do ar.')} className="mt-2 min-h-[44px] rounded-xl border border-red-400/40 px-4 font-semibold text-red-200 hover:bg-red-500/10 disabled:opacity-50">Sair do programa</button></>
-            : <><p className="mt-1">Você pode reativar o seu @nome a qualquer momento.</p>
+            : naFila
+            ? <><p className="mt-1">Se sair da fila e voltar depois, você entra no fim.</p>
+                <button type="button" disabled={ocupado} onClick={() => acao('sair', undefined, 'Sair da fila do Programa de Colaboradores?')} className="mt-2 min-h-[44px] rounded-xl border border-red-400/40 px-4 font-semibold text-red-200">Sair da fila</button></>
+            : <><p className="mt-1">Você pode reativar o seu @nome quando houver vaga; com as vagas cheias, entra no fim da fila.</p>
                 <button type="button" disabled={ocupado} onClick={() => acao('reativar')} className="mt-2 min-h-[44px] rounded-xl bg-teal-500 px-4 font-semibold text-black hover:bg-teal-400 disabled:opacity-50">Reativar minha página</button></>}
         </section>
       )}

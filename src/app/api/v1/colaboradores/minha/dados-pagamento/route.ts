@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { CifragemIndisponivel, validarDadosPagamento } from '@/lib/colaboradores/pagamento';
 import { lerDadosPagamento, salvarDadosPagamento } from '@/lib/colaboradores/saque';
-import { desligada, desligadaSaque, limitar, naoAutenticado, SEM_CACHE, usuarioLogado } from '@/lib/colaboradores/rotaInscricao';
+import { desligada, desligadaSaque, limitar, naoAutenticado, SEM_CACHE, usuarioLogado, atorDoPedido } from '@/lib/colaboradores/rotaInscricao';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +19,7 @@ export async function PUT(req: NextRequest) {
     const c = await query(`SELECT id FROM colaboradores WHERE user_id = $1 AND interno = FALSE AND estado IN ('ativo','saiu') LIMIT 1`, [user]);
     if (c.rows.length === 0) return NextResponse.json({ ok: false, erro: 'Não há página de colaborador.' }, { status: 409, headers: SEM_CACHE });
     const id = String(c.rows[0].id);
-    await salvarDadosPagamento(query, id, v.dados);
+    await salvarDadosPagamento(query, id, v.dados, process.env, atorDoPedido(req, user));
     return NextResponse.json({ ok: true, dadosPagamento: await lerDadosPagamento(query, id) }, { headers: SEM_CACHE });
   } catch (e) {
     if (e instanceof CifragemIndisponivel) { console.error('[colaboradores] cifragem indisponível: dados de pagamento NÃO gravados'); return NextResponse.json({ ok: false, erro: 'Cadastro de dados de pagamento indisponível no momento.' }, { status: 503, headers: SEM_CACHE }); }
