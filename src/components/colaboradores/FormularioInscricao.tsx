@@ -14,6 +14,7 @@ export default function FormularioInscricao({ politicaVersao }: { politicaVersao
   const [logado, setLogado] = useState<boolean | null>(null);
   const [slug, setSlug] = useState(''); const [nome, setNome] = useState(''); const [descricao, setDescricao] = useState(''); const [canal, setCanal] = useState('');
   const [imagem, setImagem] = useState<string | null>(null); const [enviando, setEnviando] = useState(false); const [aceite, setAceite] = useState(false);
+  const [cpf, setCpf] = useState(''); const [contaBrasil, setContaBrasil] = useState(false);
   const [disp, setDisp] = useState<Disp>({ tipo: 'vazio' }); const [erros, setErros] = useState<Record<string, string>>({}); const [erroGeral, setErroGeral] = useState('');
   const [feito, setFeito] = useState<Resultado | null>(null); const [salvando, setSalvando] = useState(false);
   const arquivo = useRef<HTMLInputElement>(null);
@@ -53,7 +54,7 @@ export default function FormularioInscricao({ politicaVersao }: { politicaVersao
     try {
       const r = await fetch('/api/v1/colaboradores/inscricao', {
         method: 'POST', headers: { ...h, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slug, nome, descricao: descricao || undefined, canal_url: canal, imagem_url: imagem ?? undefined, aceite, politica_versao: politicaVersao }),
+        body: JSON.stringify({ slug, nome, descricao: descricao || undefined, canal_url: canal, imagem_url: imagem ?? undefined, cpf, conta_brasil: contaBrasil, aceite, politica_versao: politicaVersao }),
       });
       const j = await r.json();
       if (r.ok && j?.ok) setFeito({ slug: j.colaborador.slug, codigoVerificacao: j.verificacao.codigo });
@@ -123,6 +124,19 @@ export default function FormularioInscricao({ politicaVersao }: { politicaVersao
         {imagem && <p className="mt-1 text-xs text-teal-300">Imagem enviada.</p>}
         {erros.imagem_url && <p className="mt-1 text-xs text-red-300">{erros.imagem_url}</p>}
       </div>
+      <div>
+        <label htmlFor="cpf" className="block text-sm font-medium text-white">Seu CPF</label>
+        <input id="cpf" value={cpf} onChange={(e) => setCpf(e.target.value)} className={campo} inputMode="numeric" autoComplete="off" maxLength={18} aria-describedby="cpf-aviso" />
+        <p id="cpf-aviso" className="mt-1 text-xs text-white/40">Por enquanto o programa aceita apenas pessoa física. O CPF é guardado cifrado e não aparece na sua página.</p>
+        {erros.cpf && <p className="mt-1 text-xs text-red-300">{erros.cpf}</p>}
+      </div>
+      <div className="rounded-xl border border-white/10 p-3">
+        <label className="flex items-start gap-3 text-sm text-white/80">
+          <input type="checkbox" checked={contaBrasil} onChange={(e) => setContaBrasil(e.target.checked)} className="mt-1 h-5 w-5" data-conta-brasil />
+          <span>Declaro que a minha conta de recebimento é no Brasil.</span>
+        </label>
+        {erros.conta_brasil && <p className="mt-1 text-xs text-red-300">{erros.conta_brasil}</p>}
+      </div>
       <div className="rounded-xl border border-white/10 p-3">
         <label className="flex items-start gap-3 text-sm text-white/80">
           <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} className="mt-1 h-5 w-5" />
@@ -131,7 +145,7 @@ export default function FormularioInscricao({ politicaVersao }: { politicaVersao
         {erros.aceite && <p className="mt-1 text-xs text-red-300">{erros.aceite}</p>}
       </div>
       {erroGeral && <p className="rounded-xl border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200" role="alert">{erroGeral}</p>}
-      <button type="submit" disabled={salvando || !aceite} className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-teal-500 px-4 font-semibold text-black hover:bg-teal-400 disabled:opacity-50">
+      <button type="submit" disabled={salvando || !aceite || !contaBrasil || !cpf.trim()} className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-teal-500 px-4 font-semibold text-black hover:bg-teal-400 disabled:opacity-50">
         {salvando ? 'Enviando…' : 'Criar minha página'}
       </button>
     </form>
