@@ -161,17 +161,10 @@ export function Counter({ target, suffix = '' }: { target: number; suffix?: stri
   );
 }
 
-const STATS_FALLBACK = {
-  total_objects: 12847,
-  returned_objects: 3291,
-  recovery_rate_pct: 94,
-  recent_recoveries: [
-    { title: 'iPhone 14 Pro',   emoji: '📱', city: 'São Paulo, SP',      hours_ago: 2  },
-    { title: 'Cachorra Mel',    emoji: '🐾', city: 'Rio de Janeiro, RJ', hours_ago: 5  },
-    { title: 'Carteira preta',  emoji: '👛', city: 'Belo Horizonte, MG', hours_ago: 11 },
-    { title: 'Chaves Gol',      emoji: '🔑', city: 'Curitiba, PR',       hours_ago: 18 },
-    { title: 'Mochila escolar', emoji: '🎒', city: 'Fortaleza, CE',      hours_ago: 24 },
-  ],
+// Números públicos vindos de /api/v1/stats/public (valores reais do banco). Sem valor, o bloco não aparece.
+type PublicStats = {
+  total_objects?: number;
+  recent_recoveries?: { title: string; emoji: string; city: string; hours_ago: number }[];
 };
 
 
@@ -182,7 +175,7 @@ const STATS_FALLBACK = {
  */
 export default function HomePage({ extra }: { extra?: ReactNode } = {}) {
   const [activities, setActivities] = useState<ActivityItem[]>(FALLBACK_ACTIVITIES);
-  const [publicStats, setPublicStats] = useState(STATS_FALLBACK);
+  const [publicStats, setPublicStats] = useState<PublicStats | null>(null);
 
   // Geolocalização por IP para personalização regional
   const [geoCity, setGeoCity] = useState<string | null>(null);
@@ -306,7 +299,7 @@ export default function HomePage({ extra }: { extra?: ReactNode } = {}) {
   useEffect(() => {
     fetch('/api/v1/stats/public')
       .then(r => r.ok ? r.json() : null)
-      .then(d => { if (d) setPublicStats(d); })
+      .then(d => { if (d) setPublicStats({ total_objects: d.total_objects, recent_recoveries: d.recent_recoveries }); })
       .catch(() => {});
   }, []);
 
@@ -320,6 +313,10 @@ export default function HomePage({ extra }: { extra?: ReactNode } = {}) {
   useEffect(() => {
     setLiveCards(buildLiveFeed(activities, 6));
   }, [activities]);
+
+  const totalObjetos = typeof publicStats?.total_objects === 'number' && publicStats.total_objects > 0 ? publicStats.total_objects : null;
+  const recuperacoesRecentes = publicStats?.recent_recoveries ?? [];
+  const mostrarProva = totalObjetos !== null || recuperacoesRecentes.length > 0;
 
   return (
     <div className="min-h-screen bg-[#07090e] text-white selection:bg-teal-500/30">
@@ -769,45 +766,48 @@ export default function HomePage({ extra }: { extra?: ReactNode } = {}) {
         </div>
       </section>
 
-      {/* ─── DOBRA 6: PROVA DE TRAÇÃO ─── */}
+      {/* ─── DOBRA 6: PROVA DE TRAÇÃO (só com números reais da API; sem valor, o bloco não aparece) ─── */}
+      {mostrarProva && (
       <section className="border-y border-white/[0.06] bg-white/[0.015] px-5 py-20">
         <div className="mx-auto max-w-5xl">
-          <FadeIn>
-            <p className="mb-4 text-center text-xs font-semibold uppercase tracking-[0.22em] text-white/28">pessoas já estão recuperando o que parecia perdido</p>
-          </FadeIn>
+          {recuperacoesRecentes.length > 0 && (
+            <FadeIn>
+              <p className="mb-4 text-center text-xs font-semibold uppercase tracking-[0.22em] text-white/28">pessoas já estão recuperando o que parecia perdido</p>
+            </FadeIn>
+          )}
 
-          <div className="mb-10 grid grid-cols-2 gap-6 text-center">
-            {[
-              { value: publicStats.total_objects,    suffix: '+', label: 'objetos registrados' },
-              { value: publicStats.returned_objects,   suffix: '+', label: 'recuperações confirmadas' },
-            ].map((stat, index) => (
-              <FadeIn key={stat.label} delay={index * 100}>
+          {totalObjetos !== null && (
+            <div className={`mx-auto grid grid-cols-1 gap-6 text-center max-w-xs ${recuperacoesRecentes.length > 0 ? 'mb-10' : ''}`}>
+              <FadeIn>
                 <div className="rounded-3xl border border-white/[0.08] bg-white/[0.03] px-5 py-7">
                   <p className="text-3xl font-extrabold tracking-tight text-teal-400">
-                    <Counter target={stat.value} suffix={stat.suffix} />
+                    <Counter target={totalObjetos} suffix="" />
                   </p>
-                  <p className="mt-2 text-xs text-white/35">{stat.label}</p>
+                  <p className="mt-2 text-xs text-white/35">objetos registrados</p>
                 </div>
               </FadeIn>
-            ))}
-          </div>
+            </div>
+          )}
 
-          <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-5">
-            {(publicStats.recent_recoveries ?? STATS_FALLBACK.recent_recoveries).slice(0, 5).map((item, index) => (
-              <FadeIn key={index} delay={index * 80}>
-                <div className="flex gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
-                  <span className="text-2xl flex-shrink-0">{item.emoji}</span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-white truncate">{item.title}</p>
-                    <p className="text-xs text-white/40 truncate">{item.city}</p>
-                    <p className="text-xs text-teal-400/70 mt-0.5">✓ há {item.hours_ago}h</p>
+          {recuperacoesRecentes.length > 0 && (
+            <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-5">
+              {recuperacoesRecentes.slice(0, 5).map((item, index) => (
+                <FadeIn key={index} delay={index * 80}>
+                  <div className="flex gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
+                    <span className="text-2xl flex-shrink-0">{item.emoji}</span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-white truncate">{item.title}</p>
+                      <p className="text-xs text-white/40 truncate">{item.city}</p>
+                      <p className="text-xs text-teal-400/70 mt-0.5">✓ há {item.hours_ago}h</p>
+                    </div>
                   </div>
-                </div>
-              </FadeIn>
-            ))}
-          </div>
+                </FadeIn>
+              ))}
+            </div>
+          )}
         </div>
       </section>
+      )}
 
       {/* ─── DOBRA 7: PETS (vertical premium) ─── */}
       <section id="pets" className="px-5 py-24">
