@@ -1,6 +1,7 @@
 // Ocorrências que o seletor de Boost da tela «Plano» oferece: as do próprio usuário, perdidas ou roubadas, e só as do Brasil.
 // A rota devolve `{ items, total, page, size, pages }`. Resposta com erro ou em outro formato é ERRO, nunca «lista vazia».
 import { ocorrenciaForaDoBrasil, type LocalDaOcorrencia } from '@/lib/regiaoBoost';
+import { boostPermitidoParaStatus } from '@/lib/boostStatus';
 
 export interface OcorrenciaDoBoost extends LocalDaOcorrencia {
   id: string;
@@ -23,7 +24,7 @@ export async function carregarOcorrenciasParaBoost(token: string, buscar: typeof
     todas.push(...data.items);
     paginas = Number(data.pages) || 1;
   }
-  const ativas = todas.filter((o) => o.status === 'lost' || o.status === 'stolen');
+  const ativas = todas.filter((o) => boostPermitidoParaStatus(o.status));
   // Fora do Brasil não há Boost: a ocorrência não é oferecida (o servidor também recusa).
   const ocorrencias = ativas.filter((o) => !ocorrenciaForaDoBrasil(o));
   return { ocorrencias, soForaDoBrasil: ativas.length > 0 && ocorrencias.length === 0 };
