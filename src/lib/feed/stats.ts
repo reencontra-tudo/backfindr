@@ -2,6 +2,7 @@
 // Usa a MESMA regra de elegibilidade da leitura do Feed (FEED_ELIGIBILITY_WHERE em query.ts) e a mesma classificação de origem
 // (source = 'public_signal' → sinal público; o resto → usuário). Não lê nada além de contagens: nenhum dado de objeto sai daqui.
 import { query } from '@/lib/db';
+import { ocorrenciaForaDoBrasil } from '@/lib/regiaoBoost';
 import { FEED_ELIGIBILITY_WHERE, FEED_MAX_CANDIDATES, type FeedStatus } from './query';
 
 export interface PorStatus { total: number; lost: number; found: number; stolen: number }
@@ -25,6 +26,13 @@ export const FEED_COUNT_SQL = `
    WHERE ${FEED_ELIGIBILITY_WHERE}
    GROUP BY 1, 2`;
 
+/** Só as linhas com algum dado de coordenada: o Feed tira as comprovadamente fora do Brasil, e a contagem desconta as mesmas. */
+export const FEED_COORDS_SQL = `
+  SELECT (COALESCE(o.source, '') = 'public_signal') AS sinal, o.status AS status, o.latitude, o.longitude, o.location
+    FROM objects o
+   WHERE ${FEED_ELIGIBILITY_WHERE}
+     AND (o.latitude IS NOT NULL OR o.location LIKE '{%')`;
+
 export function montarContagem(rows: Array<{ sinal: boolean; status: string; n: number | string }>): FeedEligibleCounts {
   const usuarios = vazio(), sinais = vazio(), todos = vazio();
   for (const r of rows) {
@@ -37,6 +45,7 @@ export function montarContagem(rows: Array<{ sinal: boolean; status: string; n: 
 }
 
 export async function countFeedEligible(): Promise<FeedEligibleCounts> {
-  const res = await query(FEED_COUNT_SQL);
-  return montarContagem(res.rows);
+  const [res, comCoords] = await Promise.all([query(FEED_COUNT_SQL), query(FEED_COORDS_SQL)]);
+  const fora = comCoords.rows.filter((r: { latitude: unknown; longitude: unknown; location: unknown }) => ocorrenciaForaDoBrasil(r));
+  return montarContagem([...res.rows, ...fora.map((r: { sinal: boolean; status: string }) => ({ sinal: r.sinal, status: r.status, n: -1 }))]);
 }

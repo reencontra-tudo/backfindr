@@ -84,8 +84,8 @@ export default async function ColaboradorPage({ params }: { params: { slug: stri
   const c = resultado.colaborador;
   const links = linksDeCadastro(c.codigoCurto);
   const itens = feed?.itens ?? [];
-  const comCodigo = feed?.comCodigo ?? 0;
-  const delaRegiao = itens.slice(comCodigo);
+  const mostradas = feed?.mostradasDoCodigo ?? 0;
+  const outras = itens.slice(mostradas);
   return (
     <main className="mx-auto max-w-2xl px-4 pb-16 pt-6" data-colaborador-pagina>
       {visitasAtivas() && <RegistroDeVisita slug={c.slug} />}
@@ -102,17 +102,17 @@ export default async function ColaboradorPage({ params }: { params: { slug: stri
 
       <section aria-labelledby="ocorrencias" className="mt-8">
         <h2 id="ocorrencias" className="text-base font-semibold text-white">Ocorrências registradas por esta página</h2>
-        {comCodigo === 0 ? (
+        {mostradas === 0 ? (
           <p className="mt-3 rounded-2xl border border-white/10 p-4 text-sm text-white/60">Ainda não há ocorrências registradas por aqui.</p>
         ) : (
-          <ul className="mt-3 space-y-3">{itens.slice(0, comCodigo).map((it, i) => <CartaoOcorrencia key={it.code} item={it} prioridade={i < 2} />)}</ul>
+          <ul className="mt-3 space-y-3">{itens.slice(0, mostradas).map((it, i) => <CartaoOcorrencia key={it.code} item={it} prioridade={i < 2} />)}</ul>
         )}
       </section>
 
-      {delaRegiao.length > 0 && (
-        <section aria-labelledby="regiao" className="mt-8">
-          <h2 id="regiao" className="text-base font-semibold text-white">Ocorrências na região{c.regiaoCidade ? ` de ${c.regiaoCidade}` : ''}</h2>
-          <ul className="mt-3 space-y-3">{delaRegiao.map((it) => <CartaoOcorrencia key={it.code} item={it} prioridade={false} />)}</ul>
+      {outras.length > 0 && (
+        <section aria-labelledby="outras" className="mt-12 border-t border-white/10 pt-6">
+          <h2 id="outras" className="text-sm font-medium text-white/50">Outras ocorrências no Backfindr</h2>
+          <ul className="mt-3 space-y-2">{outras.map((it) => <CartaoOcorrencia key={it.code} item={it} prioridade={false} compacto />)}</ul>
         </section>
       )}
 

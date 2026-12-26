@@ -2,25 +2,30 @@
 // ficam como estão). Reaproveita a MESMA regra de elegibilidade (FEED_ELIGIBILITY_WHERE: público, sem legado, perdido/achado/roubado, com código QR)
 // e a MESMA lista fixa de campos públicos (toPublicItem). Coordenadas, id do dono e o código do colaborador nunca saem daqui.
 //
-// Ordem: 1) ocorrências cadastradas com o código DESTE colaborador (mais recentes primeiro); 2) ocorrências da região dele (dentro do raio configurado),
-// na mesma ordem do Feed geral (usuário antes de sinal público, com foto antes de sem foto, mais recentes). Sem região ou sem raio: só o grupo 1.
+// Ordem (regra do fundador de 07/12/2026): 1) ocorrências cadastradas com o código DESTE colaborador (mais recentes primeiro); 2) abaixo, como
+// complemento, as demais ocorrências públicas do Backfindr, na ordem do Feed geral; se a página tiver região e raio, as de dentro do raio vêm antes.
+// Ocorrência comprovadamente fora do Brasil não aparece em nenhum dos dois grupos.
 import { maskPersonNames } from '@/lib/privacy/maskPersonNames';
-import { FEED_ELIGIBILITY_WHERE, sourceName, toPublicItem, type FeedItem, type FeedStatus } from '@/lib/feed/query';
+import { ocorrenciaForaDoBrasil } from '@/lib/regiaoBoost';
+import { FEED_ELIGIBILITY_WHERE, FEED_MAX_CANDIDATES, sourceName, toPublicItem, type FeedItem, type FeedStatus } from '@/lib/feed/query';
 import { feedCategoryKey, FEED_CATEGORY_LABELS } from '@/lib/feed/category';
 import { parseLocation, NO_LOCATION_LABEL } from '@/lib/feed/location';
 import { rankFeed } from '@/lib/feed/order';
 import { STATUS_LABELS } from '@/lib/feed/time';
 
+/** Teto de cada grupo na página: o das ocorrências do código e o do complemento (o restante fica no Feed). */
 export const COLAB_FEED_MAX = 24;
-const CANDIDATOS_MAX = 400;
+export const COLAB_COMPLEMENTO_MAX = 24;
 
 type Consulta = (texto: string, params?: unknown[]) => Promise<{ rows: Array<Record<string, unknown>> }>;
 
 export interface RegiaoColaborador { lat: number | null; lng: number | null; raioKm: number | null }
 
 export interface FeedDoColaborador {
-  /** Ocorrências cadastradas com o código do colaborador (grupo 1), seguidas das da região (grupo 2). No máximo COLAB_FEED_MAX. */
+  /** Ocorrências cadastradas com o código do colaborador, seguidas das demais ocorrências públicas (complemento). */
   itens: FeedItem[];
+  /** Quantos dos primeiros `itens` são do código do colaborador; o resto é complemento. */
+  mostradasDoCodigo: number;
   /** Quantas ocorrências do grupo 1 são visíveis (elegíveis): base da indexação. */
   comCodigo: number;
 }
@@ -52,23 +57,24 @@ function paraItem(r: Record<string, unknown>) {
     can_report_found: origin === 'usuario' && (status === 'lost' || status === 'stolen'),
     createdAtMs: created.getTime(), boosted: Boolean(r.boosted),
     doColaborador: Boolean(r.do_colaborador),
-    band: 0, hasPhoto: Boolean(r.photo_url),
+    hasPhoto: Boolean(r.photo_url),
   };
 }
 
 export async function feedDoColaborador(consulta: Consulta, colaboradorId: string, regiao: RegiaoColaborador): Promise<FeedDoColaborador> {
-  const comRegiao = regiaoValida(regiao);
-  const params: unknown[] = [colaboradorId, CANDIDATOS_MAX];
-  let filtroRegiao = 'false';
-  if (comRegiao) {
+  const params: unknown[] = [colaboradorId, FEED_MAX_CANDIDATES];
+  let naRegiao = 'false';
+  if (regiaoValida(regiao)) {
     params.push(regiao.lat, regiao.lng, regiao.raioKm);
-    filtroRegiao = `(o.latitude IS NOT NULL AND o.longitude IS NOT NULL AND ${HAVERSINE_KM('$3::float8', '$4::float8')} <= $5::float8)`;
+    naRegiao = `(o.latitude IS NOT NULL AND o.longitude IS NOT NULL AND ${HAVERSINE_KM('$3::float8', '$4::float8')} <= $5::float8)`;
   }
+  // As do código e as da região vêm primeiro na leitura, para o teto de linhas nunca as deixar de fora.
   const r = await consulta(
-    `SELECT o.qr_code AS code, o.title, o.status, o.category, o.type, o.location AS location_text, o.source, o.created_at,
+    `SELECT o.qr_code AS code, o.title, o.status, o.category, o.type, o.location AS location_text, o.latitude, o.longitude, o.source, o.created_at,
             (o.is_boosted = true AND (o.boost_expires_at IS NULL OR o.boost_expires_at > NOW())) AS boosted,
             CASE WHEN left(o.images->>0, 8) = 'https://' THEN o.images->>0 END AS photo_url,
-            (o.colaborador_id = $1) AS do_colaborador,
+            COALESCE(o.colaborador_id = $1, false) AS do_colaborador,
+            ${naRegiao} AS na_regiao,
             ev.source_url
        FROM objects o
        LEFT JOIN LATERAL (
@@ -78,15 +84,21 @@ export async function feedDoColaborador(consulta: Consulta, colaboradorId: strin
           ORDER BY e.created_at DESC LIMIT 1
        ) ev ON true
       WHERE ${FEED_ELIGIBILITY_WHERE}
-        AND (o.colaborador_id = $1 OR ${filtroRegiao})
-      ORDER BY o.created_at DESC, o.id
+      ORDER BY do_colaborador DESC, na_regiao DESC, o.created_at DESC, o.id
       LIMIT $2`,
     params,
   );
-  const todos = r.rows.map(paraItem);
+  const temRegiao = regiaoValida(regiao);
+  const todos = r.rows
+    .filter((x) => !ocorrenciaForaDoBrasil({ latitude: x.latitude, longitude: x.longitude, location: x.location_text }))
+    .map((x) => ({ ...paraItem(x), band: temRegiao && x.na_regiao !== true ? 1 : 0 }));
   const doColab = todos.filter((x) => x.doColaborador).sort((a, b) => b.createdAtMs - a.createdAtMs || (a.code < b.code ? -1 : 1));
-  const daRegiao = rankFeed(todos.filter((x) => !x.doColaborador));
-  const ordenados = [...doColab, ...daRegiao].slice(0, COLAB_FEED_MAX);
-  // toPublicItem é a lista FIXA de campos públicos do Feed geral: nada além dela (nem doColaborador) sai daqui.
-  return { itens: ordenados.map((x) => toPublicItem(x as unknown as Parameters<typeof toPublicItem>[0])), comCodigo: doColab.length };
+  const doCodigo = doColab.slice(0, COLAB_FEED_MAX);
+  const complemento = rankFeed(todos.filter((x) => !x.doColaborador)).slice(0, COLAB_COMPLEMENTO_MAX);
+  // toPublicItem é a lista FIXA de campos públicos do Feed geral: nada além dela (nem doColaborador, nem coordenadas) sai daqui.
+  return {
+    itens: [...doCodigo, ...complemento].map((x) => toPublicItem(x as unknown as Parameters<typeof toPublicItem>[0])),
+    mostradasDoCodigo: doCodigo.length,
+    comCodigo: doColab.length,
+  };
 }

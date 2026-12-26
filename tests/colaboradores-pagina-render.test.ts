@@ -108,6 +108,22 @@ describe.skipIf(!TEST_DB)('página /colaborador/[slug]', () => {
     expect(html).not.toMatch(/user_id|latitude|longitude|e-mail|telefone/i);
   });
 
+  it('LIGADO: as do código vêm primeiro; as demais ficam abaixo, em seção secundária', async () => {
+    ligar(); await obj('Do grupo', ids['grupo-sp']); await obj('De outra pessoa', null);
+    const html = renderToStaticMarkup((await Pagina({ params: { slug: 'grupo-sp' } })) as never);
+    const [proprias, outras] = html.split('Outras ocorrências no Backfindr');
+    expect(proprias).toContain('Do grupo'); expect(proprias).not.toContain('De outra pessoa');
+    expect(outras).toContain('De outra pessoa'); expect(outras).not.toContain('Do grupo');
+  });
+
+  it('LIGADO: sem ocorrências próprias, o aviso de vazio vem antes do complemento', async () => {
+    ligar(); await obj('De outra pessoa', null);
+    const html = renderToStaticMarkup((await Pagina({ params: { slug: 'grupo-sp' } })) as never);
+    expect(html.indexOf('Ainda não há ocorrências registradas por aqui.')).toBeGreaterThan(-1);
+    expect(html.indexOf('Ainda não há ocorrências registradas por aqui.')).toBeLessThan(html.indexOf('De outra pessoa'));
+    expect((await meta({ params: { slug: 'grupo-sp' } })).robots?.index).toBe(false);   // complemento não torna a página indexável
+  });
+
   it('LIGADO: sem ocorrências mostra o aviso de vazio e continua com os botões', async () => {
     ligar();
     const html = renderToStaticMarkup((await Pagina({ params: { slug: 'grupo-sp' } })) as never);

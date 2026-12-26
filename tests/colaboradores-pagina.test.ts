@@ -12,7 +12,7 @@ const SCHEMA = readFileSync(path.join(__dirname, 'fixtures/feed-schema.sql'), 'u
 const MIGRATION = readFileSync(path.join(__dirname, '../src/db/migrations/026_colaboradores.sql'), 'utf8');
 
 import { carregarColaborador, paginaIndexavel, ehSlugDeTeste, urlSegura, linksDeCadastro, caminhoPagina } from '@/lib/colaboradores/pagina';
-import { feedDoColaborador, COLAB_FEED_MAX, regiaoValida } from '@/lib/colaboradores/feed';
+import { feedDoColaborador, COLAB_FEED_MAX, COLAB_COMPLEMENTO_MAX, regiaoValida } from '@/lib/colaboradores/feed';
 
 describe('regras puras da página', () => {
   it('urlSegura aceita só https sem credenciais', () => {
@@ -105,24 +105,38 @@ describe.skipIf(!TEST_DB)('página, feed do colaborador e sitemap (banco real)',
   });
 
   describe('feed da página', () => {
-    it('primeiro as ocorrências com o código do colaborador (mais recentes primeiro); depois as da região dentro do raio', async () => {
+    it('primeiro as ocorrências com o código; abaixo as demais públicas, com as da região antes quando há raio', async () => {
       const dentro = await novoObjeto({ titulo: 'Dentro do raio, sem código', lat: -23.56, lng: -46.64, criado: '2026-11-10T10:00:00Z' });          // ~1,5 km
       const fora = await novoObjeto({ titulo: 'Fora do raio', lat: -22.9, lng: -43.2, criado: '2026-11-20T10:00:00Z' });                          // Rio, ~360 km
-      const c1 = await novoObjeto({ titulo: 'Com código, antiga', colab: ids['grupo-sp'], lat: -22.9, lng: -43.2, criado: '2026-11-01T10:00:00Z' }); // fora do raio mas COM o código: entra
+      const c1 = await novoObjeto({ titulo: 'Com código, antiga', colab: ids['grupo-sp'], lat: -22.9, lng: -43.2, criado: '2026-11-01T10:00:00Z' });
       const c2 = await novoObjeto({ titulo: 'Com código, recente', colab: ids['grupo-sp'], criado: '2026-11-05T10:00:00Z' });
       const f = await feedDoColaborador(consulta, ids['grupo-sp'], { lat: -23.5505, lng: -46.6333, raioKm: 15 });
-      expect(f.itens.map((i) => i.code)).toEqual([c2.qr_code, c1.qr_code, dentro.qr_code]);
-      expect(f.itens.map((i) => i.code)).not.toContain(fora.qr_code);
+      expect(f.itens.map((i) => i.code)).toEqual([c2.qr_code, c1.qr_code, dentro.qr_code, fora.qr_code]);
+      expect(f.mostradasDoCodigo).toBe(2);
       expect(f.comCodigo).toBe(2);
     });
 
-    it('sem região ou sem raio: só as ocorrências com o código', async () => {
-      await novoObjeto({ titulo: 'Região sem código', lat: -23.56, lng: -46.64 });
-      const c = await novoObjeto({ titulo: 'Com código', colab: ids['sem-regiao'] });
-      for (const r of [{ lat: null, lng: null, raioKm: null }, { lat: -23.5, lng: -46.6, raioKm: null }]) {
-        const f = await feedDoColaborador(consulta, ids['sem-regiao'], r);
-        expect(f.itens.map((i) => i.code)).toEqual([c.qr_code]);
-      }
+    it('colaborador SEM nenhuma ocorrência e sem região: a página mostra as demais públicas', async () => {
+      const a = await novoObjeto({ titulo: 'De ninguém', criado: '2026-11-10T10:00:00Z' });
+      const b = await novoObjeto({ titulo: 'De outro colaborador', colab: ids['grupo-sp'], criado: '2026-11-01T10:00:00Z' });
+      const f = await feedDoColaborador(consulta, ids['sem-regiao'], { lat: null, lng: null, raioKm: null });
+      expect(f.itens.map((i) => i.code)).toEqual([a.qr_code, b.qr_code]);
+      expect(f.mostradasDoCodigo).toBe(0);
+      expect(f.comCodigo).toBe(0);
+    });
+
+    it('comprovadamente fora do Brasil não aparece, nem com o código nem no complemento; sem prova, aparece', async () => {
+      await novoObjeto({ titulo: 'NY com código', colab: ids['grupo-sp'], lat: 40.7128, lng: -74.006 });
+      await novoObjeto({ titulo: 'Lisboa sem código', lat: 38.72, lng: -9.14 });
+      const semCoords = await novoObjeto({ titulo: 'Sem coordenadas', colab: ids['grupo-sp'], local: 'Boston, MA' });
+      const br = await novoObjeto({ titulo: 'Brasil', lat: -23.5, lng: -46.6 });
+      const f = await feedDoColaborador(consulta, ids['grupo-sp'], { lat: null, lng: null, raioKm: null });
+      expect(f.itens.map((i) => i.code)).toEqual([semCoords.qr_code, br.qr_code]);
+      expect(f.comCodigo).toBe(1);
+      const q = await import('@/lib/feed/query'); q.resetFeedCache();
+      expect((await q.getRankedFeed({})).items.map((i) => i.code).sort()).toEqual([semCoords.qr_code, br.qr_code].sort());
+      const { countFeedEligible } = await import('@/lib/feed/stats');
+      expect((await countFeedEligible()).total).toBe(2);
     });
 
     it('mesma elegibilidade do Feed: sem legado, sem privado, sem status fora de perdido/achado/roubado, sem ocorrência sem código QR', async () => {
@@ -137,16 +151,19 @@ describe.skipIf(!TEST_DB)('página, feed do colaborador e sitemap (banco real)',
       expect(f.comCodigo).toBe(1);
     });
 
-    it('ocorrência de OUTRO colaborador não aparece (a menos que esteja na região)', async () => {
-      await novoObjeto({ titulo: 'De outro', colab: ids['sem-regiao'], lat: -22.9, lng: -43.2 });
+    it('ocorrência de OUTRO colaborador nunca conta como própria: só entra no complemento', async () => {
+      const o = await novoObjeto({ titulo: 'De outro', colab: ids['sem-regiao'], lat: -22.9, lng: -43.2 });
       const f = await feedDoColaborador(consulta, ids['grupo-sp'], { lat: -23.5505, lng: -46.6333, raioKm: 15 });
-      expect(f.itens).toEqual([]);
+      expect(f.itens.map((i) => i.code)).toEqual([o.qr_code]);
+      expect([f.mostradasDoCodigo, f.comCodigo]).toEqual([0, 0]);
     });
 
-    it('no máximo COLAB_FEED_MAX itens, e o grupo do código vem inteiro antes', async () => {
+    it('cada grupo tem o seu teto: muitas do código não tiram o complemento', async () => {
       for (let i = 0; i < COLAB_FEED_MAX + 6; i++) await novoObjeto({ titulo: `Com código ${i}`, colab: ids['grupo-sp'], criado: new Date(Date.UTC(2026, 10, 1, 0, i)).toISOString() });
+      for (let i = 0; i < COLAB_COMPLEMENTO_MAX + 3; i++) await novoObjeto({ titulo: `Sem código ${i}` });
       const f = await feedDoColaborador(consulta, ids['grupo-sp'], { lat: -23.5505, lng: -46.6333, raioKm: 15 });
-      expect(f.itens.length).toBe(COLAB_FEED_MAX);
+      expect(f.itens.length).toBe(COLAB_FEED_MAX + COLAB_COMPLEMENTO_MAX);
+      expect(f.mostradasDoCodigo).toBe(COLAB_FEED_MAX);
       expect(f.comCodigo).toBe(COLAB_FEED_MAX + 6);
     });
 
@@ -191,6 +208,9 @@ describe.skipIf(!TEST_DB)('página, feed do colaborador e sitemap (banco real)',
       await novoObjeto({ titulo: 'suspensa', colab: ids['suspenso'] });
       await novoObjeto({ titulo: 'saiu', colab: ids['saiu'] });
       await novoObjeto({ titulo: 'legado (não conta)', colab: ids['sem-regiao'], legado: true });          // só tem ocorrência fora da elegibilidade
+      await pool.query(`UPDATE colaboradores SET verificado_em = NOW() WHERE slug = 'teste-ana'`);
+      await pool.query(`UPDATE colaboradores SET slug = 'so-fora' WHERE slug = 'teste-ana'`);
+      await novoObjeto({ titulo: 'só fora do Brasil', colab: ids['teste-ana'], lat: 40.7128, lng: -74.006 });   // página verificada que não mostra nada próprio
       const r = await paginasDeColaboradorParaSitemap('https://backfindr.com');
       expect(r.map((x) => x.url)).toEqual(['https://backfindr.com/@grupo-sp']);
     });
