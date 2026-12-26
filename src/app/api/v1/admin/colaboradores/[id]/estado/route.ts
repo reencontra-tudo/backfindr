@@ -5,7 +5,7 @@ import { mudarEstado, type AcaoDeEstado } from '@/lib/colaboradores/admin';
 import { ehResposta, guardaAdmin, lerCorpo, SEM_CACHE, UUID } from '@/lib/colaboradores/rotaAdmin';
 
 export const dynamic = 'force-dynamic';
-const STATUS = { NAO_ENCONTRADO: 404, INTERNO: 409, TRANSICAO_INVALIDA: 409, MOTIVO_OBRIGATORIO: 400 } as const;
+const STATUS = { NAO_ENCONTRADO: 404, INTERNO: 409, TRANSICAO_INVALIDA: 409, MOTIVO_OBRIGATORIO: 400, SEM_VAGA: 409 } as const;
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const g = await guardaAdmin(req); if (ehResposta(g)) return g;
@@ -15,6 +15,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const client = await getClient();
   try {
     const r = await mudarEstado(client, params.id, b.acao as AcaoDeEstado, g.adminId, typeof b.motivo === 'string' ? b.motivo : null);
+    if (!r.ok && r.erro === 'SEM_VAGA') return NextResponse.json({ ...r, erro: 'Não há vaga: o limite de colaboradores ativos foi atingido.' }, { status: 409, headers: SEM_CACHE });
     return r.ok ? NextResponse.json(r, { headers: SEM_CACHE }) : NextResponse.json(r, { status: STATUS[r.erro], headers: SEM_CACHE });
   } catch (e) { console.error('[colaboradores] mudança de estado falhou', e instanceof Error ? e.message : 'erro'); return NextResponse.json({ ok: false, erro: 'Não foi possível concluir agora.' }, { status: 500, headers: SEM_CACHE }); }
   finally { client.release(); }
