@@ -636,7 +636,7 @@ export default function HomePage({ extra }: { extra?: ReactNode } = {}) {
                 <span className="text-3xl mb-4">🙌</span>
                 <h3 className="text-base font-bold text-white mb-2">Encontrei algo</h3>
                 <p className="text-sm text-white/45 leading-relaxed flex-1 mb-5">
-                  Devolva com segurança, sem expor seu contato.
+                  Avise o dono e ajude a devolver o que achou.
                 </p>
                 <Link
                   href="/flow/found"
@@ -896,7 +896,7 @@ export default function HomePage({ extra }: { extra?: ReactNode } = {}) {
                 Encontrou algo e não sabe o que fazer?
               </h2>
               <p className="mx-auto mb-8 max-w-lg text-base leading-relaxed text-white/45">
-                A Backfindr ajuda você a devolver com segurança, sem expor seu número e sem improviso. O dono pode já estar procurando agora.
+                A Backfindr ajuda você a devolver o que achou, sem improviso. O dono pode já estar procurando agora.
               </p>
               <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
                 <Link

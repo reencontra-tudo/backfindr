@@ -13,7 +13,7 @@ export const SECTIONS_ORIGINAIS = [
     items: [
       {
         q: 'O que é o Backfindr?',
-        a: 'O Backfindr é uma plataforma de recuperação de objetos perdidos. Você registra seus itens, recebe um QR Code único para cada um, e quando alguém encontrar e escanear o código, você é notificado imediatamente — sem expor seus dados pessoais.',
+        a: 'O Backfindr é uma plataforma de recuperação de objetos perdidos. Você registra seus itens, recebe um QR Code único para cada um, e quando alguém encontrar e escanear o código, você é notificado imediatamente.',
       },
       {
         q: 'Preciso instalar algum aplicativo?',
