@@ -371,6 +371,8 @@ Estrutura de governança do produto instituída em 29/06/2026.
 
 ## 17. PRIORIDADES ABERTAS (atualizado em 26/10/2026)
 
+- **Fila de postagem social (Telegram) DESLIGADA (28/12/2026, SOCIAL-01):** `SOCIAL_QUEUE_ATIVA = false` em `src/lib/socialQueueConfig.ts`; `src/lib/socialPost.ts` sai sem consultar o banco; o link «Social Auto» do menu admin continua VISÍVEL (decisão de 28/12). Código, página e rotas preservados; tabelas `social_settings`/`social_posts` não existem e não devem ser criadas enquanto desligada. Como religar: DECISOES.md, SOCIAL-01.
+
 - **Aviso de objeto parecido (25/12/2026; Etapa 1 MESCLADA e em produção em 26/12/2026, PR #261, `5de78ce`, DUP-01):** `src/lib/similarObjects.ts` avisa por descrição parecida e título×descrição (≥ 0,60), com dicionário curto de sinônimos (`SINONIMOS_DO_AVISO`; para acrescentar um par, inclua também um caso em `tests/objects-similar.test.ts`). Só avisa; só do próprio usuário e da mesma categoria. Medição das escolhas: eventos PostHog `aviso_parecido_exibido` e `aviso_parecido_escolha` (sem texto). Etapas 2 (sinal «possível duplicata» no admin), 3 (arquivar uma das duas) e fotos: ADIADAS até haver dados de `aviso_parecido_exibido` e `aviso_parecido_escolha`.
 
 > ~~Título anterior: «17. PRIORIDADES ABERTAS (29/06/2026 — fonte única de verdade)»~~ — **SUPERADO em 26/10/2026**: as pendências que dependem do Marcos estão no quadro privado "Central M2RPrime — Pendências" (fonte única desde 03/10/2026); este §17 registra o estado técnico do produto.
