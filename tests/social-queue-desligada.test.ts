@@ -1,4 +1,4 @@
-// SOCIAL-01 (28/12/2026): fila de postagem social desligada por uma constante fixa. Sem banco: o acesso ao banco é um espião.
+// SOCIAL-01 (28/12/2026): fila de postagem social desligada por uma constante fixa; o link «Social Auto» do admin continua visível. Sem banco: o acesso ao banco é um espião.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync } from 'fs';
 import path from 'path';
@@ -26,7 +26,7 @@ async function carregar(ativa: boolean, settings: Record<string, string> = {}, p
 
 afterEach(() => { vi.doUnmock('@/lib/db'); vi.doUnmock('@/lib/socialQueueConfig'); vi.restoreAllMocks(); });
 
-describe('SOCIAL-01: fila social DESLIGADA (o que vai para produção)', () => {
+describe('SOCIAL-01: fila social DESLIGADA, link visível (o que vai para produção)', () => {
   it('a constante entregue é false, fixa e sem dependência (nada de banco nem variável de ambiente)', () => {
     const t = ler('src/lib/socialQueueConfig.ts');
     expect(t).toMatch(/export const SOCIAL_QUEUE_ATIVA: boolean = false;/);
@@ -46,21 +46,14 @@ describe('SOCIAL-01: fila social DESLIGADA (o que vai para produção)', () => {
     expect(query).not.toHaveBeenCalled();
   });
 
-  it('o menu do admin e o painel de marketing só mostram o link /admin/social-posts quando a constante está ligada', () => {
+  it('o link «Social Auto» CONTINUA visível: menu e painel de marketing não dependem da constante (decisão de 28/12)', () => {
     for (const f of ['src/app/admin/layout.tsx', 'src/app/admin/marketing/page.tsx']) {
       const t = ler(f);
-      expect(t, f).toContain("import { SOCIAL_QUEUE_ATIVA } from '@/lib/socialQueueConfig'");
-      const i = t.indexOf("'/admin/social-posts'");
-      expect(i, f).toBeGreaterThan(-1);
-      expect(t.slice(Math.max(0, i - 260), i), f).toContain('SOCIAL_QUEUE_ATIVA ? [');   // o item está dentro do condicional
-      expect(t.match(/\/admin\/social-posts/g)!.length, f).toBe(1);                       // e não há outro link solto
+      expect(t, f).toContain("'/admin/social-posts'");
+      expect(t, f).toContain("Social Auto");
+      expect(t, f).not.toContain('SOCIAL_QUEUE_ATIVA');   // link incondicional, como antes
+      expect(t, f).not.toContain('socialQueueConfig');
     }
-  });
-
-  it('nenhum outro arquivo de interface (src/app, src/components) aponta para /admin/social-posts', () => {
-    const { execSync } = require('child_process');
-    const achados = execSync(`grep -rln "admin/social-posts" src --include=*.tsx --include=*.ts || true`, { cwd: path.join(__dirname, '..') }).toString().trim().split('\n').filter(Boolean).sort();
-    expect(achados).toEqual(['src/app/admin/layout.tsx', 'src/app/admin/marketing/page.tsx']);
   });
 
   it('o código NÃO foi apagado: página, rotas, migração e funções continuam no repositório', () => {
