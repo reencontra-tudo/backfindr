@@ -13,6 +13,7 @@ import {
 import { useAuthStore } from '@/hooks/useAuth';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import AvisoInterruptores from '@/components/colaboradores/AvisoInterruptores';
+import { SOCIAL_QUEUE_ATIVA } from '@/lib/socialQueueConfig';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -82,7 +83,8 @@ const NAV = [
       { href: '/admin/marketing/leads',      icon: Users,  label: 'Leads',       badge: null, superOnly: false },
       { href: '/admin/marketing/automacao',  icon: Zap,    label: 'Automação',   badge: null, superOnly: false },
       { href: '/admin/marketing/reativacao', icon: Mail,   label: 'Reativação',  badge: null, superOnly: false },
-      { href: '/admin/social-posts',         icon: Send,   label: 'Social Auto', badge: null, superOnly: false },
+      // «Social Auto» some do menu enquanto a fila está desligada (SOCIAL-01); a página do Social Auto continua existindo.
+      ...(SOCIAL_QUEUE_ATIVA ? [{ href: '/admin/social-posts',         icon: Send,   label: 'Social Auto', badge: null, superOnly: false }] : []),
       { href: '/admin/emails',               icon: Mail,   label: 'E-mails',     badge: null, superOnly: false },
       { href: '/admin/marketing/brand',       icon: Palette,        label: 'Brand Book',  badge: null, superOnly: true  },
       { href: '/admin/comunidade',              icon: MessageSquare,  label: 'Comunidade',  badge: null, superOnly: true  },

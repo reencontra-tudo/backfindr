@@ -1,5 +1,6 @@
 import { query } from '@/lib/db';
 import { enderecoPublico } from '@/lib/publicLocation';
+import { SOCIAL_QUEUE_ATIVA } from '@/lib/socialQueueConfig';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 export interface SocialPostObject {
@@ -68,6 +69,8 @@ export function buildPostText(obj: SocialPostObject, template: string, appUrl: s
 
 // ─── Enfileirar posts para todos os canais ativos ─────────────────────────────
 export async function enqueueSocialPosts(obj: SocialPostObject): Promise<void> {
+  // Fila desligada (SOCIAL-01): sai antes de qualquer consulta ao banco. O cadastro do objeto não é afetado.
+  if (!SOCIAL_QUEUE_ATIVA) return;
   try {
     // Objetos protegidos (QR preventivo) não são postados nas redes sociais —
     // o usuário ainda tem o objeto, não há ocorrência pública a divulgar.
@@ -111,6 +114,8 @@ export async function enqueueSocialPosts(obj: SocialPostObject): Promise<void> {
 
 // ─── Processar fila — chamado pelo cron ou manualmente ───────────────────────
 export async function processSocialQueue(): Promise<{ processed: number; errors: number }> {
+  // Fila desligada (SOCIAL-01): nada a processar e nenhuma consulta ao banco.
+  if (!SOCIAL_QUEUE_ATIVA) return { processed: 0, errors: 0 };
   let processed = 0;
   let errors = 0;
 

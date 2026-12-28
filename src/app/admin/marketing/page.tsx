@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { SOCIAL_QUEUE_ATIVA } from '@/lib/socialQueueConfig';
 import {
   Users, Zap, Mail, TrendingUp, ArrowRight,
   Activity, Target, CheckCircle2, Clock
@@ -62,7 +63,8 @@ export default function MarketingPage() {
       iconColor: 'text-teal-400',
       stat: stats ? `${stats.emails_enviados} enviados` : '—',
     },
-    {
+    // «Social Auto» some do painel enquanto a fila está desligada (SOCIAL-01).
+    ...(SOCIAL_QUEUE_ATIVA ? [{
       href: '/admin/social-posts',
       icon: Activity,
       label: 'Social Auto',
@@ -70,7 +72,7 @@ export default function MarketingPage() {
       color: 'from-orange-500/20 to-orange-600/10 border-orange-500/20',
       iconColor: 'text-orange-400',
       stat: '→ Social Posts',
-    },
+    }] : []),
   ];
 
   const StatusDot = ({ online }: { online: boolean | null }) => (
