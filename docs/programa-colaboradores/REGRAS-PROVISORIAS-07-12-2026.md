@@ -55,8 +55,8 @@ Ponto em aberto notado no levantamento: «fraude comprovada» ainda não tem def
 | Divergência | Onde | Antes de quê |
 |---|---|---|
 | **Quem saiu não consegue pedir saque** | `src/lib/colaboradores/saque.ts` (`solicitarSaque` exige estado «ativo») | **OBRIGATÓRIO antes de qualquer saque** |
-| CPF e residência no Brasil não são exigidos | `src/lib/colaboradores/inscricao.ts` | Abertura pública e saques |
-| CNPJ aceito nos dados de pagamento; MEI não identificado | `src/lib/colaboradores/pagamento.ts` | Abertura pública e saques |
+| A inscrição não pede CPF (só os dados de pagamento, no saque); conta no Brasil e residência não são conferidas | `src/lib/colaboradores/inscricao.ts` | Abertura pública e saques |
+| ~~CNPJ aceito nos dados de pagamento~~ **Corrigido em 07/12/2026:** documento e chave PIX de CNPJ são recusados. Continua: MEI não é identificado (um MEI pode informar o próprio CPF) | `src/lib/colaboradores/pagamento.ts` | Abertura pública e saques |
 | A exclusão pelo admin cancela todo o saldo, por qualquer motivo | `src/lib/colaboradores/admin.ts` (`mudarEstado`) | Abertura pública e saques |
 | Sem aviso prévio de 30 dias | `src/lib/colaboradores/admin.ts` (`definirRegra`) | Abertura pública e saques |
 | O prazo de saque definido no admin não tem efeito (10 dias fixos) | `src/lib/colaboradores/saque.ts` e `painel.ts` | Abertura pública e saques |
