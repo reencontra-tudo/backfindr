@@ -15,6 +15,9 @@ export const LIMIARES = {
   ocorrencias_24h: 20,                       // 20 ou mais ocorrências com o código em 24 h
 } as const;
 
+/** Prazo do ADMIN para analisar uma comissão retida (decisão de 20/12/2026). Vencido, NADA é liberado nem cancelado sozinho. */
+export const PRAZO_ANALISE_DIAS = 14;
+
 export type TipoDeSinal = 'pagador_igual_colaborador' | 'pagador_repetido' | 'contas_novas_com_codigo' | 'pico_de_ocorrencias';
 
 /** Normaliza e-mail para COMPARAR (minúsculas; sem `+etiqueta`; sem pontos no começo do endereço do Gmail). Nunca é gravado. */
@@ -32,7 +35,8 @@ export function emailNormalizado(email: unknown): string | null {
 async function gravarSinal(tx: Transacao, s: { colaboradorId: string; tipo: TipoDeSinal; pagamentoRef?: string | null; bloqueia: boolean; detalhe: Record<string, unknown>; chave: string }): Promise<boolean> {
   const r = await tx.query(
     `INSERT INTO colaborador_sinais (colaborador_id, tipo, pagamento_ref, bloqueia, detalhe, chave) VALUES ($1,$2,$3,$4,$5::jsonb,$6) ON CONFLICT (chave) DO NOTHING RETURNING id`,
-    [s.colaboradorId, s.tipo, s.pagamentoRef ?? null, s.bloqueia, JSON.stringify(s.detalhe), s.chave],
+    // Só a retenção de compra tem prazo de análise; o prazo fica gravado no próprio sinal.
+    [s.colaboradorId, s.tipo, s.pagamentoRef ?? null, s.bloqueia, JSON.stringify(s.bloqueia ? { ...s.detalhe, analise_ate: new Date(Date.now() + PRAZO_ANALISE_DIAS * 86_400_000).toISOString() } : s.detalhe), s.chave],
   );
   return r.rows.length > 0;
 }
@@ -75,7 +79,8 @@ export async function avaliarColaborador(tx: Transacao, colaboradorId: string, a
 
 export async function listarSinais(consulta: Consulta, estado = 'aberto') {
   const r = await consulta(
-    `SELECT s.id, s.tipo, s.pagamento_ref, s.bloqueia, s.detalhe, s.estado, s.criado_em, s.decidido_em, s.motivo, c.slug, c.nome
+    `SELECT s.id, s.tipo, s.pagamento_ref, s.bloqueia, s.detalhe - 'analise_ate' AS detalhe, s.estado,
+            CASE WHEN s.bloqueia THEN COALESCE((s.detalhe->>'analise_ate')::timestamptz, s.criado_em + interval '14 days') END AS analise_ate, s.criado_em, s.decidido_em, s.motivo, c.slug, c.nome
        FROM colaborador_sinais s JOIN colaboradores c ON c.id = s.colaborador_id WHERE s.estado = $1 ORDER BY s.criado_em ASC LIMIT 200`, [estado]);
   return r.rows;
 }
