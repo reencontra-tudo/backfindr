@@ -114,6 +114,9 @@ export async function PATCH(
       found_pending_confirmation,
     } = body;
 
+    // Fotos só mudam pelas rotas /images (limite, bloqueio de legado e retenção do que é removido).
+    if (images !== undefined) return errorResponse('As fotos não são alteradas por aqui. Use a área de fotos da edição.', 400);
+
     if (status && !OWNER_SETTABLE_STATUSES.includes(status)) {
       return errorResponse(`Status inválido. Permitidos: ${OWNER_SETTABLE_STATUSES.join(', ')}`, 400);
     }
