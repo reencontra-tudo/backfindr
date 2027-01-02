@@ -9,7 +9,7 @@ interface Minha {
   verificacao: { codigo: string; estado: string; canalUrl: string; motivo: string | null } | null;
 }
 
-interface Ocorrencia { code: string; title: string; status_label: string; category_label: string; created_at: string; visivel_no_feed: boolean }
+interface Ocorrencia { tipo_label: string | null; category_label: string; location_label: string; created_at: string; situacao_label: string; ampliou_alcance: boolean }
 interface Painel {
   ocorrencias: Ocorrencia[];
   saldo: { pendenteCentavos: number; disponivelCentavos: number; totalCentavos: number } | null;
@@ -92,15 +92,15 @@ export default function PainelColaborador() {
         <h2 id="ocorrencias" className="text-base font-semibold text-white">Ocorrências cadastradas pelo seu link</h2>
         {painel && painel.ocorrencias.length > 0 ? (
           <ul className="mt-2 divide-y divide-white/10">
-            {painel.ocorrencias.map((o) => (
-              <li key={o.code} className="py-2">
-                <p className="break-words text-white">{o.title}</p>
-                <p className="text-xs text-white/50">{o.status_label} · {o.category_label} · {new Date(o.created_at).toLocaleDateString('pt-BR')}{o.visivel_no_feed ? '' : ' · fora do Feed'}</p>
+            {painel.ocorrencias.map((o, i) => (
+              <li key={i} className="py-2">
+                <p className="break-words text-white">{o.category_label} · {o.tipo_label ?? 'tipo não registrado'}</p>
+                <p className="break-words text-xs text-white/50">{o.location_label} · {new Date(o.created_at).toLocaleDateString('pt-BR')} · {o.situacao_label} · {o.ampliou_alcance ? 'com ampliar alcance' : 'sem ampliar alcance'}</p>
               </li>
             ))}
           </ul>
         ) : <p className="mt-1 text-white/60">Ainda não há ocorrências cadastradas com o seu link.</p>}
-        <p className="mt-2 text-xs text-white/40">Você vê apenas o que já aparece publicamente: sem nome, e-mail, telefone ou outros dados de quem cadastrou.</p>
+        <p className="mt-2 text-xs text-white/40">Resumo para conferir a divulgação: sem título, foto, descrição, local exato, nome, e-mail ou telefone de quem cadastrou.</p>
       </section>
 
       <section className="rounded-2xl border border-white/10 p-4" aria-labelledby="verificacao">
