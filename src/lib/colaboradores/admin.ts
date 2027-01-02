@@ -8,17 +8,18 @@ export const adminAtivo = (env: Record<string, string | undefined> = process.env
 export { auditar } from './auditoria';
 import { auditar } from './auditoria';
 
-export type AcaoDeEstado = 'suspender' | 'reativar' | 'excluir';
+export type AcaoDeEstado = 'suspender' | 'reativar' | 'excluir' | 'encerrar';
 export type ResultadoEstado = { ok: true; estado: string; saldoCancelado?: number } | { ok: false; erro: 'NAO_ENCONTRADO' | 'INTERNO' | 'TRANSICAO_INVALIDA' | 'MOTIVO_OBRIGATORIO' };
 
 const TRANSICOES: Record<AcaoDeEstado, { de: string[]; para: string; motivoObrigatorio: boolean }> = {
   suspender: { de: ['ativo'], para: 'suspenso', motivoObrigatorio: true },
+  encerrar: { de: ['ativo', 'suspenso', 'saiu', 'fila'], para: 'encerrado', motivoObrigatorio: true }, // encerrado SEM fraude: o saldo fica
   reativar: { de: ['suspenso', 'saiu'], para: 'ativo', motivoObrigatorio: false },
-  excluir: { de: ['ativo', 'suspenso', 'saiu'], para: 'excluido', motivoObrigatorio: true },
+  excluir: { de: ['ativo', 'suspenso', 'saiu', 'encerrado'], para: 'excluido', motivoObrigatorio: true },
 };
 
-/** Suspender, reativar ou EXCLUIR (por transgressão: POLÍTICA §6). Excluir cancela o saldo não pago se `exclusao_cancela_saldo` = sim (sujeito a parecer jurídico). */
-export async function mudarEstado(tx: Transacao, colaboradorId: string, acao: AcaoDeEstado, adminId: string, motivoBruto: string | null): Promise<ResultadoEstado> {
+/** Suspender, reativar, ENCERRAR sem fraude ou EXCLUIR (por transgressão: POLÍTICA §6). O saldo só é cancelado se o admin declarar FRAUDE COMPROVADA ao excluir (decisões de 07 e 20/12/2026). */
+export async function mudarEstado(tx: Transacao, colaboradorId: string, acao: AcaoDeEstado, adminId: string, motivoBruto: string | null, opcoes: { fraudeComprovada?: boolean } = {}): Promise<ResultadoEstado> {
   const t = TRANSICOES[acao]; const motivo = motivoBruto ? semControleTexto(motivoBruto).slice(0, 500) : null;
   if (t.motivoObrigatorio && !motivo) return { ok: false, erro: 'MOTIVO_OBRIGATORIO' };
   await tx.query('BEGIN');
@@ -29,7 +30,8 @@ export async function mudarEstado(tx: Transacao, colaboradorId: string, acao: Ac
     const antes = String(c.rows[0].estado);
     if (!t.de.includes(antes)) { await tx.query('ROLLBACK'); return { ok: false, erro: 'TRANSICAO_INVALIDA' }; }
     let cancelado = 0;
-    if (acao === 'excluir') {
+    const fraude = acao === 'excluir' && opcoes.fraudeComprovada === true;
+    if (fraude) {
       const cfg = await tx.query(`SELECT valor FROM programa_config WHERE chave = 'exclusao_cancela_saldo' AND vigente_desde <= now() ORDER BY vigente_desde DESC LIMIT 1`);
       if (String(cfg.rows[0]?.valor ?? 'sim') === 'sim') {
         // Pedido de saque aberto é recusado (o valor volta ao livro) e, em seguida, todo o saldo não pago é cancelado.
@@ -48,7 +50,7 @@ export async function mudarEstado(tx: Transacao, colaboradorId: string, acao: Ac
       }
     }
     await tx.query(`UPDATE colaboradores SET estado = $2, atualizado_em = now() WHERE id = $1`, [colaboradorId, t.para]);
-    await auditar(tx, { ator: adminId, acao: `colaborador_${acao}`, alvoTipo: 'colaborador', alvoId: colaboradorId, antes: { estado: antes }, depois: { estado: t.para, saldoCanceladoCentavos: cancelado || undefined }, motivo });
+    await auditar(tx, { ator: adminId, acao: `colaborador_${acao}`, alvoTipo: 'colaborador', alvoId: colaboradorId, antes: { estado: antes }, depois: { estado: t.para, ...(acao === 'excluir' ? { fraudeComprovada: fraude } : {}), saldoCanceladoCentavos: cancelado || undefined }, motivo });
     await tx.query('COMMIT');
     return { ok: true, estado: t.para, ...(cancelado ? { saldoCancelado: cancelado } : {}) };
   } catch (e) {
