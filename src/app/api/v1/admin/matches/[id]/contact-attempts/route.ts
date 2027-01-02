@@ -19,9 +19,9 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   try {
     const result = await query(
       `SELECT sca.id, sca.object_id, sca.channel, sca.status, sca.notes, sca.attempted_at,
-              u.name AS contacted_by_name
+              CASE WHEN u.id IS NULL THEN 'Conta excluída' ELSE u.name END AS contacted_by_name
        FROM signal_contact_attempts sca
-       JOIN users u ON u.id = sca.contacted_by
+       LEFT JOIN users u ON u.id = sca.contacted_by
        WHERE sca.match_id = $1
        ORDER BY sca.attempted_at DESC`,
       [params.id]
