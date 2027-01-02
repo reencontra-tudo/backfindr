@@ -14,6 +14,7 @@ import { cabeMaisImeis, categoriaAceitaImei, MSG_LIMITE_IMEI, salvarImeisDoObjet
 import { enqueueSocialPosts } from '@/lib/socialPost';
 import { Events } from '@/lib/events';
 import { SYSTEM_ACCOUNT_ID } from '@/lib/systemAccount';
+import { MAX_FOTOS, MSG_BLOQUEIO_LEGADO, MSG_LIMITE_FOTOS } from '@/lib/fotos';
 import { findSimilarObjects, SIMILAR_OBJECT_ERROR } from '@/lib/similarObjects';
 import { colaboradoresAtivo } from '@/lib/colaboradores/rota';
 import { resolverColaborador, CODIGO_COLABORADOR_INVALIDO, MENSAGEM_CODIGO_INVALIDO, type ColaboradorResolvido } from '@/lib/colaboradores/codigo';
@@ -210,6 +211,13 @@ export async function POST(request: NextRequest) {
 
     if (!title || (!type && !category)) {
       return successResponse({ detail: 'Title and type/category are required' }, 400);
+    }
+
+    // Fotos mandadas junto da criação seguem as mesmas regras das rotas /images (limite e bloqueio de conta antiga). O cadastro pela tela envia depois.
+    if (Array.isArray(images) && images.length > 0) {
+      if (images.length > MAX_FOTOS) return errorResponse(MSG_LIMITE_FOTOS, 400);
+      const dono = await query('SELECT is_legacy FROM users WHERE id = $1', [payload.sub]);
+      if (dono.rows[0]?.is_legacy === true) return errorResponse(MSG_BLOQUEIO_LEGADO, 403);
     }
 
     // ── IMEI (celular e eletrônico): campo próprio, cifrado e com hash; nunca vai para `category_fields` nem para o texto do objeto ──

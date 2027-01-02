@@ -14,6 +14,8 @@ export async function GET(req: NextRequest) {
     if (!TEXTO.test(v)) return NextResponse.json({ ok: false, erro: `Filtro «${campo}» inválido.` }, { status: 400, headers: SEM_CACHE });
     valores.push(v); filtros.push(`${campo} = $${valores.length}`);
   }
+  // A tabela também guarda a retenção de fotos removidas (FOTO-01); elas só aparecem aqui se pedidas pelo filtro, para a tela do programa não mudar.
+  if (!p.get('acao') && !p.get('alvo_tipo') && !p.get('alvo_id')) filtros.push(`acao <> 'foto_removida'`);
   try {
     const r = await query(`SELECT id, ator_id, acao, alvo_tipo, alvo_id, antes, depois, motivo, criado_em FROM auditoria ${filtros.length ? 'WHERE ' + filtros.join(' AND ') : ''} ORDER BY criado_em DESC LIMIT 200`, valores);
     return NextResponse.json({ ok: true, auditoria: r.rows }, { headers: SEM_CACHE });

@@ -10,6 +10,7 @@ import { getCategoryFieldConfig } from '@/config/categoryFields';
 import { camposAlterados } from '@/lib/camposEspecificos';
 import CampoImei, { imeisInvalidos } from '@/components/ui/CampoImei';
 import { LocationPicker } from '@/components/ui/LocationPicker';
+import FotosDaOcorrencia from '@/components/FotosDaOcorrencia';
 import type { RegisteredObject, ObjectCategory, ObjectStatus } from '@/types';
 
 const CATEGORY_OPTIONS: { value: ObjectCategory; label: string; emoji: string }[] = [
@@ -209,6 +210,9 @@ export default function EditObjectPage() {
             />
           </div>
         </div>
+
+        {/* Fotos: cada inclusão ou remoção vale na hora (não depende do botão Salvar) */}
+        <FotosDaOcorrencia objectId={id} />
 
         {/* Campos específicos da categoria (todas, menos documento e as sem campos): o titular pode completar ou corrigir marca, modelo, IMEI, placa, espécie… */}
         {category !== 'document' && getCategoryFieldConfig(category) && (
