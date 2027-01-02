@@ -12,7 +12,7 @@ vi.mock('@/lib/emailSend', () => ({
 vi.mock('@/lib/db', () => ({
   query: vi.fn(async (sql: string) => {
     if (/FROM users WHERE id/.test(sql)) return { rows: [{ id: 'u1', email: 'a@b.c', name: 'Teste', plan: 'free' }] };
-    if (/FROM objects WHERE id/.test(sql)) return { rows: [{ id: 'o1', title: 'Obj' }] };
+    if (/FROM objects WHERE id/.test(sql)) return { rows: [{ id: 'o1', title: 'Obj', status: 'lost' }] };
     if (/payment_settings/.test(sql)) return { rows: [{ value: 'true' }] };
     return { rows: [], rowCount: 0 };
   }),

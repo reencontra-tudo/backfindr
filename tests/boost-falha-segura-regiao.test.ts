@@ -50,8 +50,8 @@ import { GET as previaAvisos, POST as enviarAvisos } from '@/app/api/v1/admin/bo
 
 const USUARIO = '11111111-1111-4111-8111-111111111111';
 const OBJETO = '22222222-2222-4222-8222-222222222222';
-const BRASIL = { id: OBJETO, title: 'Chave', latitude: '-23.55', longitude: '-46.63', location: 'Centro, São Paulo' };
-const FORA = { id: OBJETO, title: 'Keys', latitude: '40.71', longitude: '-74.00', location: 'New York, United States' };
+const BRASIL = { id: OBJETO, title: 'Chave', status: 'lost', latitude: '-23.55', longitude: '-46.63', location: 'Centro, São Paulo' };
+const FORA = { id: OBJETO, title: 'Keys', status: 'lost', latitude: '40.71', longitude: '-74.00', location: 'New York, United States' };
 
 const req = (url: string, corpo?: unknown) => new NextRequest(`http://localhost${url}`, {
   method: corpo ? 'POST' : 'GET', headers: { 'content-type': 'application/json', authorization: 'Bearer t' }, ...(corpo ? { body: JSON.stringify(corpo) } : {}),
@@ -152,7 +152,7 @@ describe('fora do Brasil o servidor não cobra nem ativa', () => {
   });
 
   it('localização desconhecida: checkout como antes', async () => {
-    st.objeto = { latitude: null, longitude: null, location: null };
+    st.objeto = { status: 'lost', latitude: null, longitude: null, location: null };
     expect((await pedirCheckout()).status).toBe(200); expect(st.preferencias).toHaveLength(1);
   });
 

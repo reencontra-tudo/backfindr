@@ -5,6 +5,7 @@ import { verifyToken, extractTokenFromHeader } from '@/lib/jwt';
 import { successResponse, errorResponse, internalErrorResponse } from '@/lib/response';
 import { APP_URL } from '@/lib/constants';
 import { ocorrenciaForaDoBrasil, MSG_BOOST_FORA_DO_BRASIL } from '@/lib/regiaoBoost';
+import { boostPermitidoParaStatus, MSG_BOOST_STATUS_INVALIDO, CODIGO_BOOST_STATUS_INVALIDO } from '@/lib/boostStatus';
 import { getBoostPrices } from '@/lib/boostPrecos';
 import { boostAlertaAreaVendaAtivo } from '@/lib/boostCopy';
 import { exigirAceiteBoost, vincularPreferenciaAoAceite } from '@/lib/legal/aceiteBoost';
@@ -73,13 +74,16 @@ export async function POST(req: NextRequest) {
 
     // Verificar se o objeto pertence ao usuário
     const objResult = await query(
-      `SELECT id, title, latitude, longitude, location FROM objects WHERE id = $1 AND user_id = $2`,
+      `SELECT id, title, status, latitude, longitude, location FROM objects WHERE id = $1 AND user_id = $2`,
       [object_id, payload.sub]
     );
     if (objResult.rows.length === 0) return errorResponse('Objeto não encontrado', 404);
 
     // Ocorrência comprovadamente fora do Brasil: sem Boost (nem cobrança, nem ativação de teste).
     if (ocorrenciaForaDoBrasil(objResult.rows[0])) return errorResponse(MSG_BOOST_FORA_DO_BRASIL, 403);
+
+    // Boost só para perdido e roubado (decisão de 20/12/2026): protegido, achado e os demais status são recusados ANTES de qualquer cobrança, linha em `boosts` ou preferência de pagamento.
+    if (!boostPermitidoParaStatus(objResult.rows[0].status)) return NextResponse.json({ detail: MSG_BOOST_STATUS_INVALIDO, codigo: CODIGO_BOOST_STATUS_INVALIDO }, { status: 403 });
 
     const prices = await getBoostPrices();
     const amount = prices[type];

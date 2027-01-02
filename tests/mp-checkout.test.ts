@@ -4,7 +4,7 @@ import { NextRequest } from 'next/server';
 
 const st = vi.hoisted(() => ({ donoDoObjeto: true, sqls: [] as string[], params: [] as unknown[][], preferencias: [] as unknown[] }));
 vi.mock('@/lib/jwt', () => ({ verifyToken: (t: string) => (t === 'ruim' ? null : { sub: t }) }));
-vi.mock('@/lib/db', () => ({ query: vi.fn(async (sql: string, params: unknown[] = []) => { st.sqls.push(sql); st.params.push(params); return { rows: st.donoDoObjeto ? [{ '?column?': 1 }] : [] }; }) }));
+vi.mock('@/lib/db', () => ({ query: vi.fn(async (sql: string, params: unknown[] = []) => { st.sqls.push(sql); st.params.push(params); return { rows: st.donoDoObjeto ? [{ '?column?': 1, status: 'lost' }] : [] }; }) }));
 vi.mock('mercadopago', () => ({
   MercadoPagoConfig: class { constructor(_: unknown) {} },
   Preference: class { async create(a: { body: unknown }) { st.preferencias.push(a.body); return { id: 'p', init_point: 'https://x', sandbox_init_point: 'https://y' }; } },

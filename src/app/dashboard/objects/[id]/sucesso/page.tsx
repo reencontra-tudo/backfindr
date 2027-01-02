@@ -12,6 +12,7 @@ import {
 import { toast } from 'sonner';
 import { objectsApi } from '@/lib/api';
 import { ocorrenciaForaDoBrasil, MSG_BOOST_FORA_DO_BRASIL } from '@/lib/regiaoBoost';
+import { boostPermitidoParaStatus } from '@/lib/boostStatus';
 import QrCodeImagem from '@/components/QrCodeImagem';
 import { textoVisibilidade } from '@/lib/textoVisibilidade';
 import PushPromptCard from '@/components/PushPromptCard';
@@ -439,10 +440,10 @@ export default function SucessoPage() {
         </div>
 
         {/* ── Boost — oferta contextual pós-cadastro (não existe fora do Brasil) ── */}
-        {(obj.status === 'lost' || obj.status === 'stolen') && ocorrenciaForaDoBrasil(obj) && (
+        {boostPermitidoParaStatus(obj.status) && ocorrenciaForaDoBrasil(obj) && (
           <p className="text-white/50 text-xs mb-4">{MSG_BOOST_FORA_DO_BRASIL}</p>
         )}
-        {(obj.status === 'lost' || obj.status === 'stolen') && !ocorrenciaForaDoBrasil(obj) && (
+        {boostPermitidoParaStatus(obj.status) && !ocorrenciaForaDoBrasil(obj) && (
           <div className="bg-amber-500/[0.06] border border-amber-500/20 rounded-2xl p-5 mb-4 text-left">
             <div className="flex items-start gap-3 mb-3">
               <div className="text-2xl">⚡</div>

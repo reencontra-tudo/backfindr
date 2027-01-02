@@ -18,7 +18,7 @@ vi.mock('@/lib/db', () => ({
     if (sql.includes('INSERT INTO boost_aceites')) { if (st.falhaAceite) throw new Error('relation boost_aceites does not exist (simulado)'); return { rows: [{ id: 'aceite-1' }] }; }
     if (sql.includes("key = 'payments_enabled'")) return { rows: [{ value: 'true' }] };
     if (sql.includes('FROM payment_settings')) return { rows: [] };
-    if (sql.includes('FROM objects')) return { rows: [{ id: OBJETO, title: 'Celular', latitude: null, longitude: null, location: null }] };
+    if (sql.includes('FROM objects')) return { rows: [{ id: OBJETO, title: 'Celular', status: 'lost', latitude: null, longitude: null, location: null }] };
     return { rows: [] };
   }),
 }));
