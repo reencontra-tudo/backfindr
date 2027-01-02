@@ -7,6 +7,8 @@ import { SLUG_REGEX } from './rota';
 import { urlSegura } from './pagina';
 import { POLITICA_VERSAO } from '@/content/politicaColaboradores';
 import { auditar } from './auditoria';
+import { cifrar, cpfValido, MSG_SO_PESSOA_FISICA } from './pagamento';
+import { travarVagas, chamarFila, estadoDeQuemChega } from './vagas';
 
 export const ALFABETO = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // sem 0, O, 1, I
 export const TEXTO_COMISSAO_EM_APURACAO = 'Comissão em apuração';
@@ -23,8 +25,8 @@ export const SLUGS_RESERVADOS: ReadonlySet<string> = new Set([
   'flow', 'scan', 'objeto', 'objetos', 'u', 'checkout', 'boost', 'support', 'help', 'status', 'security', 'seguranca', 'imprensa', 'equipe', 'time',
 ]);
 
-export interface DadosInscricao { slug: string; nome: string; descricao: string | null; canalUrl: string; imagemUrl: string | null }
-export type ChaveErro = 'slug' | 'nome' | 'descricao' | 'canal_url' | 'imagem_url' | 'aceite';
+export interface DadosInscricao { slug: string; nome: string; descricao: string | null; canalUrl: string; imagemUrl: string | null; /** Só dígitos. NUNCA vai para log, resposta, e-mail ou auditoria; gravado cifrado. */ cpf: string }
+export type ChaveErro = 'slug' | 'nome' | 'descricao' | 'canal_url' | 'imagem_url' | 'aceite' | 'cpf' | 'conta_brasil';
 export type ErrosInscricao = Partial<Record<ChaveErro, string>>;
 
 const semControle = (t: string) => t.replace(/[\u0000-\u001F\u007F‪-‮⁦-⁩]/g, '').replace(/\s+/g, ' ').trim();
@@ -68,10 +70,15 @@ export function validarInscricao(corpo: unknown, env: Record<string, string | un
     if (typeof b.imagem_url === 'string' && imagemPropria(b.imagem_url, env)) imagemUrl = urlSegura(b.imagem_url);
     else erros.imagem_url = 'Envie a imagem pelo próprio formulário (não é possível usar link externo).';
   }
+  // Só pessoa física (decisão de 20/12/2026): CPF válido e declaração de conta de recebimento no Brasil. Não há declaração de residência.
+  const cpf = typeof b.cpf === 'string' ? b.cpf.replace(/\D/g, '') : '';
+  if (cpf.length === 14) erros.cpf = MSG_SO_PESSOA_FISICA;
+  else if (!cpfValido(cpf)) erros.cpf = 'Informe um CPF válido.';
+  if (b.conta_brasil !== true) erros.conta_brasil = 'É preciso declarar que a conta de recebimento é no Brasil.';
   // Aceite da política: precisa ser explícito e da versão vigente (nunca presumido).
   if (b.aceite !== true || b.politica_versao !== POLITICA_VERSAO) erros.aceite = 'É preciso ler e aceitar a Política do Programa de Colaboradores.';
   if (Object.keys(erros).length > 0) return { ok: false, erros };
-  return { ok: true, dados: { slug, nome, descricao, canalUrl: canal as string, imagemUrl } };
+  return { ok: true, dados: { slug, nome, descricao, canalUrl: canal as string, imagemUrl, cpf } };
 }
 
 const sorteia = (n: number) => Array.from({ length: n }, () => ALFABETO[randomInt(ALFABETO.length)]).join('');
@@ -92,18 +99,22 @@ export async function disponibilidadeDoSlug(consulta: Consulta, slugBruto: unkno
 }
 
 export type ResultadoInscricao =
-  | { ok: true; colaborador: { id: string; slug: string; codigoCurto: string; nome: string }; verificacao: { codigo: string; estado: string } }
+  | { ok: true; colaborador: { id: string; slug: string; codigoCurto: string; nome: string; estado: 'ativo' | 'fila' }; verificacao: { codigo: string; estado: string } }
   | { ok: false; erro: 'JA_E_COLABORADOR' | 'SLUG_INDISPONIVEL' };
 
 const codigoDe = (e: unknown) => (e as { code?: string })?.code;
 const restricaoDe = (e: unknown) => String((e as { constraint?: string })?.constraint ?? '');
 
 /** Cria colaborador + aceite + verificação na MESMA transação (o chamador abre e fecha a conexão). `BEGIN`/`COMMIT` ficam aqui. */
-export async function criarInscricao(tx: Transacao, userId: string, d: DadosInscricao): Promise<ResultadoInscricao> {
+export async function criarInscricao(tx: Transacao, userId: string, d: DadosInscricao, ator: string = userId): Promise<ResultadoInscricao> {
+  const cpfCifrado = cifrar(d.cpf); // antes do BEGIN: sem a chave de cifragem, nada é gravado (nunca em claro)
   await tx.query('BEGIN');
   try {
     const jaTem = await tx.query('SELECT 1 FROM colaboradores WHERE user_id = $1 LIMIT 1', [userId]);
     if (jaTem.rows.length > 0) { await tx.query('ROLLBACK'); return { ok: false, erro: 'JA_E_COLABORADOR' }; }
+
+    await travarVagas(tx);
+    const estado = await estadoDeQuemChega(tx, ator);
 
     let colab: Linha | null = null;
     for (let tentativa = 0; tentativa < 8 && !colab; tentativa++) {
@@ -111,10 +122,10 @@ export async function criarInscricao(tx: Transacao, userId: string, d: DadosInsc
       try {
         const tamanho = tentativa < 6 ? 4 : 5; // cresce para 5 se faltar espaço (DESENHO §3.2)
         const r = await tx.query(
-          `INSERT INTO colaboradores (user_id, slug, codigo_curto, nome, descricao, imagem_url, canal_url, modalidade, estado, interno)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, 'comunidade_criador', 'ativo', FALSE)
+          `INSERT INTO colaboradores (user_id, slug, codigo_curto, nome, descricao, imagem_url, canal_url, modalidade, estado, interno, fila_desde)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, 'comunidade_criador', $8, FALSE, CASE WHEN $8 = 'fila' THEN now() END)
            RETURNING id, slug, codigo_curto, nome`,
-          [userId, d.slug, gerarCodigoCurto(tamanho), d.nome, d.descricao, d.imagemUrl, d.canalUrl],
+          [userId, d.slug, gerarCodigoCurto(tamanho), d.nome, d.descricao, d.imagemUrl, d.canalUrl, estado],
         );
         colab = r.rows[0] ?? null;
         await tx.query('RELEASE SAVEPOINT tentativa');
@@ -129,11 +140,12 @@ export async function criarInscricao(tx: Transacao, userId: string, d: DadosInsc
     }
     if (!colab) throw new Error('não foi possível gerar um código curto único');
 
+    await tx.query(`INSERT INTO colaborador_elegibilidade (colaborador_id, cpf_cifrado, conta_no_brasil, politica_versao) VALUES ($1, $2, TRUE, $3)`, [colab.id, cpfCifrado, POLITICA_VERSAO]);
     await tx.query(`INSERT INTO politica_aceites (user_id, versao) VALUES ($1, $2) ON CONFLICT (user_id, versao) DO NOTHING`, [userId, POLITICA_VERSAO]);
     const verificacao = await novaVerificacao(tx, String(colab.id), d.canalUrl);
-    await auditar(tx, { ator: userId, acao: 'inscricao_criada', alvoTipo: 'colaborador', alvoId: String(colab.id), depois: { slug: String(colab.slug), politicaVersao: POLITICA_VERSAO } });
+    await auditar(tx, { ator, emNomeDe: userId, acao: 'inscricao_criada', alvoTipo: 'colaborador', alvoId: String(colab.id), depois: { slug: String(colab.slug), politicaVersao: POLITICA_VERSAO, estado } });
     await tx.query('COMMIT');
-    return { ok: true, colaborador: { id: String(colab.id), slug: String(colab.slug), codigoCurto: String(colab.codigo_curto), nome: String(colab.nome) }, verificacao };
+    return { ok: true, colaborador: { id: String(colab.id), slug: String(colab.slug), codigoCurto: String(colab.codigo_curto), nome: String(colab.nome), estado }, verificacao };
   } catch (e) {
     try { await tx.query('ROLLBACK'); } catch { /* já encerrada */ }
     throw e;
@@ -159,6 +171,8 @@ async function novaVerificacao(tx: Transacao, colaboradorId: string, canalUrl: s
 export interface MinhaColaboracao {
   id: string; slug: string; codigoCurto: string; nome: string; descricao: string | null; imagemUrl: string | null; canalUrl: string | null;
   estado: string; verificado: boolean; interno: boolean;
+  /** 1 = o próximo a entrar; null fora da fila. */
+  posicaoFila: number | null;
   verificacao: { codigo: string; estado: string; canalUrl: string; motivo: string | null } | null;
   /** Até a E4 existir: sem valores. */
   comissao: typeof TEXTO_COMISSAO_EM_APURACAO;
@@ -167,7 +181,9 @@ export interface MinhaColaboracao {
 
 export async function minhaColaboracao(consulta: Consulta, userId: string, appUrl = 'https://backfindr.com'): Promise<MinhaColaboracao | null> {
   const r = await consulta(
-    `SELECT id, slug, codigo_curto, nome, descricao, imagem_url, canal_url, estado, (verificado_em IS NOT NULL) AS verificado, interno FROM colaboradores WHERE user_id = $1 LIMIT 1`,
+    `SELECT c.id, c.slug, c.codigo_curto, c.nome, c.descricao, c.imagem_url, c.canal_url, c.estado, (c.verificado_em IS NOT NULL) AS verificado, c.interno,
+            CASE WHEN c.estado = 'fila' THEN (SELECT COUNT(*)::int FROM colaboradores f WHERE f.estado = 'fila' AND (f.fila_desde, f.criado_em) <= (c.fila_desde, c.criado_em)) END AS posicao_fila
+       FROM colaboradores c WHERE c.user_id = $1 LIMIT 1`,
     [userId],
   );
   const c = r.rows[0]; if (!c) return null;
@@ -180,31 +196,54 @@ export async function minhaColaboracao(consulta: Consulta, userId: string, appUr
     id: String(c.id), slug: String(c.slug), codigoCurto: String(c.codigo_curto), nome: String(c.nome),
     descricao: (c.descricao as string | null) ?? null, imagemUrl: (c.imagem_url as string | null) ?? null, canalUrl: (c.canal_url as string | null) ?? null,
     estado: String(c.estado), verificado: c.verificado === true, interno: c.interno === true,
+    posicaoFila: c.posicao_fila == null ? null : Number(c.posicao_fila),
     verificacao: vr ? { codigo: String(vr.codigo), estado: String(vr.estado), canalUrl: String(vr.canal_url), motivo: (vr.motivo as string | null) ?? null } : null,
     comissao: TEXTO_COMISSAO_EM_APURACAO,
     linkPublico: `${appUrl.replace(/\/$/, '')}/@${String(c.slug)}`,
   };
 }
 
-/** Saída voluntária: a página passa a redirecionar para o Feed (307); a linha nunca é apagada (PC-13, POLÍTICA §8). */
-export async function sairDoPrograma(consulta: Consulta, userId: string): Promise<boolean> {
-  // Uma só instrução: a mudança e a linha de auditoria acontecem juntas ou nenhuma.
-  const r = await consulta(
-    `WITH alterada AS (UPDATE colaboradores SET estado = 'saiu', saiu_em = NOW(), atualizado_em = NOW() WHERE user_id = $1 AND estado = 'ativo' AND interno = FALSE RETURNING id)
-     INSERT INTO auditoria (ator_id, acao, alvo_tipo, alvo_id, antes, depois) SELECT $1, 'colaborador_saiu', 'colaborador', id::text, '{"estado":"ativo"}'::jsonb, '{"estado":"saiu"}'::jsonb FROM alterada RETURNING alvo_id`, [userId]);
-  return r.rows.length > 0;
+/** Saída voluntária (também de quem está na fila): a linha nunca é apagada (PC-13, POLÍTICA §8). A vaga aberta chama o primeiro da fila, na mesma transação. */
+export async function sairDoPrograma(tx: Transacao, userId: string, ator: string = userId): Promise<boolean> {
+  await tx.query('BEGIN');
+  try {
+    await travarVagas(tx);
+    const c = await tx.query(`SELECT id, estado FROM colaboradores WHERE user_id = $1 AND estado IN ('ativo','fila') AND interno = FALSE FOR UPDATE`, [userId]);
+    if (c.rows.length === 0) { await tx.query('ROLLBACK'); return false; }
+    const id = String(c.rows[0].id);
+    await tx.query(`UPDATE colaboradores SET estado = 'saiu', saiu_em = NOW(), fila_desde = NULL, atualizado_em = NOW() WHERE id = $1`, [id]);
+    await auditar(tx, { ator, emNomeDe: userId, acao: 'colaborador_saiu', alvoTipo: 'colaborador', alvoId: id, antes: { estado: c.rows[0].estado }, depois: { estado: 'saiu' } });
+    await chamarFila(tx, ator);
+    await tx.query('COMMIT');
+    return true;
+  } catch (e) {
+    try { await tx.query('ROLLBACK'); } catch { /* já encerrada */ }
+    throw e;
+  }
 }
 
-/** Reativação PELO PRÓPRIO colaborador que saiu por vontade própria (PC-13). Suspenso e excluído NÃO se reativam sozinhos. */
-export async function reativarPagina(consulta: Consulta, userId: string): Promise<boolean> {
-  const r = await consulta(
-    `WITH alterada AS (UPDATE colaboradores SET estado = 'ativo', saiu_em = NULL, atualizado_em = NOW() WHERE user_id = $1 AND estado = 'saiu' AND interno = FALSE RETURNING id)
-     INSERT INTO auditoria (ator_id, acao, alvo_tipo, alvo_id, antes, depois) SELECT $1, 'colaborador_reativou', 'colaborador', id::text, '{"estado":"saiu"}'::jsonb, '{"estado":"ativo"}'::jsonb FROM alterada RETURNING alvo_id`, [userId]);
-  return r.rows.length > 0;
+/** Volta PELO PRÓPRIO colaborador que saiu por vontade própria: com vaga e sem fila, volta na hora; senão entra no FIM da fila. Suspenso e excluído NÃO se reativam sozinhos. */
+export async function reativarPagina(tx: Transacao, userId: string, ator: string = userId): Promise<'ativo' | 'fila' | null> {
+  await tx.query('BEGIN');
+  try {
+    await travarVagas(tx);
+    const c = await tx.query(`SELECT id FROM colaboradores WHERE user_id = $1 AND estado = 'saiu' AND interno = FALSE FOR UPDATE`, [userId]);
+    if (c.rows.length === 0) { await tx.query('ROLLBACK'); return null; }
+    const id = String(c.rows[0].id);
+    const teste = (await tx.query('SELECT teste FROM colaboradores WHERE id = $1', [id])).rows[0]?.teste === true;
+    const estado = teste ? 'ativo' : await estadoDeQuemChega(tx, ator); // conta de teste não ocupa vaga
+    await tx.query(`UPDATE colaboradores SET estado = $2, saiu_em = NULL, fila_desde = CASE WHEN $2 = 'fila' THEN now() END, atualizado_em = NOW() WHERE id = $1`, [id, estado]);
+    await auditar(tx, { ator, emNomeDe: userId, acao: 'colaborador_reativou', alvoTipo: 'colaborador', alvoId: id, antes: { estado: 'saiu' }, depois: { estado } });
+    await tx.query('COMMIT');
+    return estado;
+  } catch (e) {
+    try { await tx.query('ROLLBACK'); } catch { /* já encerrada */ }
+    throw e;
+  }
 }
 
 /** Troca de canal: nova verificação; a liberação (verificado_em) fica suspensa até a confirmação (POLÍTICA §3). */
-export async function trocarCanal(tx: Transacao, userId: string, canalUrlBruto: unknown): Promise<{ ok: true; verificacao: { codigo: string; estado: string } } | { ok: false; erro: 'CANAL_INVALIDO' | 'NAO_ENCONTRADO' }> {
+export async function trocarCanal(tx: Transacao, userId: string, canalUrlBruto: unknown, ator: string = userId): Promise<{ ok: true; verificacao: { codigo: string; estado: string } } | { ok: false; erro: 'CANAL_INVALIDO' | 'NAO_ENCONTRADO' }> {
   const canal = typeof canalUrlBruto === 'string' ? urlSegura(canalUrlBruto) : null;
   if (!canal || /(^|\.)backfindr\.com$/i.test(new URL(canal).hostname)) return { ok: false, erro: 'CANAL_INVALIDO' };
   await tx.query('BEGIN');
@@ -216,7 +255,7 @@ export async function trocarCanal(tx: Transacao, userId: string, canalUrlBruto: 
     await tx.query(`UPDATE colaborador_verificacoes SET estado = 'substituida', decidido_em = NOW() WHERE colaborador_id = $1 AND estado = 'pendente'`, [id]);
     await tx.query(`UPDATE colaboradores SET canal_url = $2, verificado_em = NULL, verificado_por = NULL, atualizado_em = NOW() WHERE id = $1`, [id, canal]);
     const verificacao = await novaVerificacao(tx, id, canal);
-    await auditar(tx, { ator: userId, acao: 'canal_trocado', alvoTipo: 'colaborador', alvoId: id, antes: { canalUrl: anterior.rows[0]?.canal_url ?? null }, depois: { canalUrl: canal, verificado: false } });
+    await auditar(tx, { ator, emNomeDe: userId, acao: 'canal_trocado', alvoTipo: 'colaborador', alvoId: id, antes: { canalUrl: anterior.rows[0]?.canal_url ?? null }, depois: { canalUrl: canal, verificado: false } });
     await tx.query('COMMIT');
     return { ok: true, verificacao };
   } catch (e) {

@@ -3,7 +3,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getClient } from '@/lib/db';
 import { solicitarSaque } from '@/lib/colaboradores/saque';
-import { desligada, desligadaSaque, limitar, naoAutenticado, SEM_CACHE, usuarioLogado } from '@/lib/colaboradores/rotaInscricao';
+import { desligada, desligadaSaque, limitar, naoAutenticado, SEM_CACHE, usuarioLogado, atorDoPedido } from '@/lib/colaboradores/rotaInscricao';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   if (limitar(`saque:${user}`, 10, 60 * 60_000)) return NextResponse.json({ ok: false, erro: 'Muitas tentativas. Tente de novo mais tarde.' }, { status: 429, headers: SEM_CACHE });
   const client = await getClient();
   try {
-    const r = await solicitarSaque(client, user);
+    const r = await solicitarSaque(client, user, new Date(), atorDoPedido(req, user));
     if (r.ok) return NextResponse.json({ ok: true, saque: r.saque }, { status: 201, headers: SEM_CACHE });
     return NextResponse.json({ ok: false, erro: MENSAGENS[r.erro], codigo: r.erro, disponivelCentavos: r.disponivelCentavos, minimoCentavos: r.minimoCentavos }, { status: r.erro === 'NAO_ENCONTRADO' ? 404 : 409, headers: SEM_CACHE });
   } catch (e) {

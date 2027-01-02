@@ -2,34 +2,43 @@
 // Nada é apagado: excluir muda `estado`; as ocorrências e o `colaborador_codigo` gravado nelas permanecem. Regras só valem daqui para frente.
 import { saldoDoColaborador, type Consulta, type Transacao } from './comissao';
 import { semControleTexto } from './texto';
+import { travarVagas, chamarFila, vagasOcupadas, LIMITE_ATIVOS } from './vagas';
 
 export const adminAtivo = (env: Record<string, string | undefined> = process.env): boolean => env.COLABORADORES_ATIVO === '1';
 
 export { auditar } from './auditoria';
 import { auditar } from './auditoria';
 
-export type AcaoDeEstado = 'suspender' | 'reativar' | 'excluir';
-export type ResultadoEstado = { ok: true; estado: string; saldoCancelado?: number } | { ok: false; erro: 'NAO_ENCONTRADO' | 'INTERNO' | 'TRANSICAO_INVALIDA' | 'MOTIVO_OBRIGATORIO' };
+export type AcaoDeEstado = 'suspender' | 'reativar' | 'excluir' | 'encerrar';
+export type ResultadoEstado = { ok: true; estado: string; saldoCancelado?: number } | { ok: false; erro: 'NAO_ENCONTRADO' | 'INTERNO' | 'TRANSICAO_INVALIDA' | 'MOTIVO_OBRIGATORIO' | 'SEM_VAGA' };
 
 const TRANSICOES: Record<AcaoDeEstado, { de: string[]; para: string; motivoObrigatorio: boolean }> = {
   suspender: { de: ['ativo'], para: 'suspenso', motivoObrigatorio: true },
+  encerrar: { de: ['ativo', 'suspenso', 'saiu', 'fila'], para: 'encerrado', motivoObrigatorio: true }, // encerrado SEM fraude: o saldo fica
   reativar: { de: ['suspenso', 'saiu'], para: 'ativo', motivoObrigatorio: false },
-  excluir: { de: ['ativo', 'suspenso', 'saiu'], para: 'excluido', motivoObrigatorio: true },
+  excluir: { de: ['ativo', 'suspenso', 'saiu', 'fila', 'encerrado'], para: 'excluido', motivoObrigatorio: true },
 };
 
-/** Suspender, reativar ou EXCLUIR (por transgressão: POLÍTICA §6). Excluir cancela o saldo não pago se `exclusao_cancela_saldo` = sim (sujeito a parecer jurídico). */
-export async function mudarEstado(tx: Transacao, colaboradorId: string, acao: AcaoDeEstado, adminId: string, motivoBruto: string | null): Promise<ResultadoEstado> {
+/** Suspender, reativar, ENCERRAR sem fraude ou EXCLUIR (por transgressão: POLÍTICA §6). O saldo só é cancelado se o admin declarar FRAUDE COMPROVADA ao excluir (decisões de 07 e 20/12/2026). */
+export async function mudarEstado(tx: Transacao, colaboradorId: string, acao: AcaoDeEstado, adminId: string, motivoBruto: string | null, opcoes: { fraudeComprovada?: boolean } = {}): Promise<ResultadoEstado> {
   const t = TRANSICOES[acao]; const motivo = motivoBruto ? semControleTexto(motivoBruto).slice(0, 500) : null;
   if (t.motivoObrigatorio && !motivo) return { ok: false, erro: 'MOTIVO_OBRIGATORIO' };
   await tx.query('BEGIN');
   try {
-    const c = await tx.query(`SELECT id, estado, interno FROM colaboradores WHERE id = $1 FOR UPDATE`, [colaboradorId]);
+    await travarVagas(tx);
+    const c = await tx.query(`SELECT id, estado, interno, teste FROM colaboradores WHERE id = $1 FOR UPDATE`, [colaboradorId]);
     if (c.rows.length === 0) { await tx.query('ROLLBACK'); return { ok: false, erro: 'NAO_ENCONTRADO' }; }
     if (c.rows[0].interno === true) { await tx.query('ROLLBACK'); return { ok: false, erro: 'INTERNO' }; }
     const antes = String(c.rows[0].estado);
     if (!t.de.includes(antes)) { await tx.query('ROLLBACK'); return { ok: false, erro: 'TRANSICAO_INVALIDA' }; }
+    // Voltar a «ativo» (suspenso ou quem saiu) só com vaga; conta de teste não ocupa vaga.
+    if (t.para === 'ativo' && c.rows[0].teste !== true) {
+      await chamarFila(tx, adminId);
+      if (await vagasOcupadas(tx) >= LIMITE_ATIVOS) { await tx.query('ROLLBACK'); return { ok: false, erro: 'SEM_VAGA' }; }
+    }
     let cancelado = 0;
-    if (acao === 'excluir') {
+    const fraude = acao === 'excluir' && opcoes.fraudeComprovada === true;
+    if (fraude) {
       const cfg = await tx.query(`SELECT valor FROM programa_config WHERE chave = 'exclusao_cancela_saldo' AND vigente_desde <= now() ORDER BY vigente_desde DESC LIMIT 1`);
       if (String(cfg.rows[0]?.valor ?? 'sim') === 'sim') {
         // Pedido de saque aberto é recusado (o valor volta ao livro) e, em seguida, todo o saldo não pago é cancelado.
@@ -47,10 +56,32 @@ export async function mudarEstado(tx: Transacao, colaboradorId: string, acao: Ac
         }
       }
     }
-    await tx.query(`UPDATE colaboradores SET estado = $2, atualizado_em = now() WHERE id = $1`, [colaboradorId, t.para]);
-    await auditar(tx, { ator: adminId, acao: `colaborador_${acao}`, alvoTipo: 'colaborador', alvoId: colaboradorId, antes: { estado: antes }, depois: { estado: t.para, saldoCanceladoCentavos: cancelado || undefined }, motivo });
+    await tx.query(`UPDATE colaboradores SET estado = $2, fila_desde = NULL, atualizado_em = now() WHERE id = $1`, [colaboradorId, t.para]);
+    await auditar(tx, { ator: adminId, acao: `colaborador_${acao}`, alvoTipo: 'colaborador', alvoId: colaboradorId, antes: { estado: antes }, depois: { estado: t.para, ...(acao === 'excluir' ? { fraudeComprovada: fraude } : {}), saldoCanceladoCentavos: cancelado || undefined }, motivo });
+    if (t.para !== 'ativo') await chamarFila(tx, adminId); // vaga aberta chama o primeiro da fila
     await tx.query('COMMIT');
     return { ok: true, estado: t.para, ...(cancelado ? { saldoCancelado: cancelado } : {}) };
+  } catch (e) {
+    try { await tx.query('ROLLBACK'); } catch { /* já encerrada */ }
+    throw e;
+  }
+}
+
+/** Marcar (ou desmarcar) conta de TESTE: teste não ocupa vaga. Desmarcar quem está ativo exige vaga. Motivo não é obrigatório; tudo auditado. */
+export async function marcarTeste(tx: Transacao, colaboradorId: string, teste: boolean, adminId: string):
+  Promise<{ ok: true; teste: boolean } | { ok: false; erro: 'NAO_ENCONTRADO' | 'INTERNO' | 'SEM_VAGA' }> {
+  await tx.query('BEGIN');
+  try {
+    await travarVagas(tx);
+    const c = await tx.query(`SELECT estado, interno, teste FROM colaboradores WHERE id = $1 FOR UPDATE`, [colaboradorId]);
+    if (c.rows.length === 0) { await tx.query('ROLLBACK'); return { ok: false, erro: 'NAO_ENCONTRADO' }; }
+    if (c.rows[0].interno === true) { await tx.query('ROLLBACK'); return { ok: false, erro: 'INTERNO' }; }
+    if (!teste && c.rows[0].teste === true && c.rows[0].estado === 'ativo' && await vagasOcupadas(tx) >= LIMITE_ATIVOS) { await tx.query('ROLLBACK'); return { ok: false, erro: 'SEM_VAGA' }; }
+    await tx.query(`UPDATE colaboradores SET teste = $2, atualizado_em = now() WHERE id = $1`, [colaboradorId, teste]);
+    await auditar(tx, { ator: adminId, acao: 'marcador_de_teste', alvoTipo: 'colaborador', alvoId: colaboradorId, antes: { teste: c.rows[0].teste === true }, depois: { teste } });
+    if (teste) await chamarFila(tx, adminId);
+    await tx.query('COMMIT');
+    return { ok: true, teste };
   } catch (e) {
     try { await tx.query('ROLLBACK'); } catch { /* já encerrada */ }
     throw e;
@@ -153,17 +184,26 @@ export async function regrasVigentes(consulta: Consulta) {
   return { vigentes: r.rows, agendadas: futuras.rows };
 }
 
-/** Mudança de regra só vale DAQUI PARA FRENTE: nova linha com vigência de agora em diante (nunca no passado); a história fica. Motivo obrigatório; auditada. */
+/** Aviso prévio de qualquer mudança de regra do programa (decisões de 07 e 20/12/2026). */
+export const AVISO_DIAS = 30;
+
+/** Primeiro dia (calendário de São Paulo) cuja meia-noite já cumpre o aviso: o dia seguinte ao do mínimo. */
+const primeiroDiaValido = (minimo: Date) => new Date(minimo.getTime() - 3 * 3_600_000 + 86_400_000).toISOString().slice(0, 10).split('-').reverse().join('/');
+
+/** Mudança de regra só vale DAQUI PARA FRENTE e com AVISO DE 30 DIAS: nova linha agendada (vigência a partir de hoje + 30 dias); a história fica. Motivo obrigatório; auditada. */
 export async function definirRegra(tx: Transacao, chave: string, valor: unknown, vigenteDesde: unknown, motivoBruto: unknown, adminId: string, agora: Date = new Date()):
   Promise<{ ok: true; vigenteDesde: string } | { ok: false; erro: string }> {
   if (!(CHAVES_DE_REGRA as readonly string[]).includes(chave)) return { ok: false, erro: 'Regra desconhecida.' };
   const v = validarRegra(chave, valor); if (!v.ok) return v;
   const motivo = typeof motivoBruto === 'string' ? semControleTexto(motivoBruto).slice(0, 500) : ''; if (motivo.length < 5) return { ok: false, erro: 'Informe o motivo da mudança.' };
-  let quando = agora;
+  const minimo = new Date(agora.getTime() + AVISO_DIAS * 86_400_000);
+  let quando = minimo;
   if (vigenteDesde !== undefined && vigenteDesde !== null && vigenteDesde !== '') {
-    const d = new Date(String(vigenteDesde)); if (Number.isNaN(d.getTime())) return { ok: false, erro: 'Data de vigência inválida.' };
-    if (d.getTime() < agora.getTime() - 60_000) return { ok: false, erro: 'A vigência não pode ficar no passado: a mudança só vale daqui para frente.' };
-    quando = d.getTime() < agora.getTime() ? agora : d;
+    // Só a data («2027-01-31») vale a partir da meia-noite de São Paulo (UTC-3, sem horário de verão), não da meia-noite UTC.
+    const texto = String(vigenteDesde);
+    const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(texto) ? `${texto}T00:00:00-03:00` : texto); if (Number.isNaN(d.getTime())) return { ok: false, erro: 'Data de vigência inválida.' };
+    if (d.getTime() < minimo.getTime() - 60_000) return { ok: false, erro: `A mudança exige aviso prévio de ${AVISO_DIAS} dias: escolha uma data a partir de ${primeiroDiaValido(minimo)}.` };
+    quando = d.getTime() < minimo.getTime() ? minimo : d;
   }
   await tx.query('BEGIN');
   try {
@@ -186,7 +226,7 @@ export const mesAtual = (d = new Date()) => `${d.getUTCFullYear()}-${String(d.ge
 export async function listaDeColaboradores(consulta: Consulta, mes: string) {
   const inicio = `${mes}-01T00:00:00Z`;
   const r = await consulta(
-    `SELECT c.id, c.slug, c.nome, c.estado, c.interno, (c.verificado_em IS NOT NULL) AS verificado, c.canal_url, c.criado_em,
+    `SELECT c.id, c.slug, c.nome, c.estado, c.interno, c.teste, c.fila_desde, (c.verificado_em IS NOT NULL) AS verificado, c.canal_url, c.criado_em,
             (SELECT COUNT(*)::int FROM objects o WHERE o.colaborador_id = c.id AND o.created_at >= $1::timestamptz AND o.created_at < ($1::timestamptz + interval '1 month')) AS ocorrencias_no_mes,
             (SELECT COUNT(*)::int FROM boosts b JOIN objects o ON o.id = b.object_id WHERE o.colaborador_id = c.id AND b.provider = 'mercadopago' AND b.created_at >= $1::timestamptz AND b.created_at < ($1::timestamptz + interval '1 month')) AS compras_no_mes,
             (SELECT COALESCE(SUM(l.valor_centavos), 0)::int FROM colaborador_lancamentos l WHERE l.colaborador_id = c.id AND l.tipo = 'comissao' AND l.criado_em >= $1::timestamptz AND l.criado_em < ($1::timestamptz + interval '1 month')) AS comissao_no_mes_centavos,

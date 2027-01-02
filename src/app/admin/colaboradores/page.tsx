@@ -5,10 +5,10 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 
 type Aba = 'colaboradores' | 'verificacoes' | 'saques' | 'analises' | 'regras' | 'auditoria';
-interface Sinal { id: string; tipo: string; pagamento_ref: string | null; bloqueia: boolean; detalhe: Record<string, unknown>; criado_em: string; slug: string; nome: string }
+interface Sinal { id: string; tipo: string; pagamento_ref: string | null; bloqueia: boolean; detalhe: Record<string, unknown>; analise_ate: string | null; criado_em: string; slug: string; nome: string }
 interface Registro { id: string; acao: string; alvo_tipo: string; alvo_id: string; motivo: string | null; criado_em: string; antes: unknown; depois: unknown }
 const ROTULO_SINAL: Record<string, string> = { pagador_igual_colaborador: 'Pagador com o mesmo e-mail do colaborador', pagador_repetido: 'Mesmo pagador comprou várias vezes', contas_novas_com_codigo: 'Muitas ocorrências de contas recém-criadas', pico_de_ocorrencias: 'Pico de ocorrências em 24 horas' };
-interface Colab { id: string; visitas_no_mes: number | null; slug: string; nome: string; estado: string; interno: boolean; verificado: boolean; ocorrencias_no_mes: number; compras_no_mes: number; comissao_no_mes_centavos: number; saldo_total_centavos: number }
+interface Colab { teste: boolean; id: string; visitas_no_mes: number | null; slug: string; nome: string; estado: string; interno: boolean; verificado: boolean; ocorrencias_no_mes: number; compras_no_mes: number; comissao_no_mes_centavos: number; saldo_total_centavos: number }
 interface Verif { id: string; codigo: string; canal_url: string; slug: string; nome: string; criado_em: string }
 interface Saque { id: string; valor_centavos: number; slug: string; nome: string; verificado: boolean; tipo_chave: string | null; chave_final: string | null; titular_nome: string | null; documento_final: string | null; solicitado_em: string }
 interface Regra { chave: string; valor: string; vigente_desde: string }
@@ -74,14 +74,17 @@ export default function AdminColaboradores() {
             <input id="mes" type="month" value={mes} onChange={(e) => setMes(e.target.value)} className="min-h-[36px] rounded-lg border border-white/15 bg-white/5 px-2 text-white" />
             <a className={btn + ' inline-flex items-center'} href={`/api/v1/admin/colaboradores/export?mes=${mes}`}>Exportar CSV</a>
           </div>
+          <p className="mb-2 text-white/60" data-vagas>Vagas ocupadas: {lista.filter((c) => c.estado === 'ativo' && !c.interno && !c.teste).length} de 10 · na fila: {lista.filter((c) => c.estado === 'fila').length}. A página própria e as contas de teste não contam.</p>
           <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left">
             <thead className="text-white/50"><tr><th className="p-2">@nome</th><th>Estado</th><th>Verif.</th><th>Visitas no mês</th><th>Ocorr. no mês</th><th>Compras</th><th>Comissão no mês</th><th>Saldo (livro)</th><th>Ações</th></tr></thead>
             <tbody>{lista.map((c) => (
-              <tr key={c.id} className="border-t border-white/10"><td className="p-2 text-white">@{c.slug}{c.interno ? ' (interno)' : ''}</td><td>{c.estado}</td><td>{c.verificado ? 'sim' : 'não'}</td><td>{c.visitas_no_mes ?? '—'}</td><td>{c.ocorrencias_no_mes}</td><td>{c.compras_no_mes}</td><td>{reais(c.comissao_no_mes_centavos)}</td><td>{reais(c.saldo_total_centavos)}</td>
+              <tr key={c.id} className="border-t border-white/10"><td className="p-2 text-white">@{c.slug}{c.interno ? ' (interno)' : ''}{c.teste ? ' (teste)' : ''}</td><td>{c.estado}</td><td>{c.verificado ? 'sim' : 'não'}</td><td>{c.visitas_no_mes ?? '—'}</td><td>{c.ocorrencias_no_mes}</td><td>{c.compras_no_mes}</td><td>{reais(c.comissao_no_mes_centavos)}</td><td>{reais(c.saldo_total_centavos)}</td>
                 <td className="space-x-1 py-1">{!c.interno && <>
                   {c.estado === 'ativo' && <button className={btn} disabled={ocupado} onClick={() => { const m = pedirMotivo('Motivo da suspensão:'); if (m) agir(`/api/v1/admin/colaboradores/${c.id}/estado`, { acao: 'suspender', motivo: m }); }}>Suspender</button>}
                   {(c.estado === 'suspenso' || c.estado === 'saiu') && <button className={btn} disabled={ocupado} onClick={() => agir(`/api/v1/admin/colaboradores/${c.id}/estado`, { acao: 'reativar', motivo: pedirMotivo('Motivo da reativação (opcional):') })}>Reativar</button>}
-                  {c.estado !== 'excluido' && <button className={btn} disabled={ocupado} onClick={() => { const m = pedirMotivo('EXCLUIR por transgressão: a página sai do ar e o saldo não pago pode ser cancelado. Motivo:'); if (m) agir(`/api/v1/admin/colaboradores/${c.id}/estado`, { acao: 'excluir', motivo: m }); }}>Excluir</button>}
+                  {c.estado !== 'excluido' && c.estado !== 'encerrado' && <button className={btn} disabled={ocupado} onClick={() => { const m = pedirMotivo('ENCERRAR SEM FRAUDE: a página sai do ar e o saldo é MANTIDO. Motivo:'); if (m) agir(`/api/v1/admin/colaboradores/${c.id}/estado`, { acao: 'encerrar', motivo: m }); }}>Encerrar sem fraude</button>}
+                  {c.estado !== 'excluido' && <button className={btn} disabled={ocupado} onClick={() => { const m = pedirMotivo('EXCLUIR por transgressão: a página sai do ar e a pessoa não volta ao programa. Motivo:'); if (m) agir(`/api/v1/admin/colaboradores/${c.id}/estado`, { acao: 'excluir', motivo: m, fraude_comprovada: window.confirm('A FRAUDE está comprovada?\n\nOK = sim, CANCELAR o saldo não pago.\nCancelar = não, MANTER o saldo.') }); }}>Excluir</button>}
+                  <button className={btn} disabled={ocupado} onClick={() => agir(`/api/v1/admin/colaboradores/${c.id}/teste`, { teste: !c.teste })}>{c.teste ? 'Desmarcar teste' : 'Marcar como teste'}</button>
                   <button className={btn} disabled={ocupado} onClick={() => agir('/api/v1/admin/colaboradores/analise', { colaborador_id: c.id }, 'Análise de sinais feita (veja a aba Análises).')}>Analisar</button>
                   <button className={btn} disabled={ocupado} onClick={() => { const v = window.prompt('Ajuste em CENTAVOS (com sinal, ex.: -500):'); const m = v ? pedirMotivo('Motivo do ajuste:') : null; if (v && m) agir(`/api/v1/admin/colaboradores/${c.id}/ajuste`, { valor_centavos: Number(v), motivo: m }); }}>Ajuste</button></>}
                 </td></tr>))}
@@ -118,6 +121,7 @@ export default function AdminColaboradores() {
               <ul className="space-y-2">{sinais.map((x) => (
                 <li key={x.id} className="rounded-xl border border-white/10 p-3"><p className="text-white">@{x.slug} · {ROTULO_SINAL[x.tipo] ?? x.tipo}{x.bloqueia ? ' · comissão retida' : ' · só aviso'}</p>
                   <p className="text-white/60">{Object.entries(x.detalhe).map(([k, v]) => `${k.replace(/_/g, ' ')}: ${String(v)}`).join(' · ')} · {new Date(x.criado_em).toLocaleDateString('pt-BR')}</p>
+                  {x.analise_ate && <p data-prazo-analise className={new Date(x.analise_ate).getTime() < Date.now() ? 'text-red-300' : 'text-amber-200'}>Analisar até {new Date(x.analise_ate).toLocaleDateString('pt-BR')}{new Date(x.analise_ate).getTime() < Date.now() ? ' · PRAZO VENCIDO (a comissão continua retida até você decidir)' : ''}</p>}
                   <div className="mt-2 space-x-2"><button className={btn} disabled={ocupado} onClick={() => { const m = pedirMotivo('Motivo para DESCARTAR (a comissão é liberada):'); if (m) agir(`/api/v1/admin/colaboradores/sinais/${x.id}`, { decisao: 'descartar', motivo: m }, 'Sinal descartado.'); }}>Descartar</button>
                     <button className={btn} disabled={ocupado} onClick={() => { const m = pedirMotivo('Motivo para CONFIRMAR (a comissão continua retida):'); if (m) agir(`/api/v1/admin/colaboradores/sinais/${x.id}`, { decisao: 'confirmar', motivo: m }, 'Sinal confirmado.'); }}>Confirmar</button></div></li>))}
                 {sinais.length === 0 && <li className="text-white/50">Nenhum sinal em aberto.</li>}</ul>
@@ -135,7 +139,7 @@ export default function AdminColaboradores() {
 
       {aba === 'regras' && (
         <section className="space-y-4">
-          <p className="text-white/60">Uma mudança só vale daqui para frente: a compra usa a regra vigente na hora em que acontece. O histórico fica guardado.</p>
+          <p className="text-white/60">Toda mudança tem aviso prévio de 30 dias (os colaboradores a veem no painel) e só vale daqui para frente: a compra usa a regra vigente na hora em que acontece. O histórico fica guardado.</p>
           <table className="w-full text-left"><thead className="text-white/50"><tr><th className="p-2">Regra</th><th>Valor vigente</th><th>Desde</th></tr></thead>
             <tbody>{regras.vigentes.map((r) => <tr key={r.chave} className="border-t border-white/10"><td className="p-2 text-white">{ROTULO_REGRA[r.chave] ?? r.chave}</td><td>{r.valor}</td><td>{new Date(r.vigente_desde).toLocaleDateString('pt-BR')}</td></tr>)}</tbody></table>
           {regras.agendadas.length > 0 && <p>Agendadas: {regras.agendadas.map((r) => `${r.chave} = ${r.valor} (${new Date(r.vigente_desde).toLocaleDateString('pt-BR')})`).join('; ')}</p>}
@@ -144,7 +148,7 @@ export default function AdminColaboradores() {
             <select id="regra-chave" value={novaRegra.chave} onChange={(e) => setNovaRegra({ ...novaRegra, chave: e.target.value })} className="min-h-[40px] rounded-lg border border-white/15 bg-white/5 px-2 text-white">{Object.keys(ROTULO_REGRA).map((k) => <option key={k} value={k}>{ROTULO_REGRA[k]}</option>)}</select>
             <input aria-label="Novo valor" placeholder="Novo valor" value={novaRegra.valor} onChange={(e) => setNovaRegra({ ...novaRegra, valor: e.target.value })} className="min-h-[40px] rounded-lg border border-white/15 bg-white/5 px-2 text-white" />
             <input aria-label="Motivo" placeholder="Motivo da mudança (obrigatório)" value={novaRegra.motivo} onChange={(e) => setNovaRegra({ ...novaRegra, motivo: e.target.value })} className="min-h-[40px] rounded-lg border border-white/15 bg-white/5 px-2 text-white" />
-            <button className={btn} disabled={ocupado || !novaRegra.valor || !novaRegra.motivo} onClick={() => agir('/api/v1/admin/colaboradores/regras', novaRegra, 'Regra registrada (vale daqui para frente).')}>Registrar mudança</button>
+            <button className={btn} disabled={ocupado || !novaRegra.valor || !novaRegra.motivo} onClick={() => agir('/api/v1/admin/colaboradores/regras', novaRegra, 'Mudança agendada: passa a valer em 30 dias.')}>Registrar mudança</button>
           </div>
         </section>
       )}

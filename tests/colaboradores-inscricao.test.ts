@@ -11,6 +11,7 @@ import * as ReactNS from 'react';
 (globalThis as { React?: unknown }).React = ReactNS;
 
 const TEST_DB = process.env.TEST_DATABASE_URL;
+process.env.PIX_CHAVE_CIFRAGEM = Buffer.alloc(32, 7).toString('base64'); // chave só de teste
 if (TEST_DB) process.env.DATABASE_URL = TEST_DB;
 
 const adm = vi.hoisted(() => ({ papel: 'admin' as 'admin' | 'nao', id: '' }));
@@ -30,12 +31,12 @@ import {
 import { tipoDaImagem, LIMITE_IMAGEM_BYTES } from '@/lib/colaboradores/imagem';
 import { POLITICA_VERSAO } from '@/content/politicaColaboradores';
 
-const OK = { slug: 'Grupo-Zona-Leste', nome: '  Animais  Perdidos ZL ', descricao: 'Ajudamos a reencontrar pets.', canal_url: 'https://www.facebook.com/groups/zonaleste', aceite: true, politica_versao: POLITICA_VERSAO };
+const OK = { slug: 'Grupo-Zona-Leste', nome: '  Animais  Perdidos ZL ', descricao: 'Ajudamos a reencontrar pets.', canal_url: 'https://www.facebook.com/groups/zonaleste', cpf: '529.982.247-25', conta_brasil: true, aceite: true, politica_versao: POLITICA_VERSAO };
 
 describe('A. validação da inscrição (sem banco)', () => {
   it('aceita um pedido correto e normaliza (@, caixa, espaços)', () => {
     const v = validarInscricao({ ...OK, slug: '@Grupo-Zona-Leste' }); expect(v.ok).toBe(true);
-    if (v.ok) expect(v.dados).toEqual({ slug: 'grupo-zona-leste', nome: 'Animais Perdidos ZL', descricao: 'Ajudamos a reencontrar pets.', canalUrl: 'https://www.facebook.com/groups/zonaleste', imagemUrl: null });
+    if (v.ok) expect(v.dados).toEqual({ slug: 'grupo-zona-leste', nome: 'Animais Perdidos ZL', descricao: 'Ajudamos a reencontrar pets.', canalUrl: 'https://www.facebook.com/groups/zonaleste', imagemUrl: null, cpf: '52998224725' });
   });
   it('o ACEITE da política é obrigatório, explícito e da versão vigente (nunca presumido)', () => {
     for (const aceite of [undefined, false, 'true', 1, null]) { const v = validarInscricao({ ...OK, aceite }); expect(v.ok).toBe(false); if (!v.ok) expect(v.erros.aceite).toBeTruthy(); }
@@ -92,17 +93,21 @@ describe.skipIf(!TEST_DB)('B. banco real: inscrição, verificação, saída e r
 
   beforeAll(async () => {
     pool = new Pool({ connectionString: TEST_DB });
-    await pool.query('DROP TABLE IF EXISTS auditoria, colaborador_verificacoes, politica_aceites, objects, colaboradores, users CASCADE');
+    await pool.query('DROP TABLE IF EXISTS colaborador_elegibilidade, auditoria, colaborador_verificacoes, politica_aceites, objects, colaboradores, users CASCADE');
     await pool.query('CREATE TABLE users (id uuid PRIMARY KEY)');
     await pool.query('CREATE TABLE objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, title text, status text DEFAULT \'lost\', created_at timestamp DEFAULT now())');
     await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/026_colaboradores.sql'), 'utf8'));
     await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/027_colaboradores_inscricao.sql'), 'utf8'));
+    await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/036_colaboradores_elegibilidade.sql'), 'utf8'));
+    await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/037_colaboradores_estados_fila.sql'), 'utf8'));
     await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/030_colaboradores_auditoria.sql'), 'utf8')); // E8: a inscrição e o resto agora gravam auditoria
   });
   afterAll(async () => { await pool?.end(); const { closePool } = await import('@/lib/db'); await closePool(); });
 
   it('a migration 027 é idempotente (rodar de novo não falha nem duplica)', async () => {
     await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/027_colaboradores_inscricao.sql'), 'utf8'));
+    await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/036_colaboradores_elegibilidade.sql'), 'utf8'));
+    await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/037_colaboradores_estados_fila.sql'), 'utf8'));
     expect((await q("SELECT count(*)::int n FROM information_schema.tables WHERE table_name IN ('politica_aceites','colaborador_verificacoes')"))[0].n).toBe(2);
   });
   it('inscrição: cria colaborador ATIVO, NÃO verificado, NÃO interno, com aceite da versão e verificação pendente (mesma transação)', async () => {
@@ -173,16 +178,16 @@ describe.skipIf(!TEST_DB)('B. banco real: inscrição, verificação, saída e r
   });
   it('sair e reativar: saída voluntária (saiu_em); só quem SAIU reativa; suspenso, excluído e interno não', async () => {
     const u = await novoUsuario(); const r = await tx((c) => criarInscricao(c, u, dados())); if (!r.ok) throw new Error('x');
-    expect(await reativarPagina(pool.query.bind(pool), u)).toBe(false);          // ativo: nada a reativar
-    expect(await sairDoPrograma(pool.query.bind(pool), u)).toBe(true);
+    expect(await tx((c2) => reativarPagina(c2, u))).toBeNull();          // ativo: nada a reativar
+    expect(await tx((c2) => sairDoPrograma(c2, u))).toBe(true);
     const c = (await q('SELECT estado, saiu_em FROM colaboradores WHERE id = $1', [r.colaborador.id]))[0]; expect(c.estado).toBe('saiu'); expect(c.saiu_em).toBeTruthy();
-    expect(await sairDoPrograma(pool.query.bind(pool), u)).toBe(false);
-    expect(await reativarPagina(pool.query.bind(pool), u)).toBe(true);
+    expect(await tx((c2) => sairDoPrograma(c2, u))).toBe(false);
+    expect(await tx((c2) => reativarPagina(c2, u))).toBe('ativo');
     expect((await q('SELECT estado, saiu_em FROM colaboradores WHERE id = $1', [r.colaborador.id]))[0]).toMatchObject({ estado: 'ativo', saiu_em: null });
-    await pool.query("UPDATE colaboradores SET estado = 'suspenso' WHERE id = $1", [r.colaborador.id]); expect(await reativarPagina(pool.query.bind(pool), u)).toBe(false);
-    await pool.query("UPDATE colaboradores SET estado = 'excluido' WHERE id = $1", [r.colaborador.id]); expect(await reativarPagina(pool.query.bind(pool), u)).toBe(false);
+    await pool.query("UPDATE colaboradores SET estado = 'suspenso' WHERE id = $1", [r.colaborador.id]); expect(await tx((c2) => reativarPagina(c2, u))).toBeNull();
+    await pool.query("UPDATE colaboradores SET estado = 'excluido' WHERE id = $1", [r.colaborador.id]); expect(await tx((c2) => reativarPagina(c2, u))).toBeNull();
     const ui = await novoUsuario(); await pool.query("INSERT INTO colaboradores (user_id, slug, codigo_curto, nome, interno) VALUES ($1, 'interno-x', 'ZZ22', 'Interno', TRUE)", [ui]);
-    expect(await sairDoPrograma(pool.query.bind(pool), ui)).toBe(false);
+    expect(await tx((c2) => sairDoPrograma(c2, ui))).toBe(false);
   });
   it('a linha do colaborador continua sem poder ser apagada; o aceite é um por pessoa e versão', async () => {
     const u = await novoUsuario(); const r = await tx((c) => criarInscricao(c, u, dados())); if (!r.ok) throw new Error('x');
@@ -203,11 +208,13 @@ describe.skipIf(!TEST_DB)('C. rotas com banco real', () => {
 
   beforeAll(async () => {
     pool = new Pool({ connectionString: TEST_DB });
-    await pool.query('DROP TABLE IF EXISTS auditoria, colaborador_verificacoes, politica_aceites, objects, colaboradores, users CASCADE');
+    await pool.query('DROP TABLE IF EXISTS colaborador_elegibilidade, auditoria, colaborador_verificacoes, politica_aceites, objects, colaboradores, users CASCADE');
     await pool.query('CREATE TABLE users (id uuid PRIMARY KEY)');
     await pool.query("CREATE TABLE objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, title text, status text DEFAULT 'lost', created_at timestamp DEFAULT now())");
     await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/026_colaboradores.sql'), 'utf8'));
     await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/027_colaboradores_inscricao.sql'), 'utf8'));
+    await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/036_colaboradores_elegibilidade.sql'), 'utf8'));
+    await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/037_colaboradores_estados_fila.sql'), 'utf8'));
     await pool.query(readFileSync(path.join(__dirname, '../src/db/migrations/030_colaboradores_auditoria.sql'), 'utf8'));
     R.inscricao = (await import('@/app/api/v1/colaboradores/inscricao/route')).POST as never;
     R.disp = (await import('@/app/api/v1/colaboradores/disponibilidade/route')).GET as never;

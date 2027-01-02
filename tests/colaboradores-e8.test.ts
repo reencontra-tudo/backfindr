@@ -9,6 +9,7 @@ import path from 'node:path';
 import { NextRequest } from 'next/server';
 
 const TEST_DB = process.env.TEST_DATABASE_URL;
+process.env.PIX_CHAVE_CIFRAGEM = Buffer.alloc(32, 7).toString('base64'); // chave só de teste
 if (TEST_DB) process.env.DATABASE_URL = TEST_DB;
 const adm = vi.hoisted(() => ({ papel: 'admin' as 'admin' | 'nao', id: '' }));
 vi.mock('@/lib/jwt', () => ({ extractTokenFromHeader: (h: string | null) => (h?.startsWith('Bearer ') ? h.slice(7) : null), verifyToken: (t: string) => ({ sub: t }) }));
@@ -75,18 +76,18 @@ describe.skipIf(!TEST_DB)('B/C/D. com Postgres real', () => {
 
   beforeAll(async () => {
     pool = new Pool({ connectionString: TEST_DB });
-    await pool.query('DROP TABLE IF EXISTS colaborador_sinais, colaborador_visitas_dia, auditoria, colaborador_saques, colaborador_dados_pagamento, colaborador_lancamentos, pagamento_eventos, programa_config, colaborador_verificacoes, politica_aceites, boosts, objects, colaboradores, users CASCADE');
+    await pool.query('DROP TABLE IF EXISTS colaborador_elegibilidade, colaborador_sinais, colaborador_visitas_dia, auditoria, colaborador_saques, colaborador_dados_pagamento, colaborador_lancamentos, pagamento_eventos, programa_config, colaborador_verificacoes, politica_aceites, boosts, objects, colaboradores, users CASCADE');
     await pool.query('CREATE TABLE users (id uuid PRIMARY KEY, email varchar, created_at timestamptz DEFAULT now())');
     await pool.query("CREATE TABLE objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, title text, status text DEFAULT 'lost', created_at timestamp DEFAULT now())");
     await pool.query(`CREATE TABLE boosts (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), object_id uuid NOT NULL, user_id uuid NOT NULL, type varchar NOT NULL, status varchar NOT NULL, amount_paid numeric, provider varchar, provider_ref varchar, starts_at timestamptz, expires_at timestamptz, created_at timestamptz DEFAULT now(), updated_at timestamptz, active boolean NOT NULL DEFAULT true)`);
-    for (const m of ['026_colaboradores.sql', '027_colaboradores_inscricao.sql', '028_colaboradores_comissao.sql', '029_colaboradores_saque.sql', '030_colaboradores_auditoria.sql', '031_colaboradores_antifraude_visitas.sql']) await pool.query(MIG(m));
+    for (const m of ['026_colaboradores.sql', '027_colaboradores_inscricao.sql', '028_colaboradores_comissao.sql', '029_colaboradores_saque.sql', '030_colaboradores_auditoria.sql', '031_colaboradores_antifraude_visitas.sql', '036_colaboradores_elegibilidade.sql', '037_colaboradores_estados_fila.sql']) await pool.query(MIG(m));
   });
   beforeEach(() => { desligarTudo(); adm.papel = 'admin'; zerarTeto(); });
   afterAll(async () => { desligarTudo(); await pool?.end(); const { closePool } = await import('@/lib/db'); await closePool(); });
 
   describe('B. antifraude: sinais para análise manual', () => {
     it('a migration 031 é idempotente e cria as 2 tabelas', async () => {
-      await pool.query(MIG('031_colaboradores_antifraude_visitas.sql'));
+      await pool.query(MIG('031_colaboradores_antifraude_visitas.sql', '036_colaboradores_elegibilidade.sql', '037_colaboradores_estados_fila.sql'));
       expect((await q("SELECT count(*)::int n FROM information_schema.tables WHERE table_name IN ('colaborador_sinais','colaborador_visitas_dia')"))[0].n).toBe(2);
     });
     it('DESLIGADO: nada é lido nem gravado nos sinais (o saldo funciona mesmo sem a tabela) e a comissão é lançada normalmente', async () => {
@@ -125,7 +126,7 @@ describe.skipIf(!TEST_DB)('B/C/D. com Postgres real', () => {
       ligarAntifraude(); const c = await colab(); const comprador = await usuario(); const agora = new Date();
       const [p1, p2, p3] = [await compra(c, comprador), await compra(c, comprador), await compra(c, comprador)];
       for (const p of [p1, p2, p3]) await lancarComissao(p.pay, p.valor, agora);
-      const s = await sinais(c.id); expect(s).toHaveLength(1); expect(s[0]).toMatchObject({ tipo: 'pagador_repetido', bloqueia: true, pagamento_ref: p3.pay }); expect(s[0].detalhe).toEqual({ compras_30d: 3, limiar: 3 });
+      const s = await sinais(c.id); expect(s).toHaveLength(1); expect(s[0]).toMatchObject({ tipo: 'pagador_repetido', bloqueia: true, pagamento_ref: p3.pay }); expect(s[0].detalhe).toEqual({ compras_30d: 3, limiar: 3, analise_ate: expect.any(String) });
       const futuro = new Date(agora.getTime() + 20 * 86_400_000);
       expect((await saldoDoColaborador(consulta, c.id, futuro)).disponivelCentavos).toBe(247 * 2); expect((await saldoDoColaborador(consulta, c.id, futuro)).pendenteCentavos).toBe(247);
     });
@@ -193,15 +194,16 @@ describe.skipIf(!TEST_DB)('B/C/D. com Postgres real', () => {
 
   describe('D. auditoria completa: cada ação deixa rastro, sem dado sensível', () => {
     it('inscrição, verificação, troca de canal, saída e reativação (esta e a saída em UMA instrução: a mudança e o rastro juntos)', async () => {
-      const user = await usuario(); const admin = await usuario(); const v = validarInscricao({ slug: `a-${randomUUID().slice(0, 8)}`, nome: 'Grupo', canal_url: 'https://www.facebook.com/g', aceite: true, politica_versao: POLITICA_VERSAO });
+      await q('UPDATE colaboradores SET teste = TRUE'); // os colaboradores dos testes anteriores não ocupam as 10 vagas
+      const user = await usuario(); const admin = await usuario(); const v = validarInscricao({ slug: `a-${randomUUID().slice(0, 8)}`, nome: 'Grupo', canal_url: 'https://www.facebook.com/g', cpf: '529.982.247-25', conta_brasil: true, aceite: true, politica_versao: POLITICA_VERSAO });
       if (!v.ok) throw new Error('x'); const r = await tx((t) => criarInscricao(t, user, v.dados)); if (!r.ok) throw new Error('x');
       const id = r.colaborador.id;
       expect((await auditorias(id))[0]).toMatchObject({ acao: 'inscricao_criada', ator_id: user, depois: { slug: v.dados.slug, politicaVersao: POLITICA_VERSAO } });
       const vid = String((await q('SELECT id FROM colaborador_verificacoes WHERE colaborador_id = $1', [id]))[0].id);
       await tx((t) => decidirVerificacao(t, vid, 'aprovar', admin, null)); expect((await auditorias(vid))[0]).toMatchObject({ acao: 'verificacao_aprovada', ator_id: admin, depois: { estado: 'aprovada', colaboradorId: id } });
       await tx((t) => trocarCanal(t, user, 'https://www.instagram.com/novo')); expect((await auditorias(id)).find((x) => x.acao === 'canal_trocado')).toMatchObject({ antes: { canalUrl: 'https://www.facebook.com/g' }, depois: { canalUrl: 'https://www.instagram.com/novo', verificado: false } });
-      expect(await sairDoPrograma(consulta, user)).toBe(true); expect(await sairDoPrograma(consulta, user)).toBe(false);   // a 2ª não muda nada e NÃO audita de novo
-      expect(await reativarPagina(consulta, user)).toBe(true);
+      expect(await tx((t2) => sairDoPrograma(t2, user))).toBe(true); expect(await tx((t2) => sairDoPrograma(t2, user))).toBe(false);   // a 2ª não muda nada e NÃO audita de novo
+      expect(await tx((t2) => reativarPagina(t2, user))).toBe('ativo');
       const acoes = (await auditorias(id)).map((x) => x.acao); expect(acoes).toEqual(['inscricao_criada', 'canal_trocado', 'colaborador_saiu', 'colaborador_reativou']);
       expect((await minhaColaboracao(consulta, user))?.estado).toBe('ativo');
     });
