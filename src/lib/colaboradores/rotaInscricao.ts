@@ -16,6 +16,13 @@ export function usuarioLogado(req: NextRequest): string | null {
   return p?.sub ? String(p.sub) : null;
 }
 
+/** Quem está REALMENTE agindo: o admin, se o token for de impersonação (`impersonated_by`); senão o próprio usuário. Vai para a auditoria. */
+export function atorDoPedido(req: NextRequest, usuario: string): string {
+  const token = req.cookies.get('access_token')?.value ?? extractTokenFromHeader(req.headers.get('authorization'));
+  const p = token ? (verifyToken(token) as { impersonated_by?: string } | null) : null;
+  return p?.impersonated_by ? String(p.impersonated_by) : usuario;
+}
+
 export const naoAutenticado = () => NextResponse.json({ ok: false, erro: 'Faça login para continuar.' }, { status: 401, headers: SEM_CACHE });
 
 // Limite simples em memória (por instância), como o da validação do código: freia abuso casual, não é barreira global.

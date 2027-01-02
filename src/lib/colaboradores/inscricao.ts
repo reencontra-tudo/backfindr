@@ -99,7 +99,7 @@ const codigoDe = (e: unknown) => (e as { code?: string })?.code;
 const restricaoDe = (e: unknown) => String((e as { constraint?: string })?.constraint ?? '');
 
 /** Cria colaborador + aceite + verificação na MESMA transação (o chamador abre e fecha a conexão). `BEGIN`/`COMMIT` ficam aqui. */
-export async function criarInscricao(tx: Transacao, userId: string, d: DadosInscricao): Promise<ResultadoInscricao> {
+export async function criarInscricao(tx: Transacao, userId: string, d: DadosInscricao, ator: string = userId): Promise<ResultadoInscricao> {
   await tx.query('BEGIN');
   try {
     const jaTem = await tx.query('SELECT 1 FROM colaboradores WHERE user_id = $1 LIMIT 1', [userId]);
@@ -131,7 +131,7 @@ export async function criarInscricao(tx: Transacao, userId: string, d: DadosInsc
 
     await tx.query(`INSERT INTO politica_aceites (user_id, versao) VALUES ($1, $2) ON CONFLICT (user_id, versao) DO NOTHING`, [userId, POLITICA_VERSAO]);
     const verificacao = await novaVerificacao(tx, String(colab.id), d.canalUrl);
-    await auditar(tx, { ator: userId, acao: 'inscricao_criada', alvoTipo: 'colaborador', alvoId: String(colab.id), depois: { slug: String(colab.slug), politicaVersao: POLITICA_VERSAO } });
+    await auditar(tx, { ator, emNomeDe: userId, acao: 'inscricao_criada', alvoTipo: 'colaborador', alvoId: String(colab.id), depois: { slug: String(colab.slug), politicaVersao: POLITICA_VERSAO } });
     await tx.query('COMMIT');
     return { ok: true, colaborador: { id: String(colab.id), slug: String(colab.slug), codigoCurto: String(colab.codigo_curto), nome: String(colab.nome) }, verificacao };
   } catch (e) {
@@ -187,24 +187,24 @@ export async function minhaColaboracao(consulta: Consulta, userId: string, appUr
 }
 
 /** Saída voluntária: a página passa a redirecionar para o Feed (307); a linha nunca é apagada (PC-13, POLÍTICA §8). */
-export async function sairDoPrograma(consulta: Consulta, userId: string): Promise<boolean> {
+export async function sairDoPrograma(consulta: Consulta, userId: string, ator: string = userId): Promise<boolean> {
   // Uma só instrução: a mudança e a linha de auditoria acontecem juntas ou nenhuma.
   const r = await consulta(
     `WITH alterada AS (UPDATE colaboradores SET estado = 'saiu', saiu_em = NOW(), atualizado_em = NOW() WHERE user_id = $1 AND estado = 'ativo' AND interno = FALSE RETURNING id)
-     INSERT INTO auditoria (ator_id, acao, alvo_tipo, alvo_id, antes, depois) SELECT $1, 'colaborador_saiu', 'colaborador', id::text, '{"estado":"ativo"}'::jsonb, '{"estado":"saiu"}'::jsonb FROM alterada RETURNING alvo_id`, [userId]);
+     INSERT INTO auditoria (ator_id, acao, alvo_tipo, alvo_id, antes, depois) SELECT $2::uuid, 'colaborador_saiu', 'colaborador', id::text, '{"estado":"ativo"}'::jsonb, '{"estado":"saiu"}'::jsonb || CASE WHEN $2::uuid <> $1::uuid THEN jsonb_build_object('em_nome_de', $1::text) ELSE '{}'::jsonb END FROM alterada RETURNING alvo_id`, [userId, ator]);
   return r.rows.length > 0;
 }
 
 /** Reativação PELO PRÓPRIO colaborador que saiu por vontade própria (PC-13). Suspenso e excluído NÃO se reativam sozinhos. */
-export async function reativarPagina(consulta: Consulta, userId: string): Promise<boolean> {
+export async function reativarPagina(consulta: Consulta, userId: string, ator: string = userId): Promise<boolean> {
   const r = await consulta(
     `WITH alterada AS (UPDATE colaboradores SET estado = 'ativo', saiu_em = NULL, atualizado_em = NOW() WHERE user_id = $1 AND estado = 'saiu' AND interno = FALSE RETURNING id)
-     INSERT INTO auditoria (ator_id, acao, alvo_tipo, alvo_id, antes, depois) SELECT $1, 'colaborador_reativou', 'colaborador', id::text, '{"estado":"saiu"}'::jsonb, '{"estado":"ativo"}'::jsonb FROM alterada RETURNING alvo_id`, [userId]);
+     INSERT INTO auditoria (ator_id, acao, alvo_tipo, alvo_id, antes, depois) SELECT $2::uuid, 'colaborador_reativou', 'colaborador', id::text, '{"estado":"saiu"}'::jsonb, '{"estado":"ativo"}'::jsonb || CASE WHEN $2::uuid <> $1::uuid THEN jsonb_build_object('em_nome_de', $1::text) ELSE '{}'::jsonb END FROM alterada RETURNING alvo_id`, [userId, ator]);
   return r.rows.length > 0;
 }
 
 /** Troca de canal: nova verificação; a liberação (verificado_em) fica suspensa até a confirmação (POLÍTICA §3). */
-export async function trocarCanal(tx: Transacao, userId: string, canalUrlBruto: unknown): Promise<{ ok: true; verificacao: { codigo: string; estado: string } } | { ok: false; erro: 'CANAL_INVALIDO' | 'NAO_ENCONTRADO' }> {
+export async function trocarCanal(tx: Transacao, userId: string, canalUrlBruto: unknown, ator: string = userId): Promise<{ ok: true; verificacao: { codigo: string; estado: string } } | { ok: false; erro: 'CANAL_INVALIDO' | 'NAO_ENCONTRADO' }> {
   const canal = typeof canalUrlBruto === 'string' ? urlSegura(canalUrlBruto) : null;
   if (!canal || /(^|\.)backfindr\.com$/i.test(new URL(canal).hostname)) return { ok: false, erro: 'CANAL_INVALIDO' };
   await tx.query('BEGIN');
@@ -216,7 +216,7 @@ export async function trocarCanal(tx: Transacao, userId: string, canalUrlBruto: 
     await tx.query(`UPDATE colaborador_verificacoes SET estado = 'substituida', decidido_em = NOW() WHERE colaborador_id = $1 AND estado = 'pendente'`, [id]);
     await tx.query(`UPDATE colaboradores SET canal_url = $2, verificado_em = NULL, verificado_por = NULL, atualizado_em = NOW() WHERE id = $1`, [id, canal]);
     const verificacao = await novaVerificacao(tx, id, canal);
-    await auditar(tx, { ator: userId, acao: 'canal_trocado', alvoTipo: 'colaborador', alvoId: id, antes: { canalUrl: anterior.rows[0]?.canal_url ?? null }, depois: { canalUrl: canal, verificado: false } });
+    await auditar(tx, { ator, emNomeDe: userId, acao: 'canal_trocado', alvoTipo: 'colaborador', alvoId: id, antes: { canalUrl: anterior.rows[0]?.canal_url ?? null }, depois: { canalUrl: canal, verificado: false } });
     await tx.query('COMMIT');
     return { ok: true, verificacao };
   } catch (e) {

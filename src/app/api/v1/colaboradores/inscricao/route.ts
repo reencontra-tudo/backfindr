@@ -3,7 +3,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getClient } from '@/lib/db';
 import { criarInscricao, validarInscricao, TEXTO_COMISSAO_EM_APURACAO } from '@/lib/colaboradores/inscricao';
-import { desligada, limitar, naoAutenticado, SEM_CACHE, usuarioLogado } from '@/lib/colaboradores/rotaInscricao';
+import { desligada, limitar, naoAutenticado, SEM_CACHE, usuarioLogado, atorDoPedido } from '@/lib/colaboradores/rotaInscricao';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
 
   const client = await getClient();
   try {
-    const r = await criarInscricao(client, user, v.dados);
+    const r = await criarInscricao(client, user, v.dados, atorDoPedido(req, user));
     if (!r.ok) {
       return r.erro === 'SLUG_INDISPONIVEL'
         ? NextResponse.json({ ok: false, erro: 'Este @nome já está em uso. Escolha outro.', campos: { slug: 'Este @nome já está em uso.' } }, { status: 409, headers: SEM_CACHE })
