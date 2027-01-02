@@ -135,7 +135,7 @@ export default function AdminColaboradores() {
 
       {aba === 'regras' && (
         <section className="space-y-4">
-          <p className="text-white/60">Uma mudança só vale daqui para frente: a compra usa a regra vigente na hora em que acontece. O histórico fica guardado.</p>
+          <p className="text-white/60">Toda mudança tem aviso prévio de 30 dias (os colaboradores a veem no painel) e só vale daqui para frente: a compra usa a regra vigente na hora em que acontece. O histórico fica guardado.</p>
           <table className="w-full text-left"><thead className="text-white/50"><tr><th className="p-2">Regra</th><th>Valor vigente</th><th>Desde</th></tr></thead>
             <tbody>{regras.vigentes.map((r) => <tr key={r.chave} className="border-t border-white/10"><td className="p-2 text-white">{ROTULO_REGRA[r.chave] ?? r.chave}</td><td>{r.valor}</td><td>{new Date(r.vigente_desde).toLocaleDateString('pt-BR')}</td></tr>)}</tbody></table>
           {regras.agendadas.length > 0 && <p>Agendadas: {regras.agendadas.map((r) => `${r.chave} = ${r.valor} (${new Date(r.vigente_desde).toLocaleDateString('pt-BR')})`).join('; ')}</p>}
@@ -144,7 +144,7 @@ export default function AdminColaboradores() {
             <select id="regra-chave" value={novaRegra.chave} onChange={(e) => setNovaRegra({ ...novaRegra, chave: e.target.value })} className="min-h-[40px] rounded-lg border border-white/15 bg-white/5 px-2 text-white">{Object.keys(ROTULO_REGRA).map((k) => <option key={k} value={k}>{ROTULO_REGRA[k]}</option>)}</select>
             <input aria-label="Novo valor" placeholder="Novo valor" value={novaRegra.valor} onChange={(e) => setNovaRegra({ ...novaRegra, valor: e.target.value })} className="min-h-[40px] rounded-lg border border-white/15 bg-white/5 px-2 text-white" />
             <input aria-label="Motivo" placeholder="Motivo da mudança (obrigatório)" value={novaRegra.motivo} onChange={(e) => setNovaRegra({ ...novaRegra, motivo: e.target.value })} className="min-h-[40px] rounded-lg border border-white/15 bg-white/5 px-2 text-white" />
-            <button className={btn} disabled={ocupado || !novaRegra.valor || !novaRegra.motivo} onClick={() => agir('/api/v1/admin/colaboradores/regras', novaRegra, 'Regra registrada (vale daqui para frente).')}>Registrar mudança</button>
+            <button className={btn} disabled={ocupado || !novaRegra.valor || !novaRegra.motivo} onClick={() => agir('/api/v1/admin/colaboradores/regras', novaRegra, 'Mudança agendada: passa a valer em 30 dias.')}>Registrar mudança</button>
           </div>
         </section>
       )}
