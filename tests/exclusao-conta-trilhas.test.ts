@@ -1,4 +1,4 @@
-// Migration 039: excluir uma conta não pode esbarrar nas trilhas imutáveis nem na revisão de sinal público.
+// Migration 039: excluir uma conta não pode esbarrar nas trilhas imutáveis, na revisão de sinal público nem na tentativa de contato.
 // Postgres REAL (pulado sem TEST_DATABASE_URL), em banco próprio, com as migrations do repositório sobre tabelas mínimas.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Pool } from 'pg';
@@ -52,22 +52,26 @@ describe.skipIf(!TEST_DB)('migration 039: excluir conta com registro em trilha',
   });
   afterAll(async () => { await pool?.end(); });
 
-  it('antes da 039: os três casos barram a exclusão', async () => {
+  it('antes da 039: os quatro casos barram a exclusão', async () => {
     const a = await usuario(); await naAuditoria(a);
     await expect(excluir(a)).rejects.toThrow(/auditoria: a trilha só aceita INSERT/);
     const b = await usuario(); await noLivro(b);
     await expect(excluir(b)).rejects.toThrow(/o livro só aceita INSERT/);
     const c = await usuario(); await naRevisao(c);
     await expect(excluir(c)).rejects.toThrow(/public_signal_evidence_reviewed_by_fkey/);
+    const d = await usuario(); await noContato(d);
+    await expect(excluir(d)).rejects.toThrow(/signal_contact_attempts_contacted_by_fkey/);
   });
 
-  it('depois da 039: exclui; as trilhas ficam idênticas e a revisão fica sem autor', async () => {
-    const u = await usuario(); await naAuditoria(u); await noLivro(u); await naRevisao(u);
+  it('depois da 039: exclui; as trilhas e a tentativa de contato ficam idênticas e a revisão fica sem autor', async () => {
+    const u = await usuario(); await naAuditoria(u); await noLivro(u); await naRevisao(u); await noContato(u);
     await q(MIG(M039)); await q(MIG(M039)); // idempotente
-    const antes = [await q('SELECT * FROM auditoria'), await q('SELECT * FROM colaborador_lancamentos')];
+    const trilhas = async () => [await q('SELECT * FROM auditoria'), await q('SELECT * FROM colaborador_lancamentos'), await q('SELECT * FROM signal_contact_attempts')];
+    const antes = await trilhas();
     await excluir(u);
     expect(await q('SELECT id FROM users WHERE id = $1', [u])).toHaveLength(0);
-    expect([await q('SELECT * FROM auditoria'), await q('SELECT * FROM colaborador_lancamentos')]).toEqual(antes);
+    expect(await trilhas()).toEqual(antes);
+    expect(antes[2][0].contacted_by).toBe(u);
     expect(antes[0][0].ator_id).toBe(u);
     expect(antes[1][0].criado_por).toBe(u);
     expect(await q('SELECT reviewed_by, status FROM public_signal_evidence')).toEqual([{ reviewed_by: null, status: 'approved' }]);
@@ -82,21 +86,16 @@ describe.skipIf(!TEST_DB)('migration 039: excluir conta com registro em trilha',
     }
   });
 
-  it('signal_contact_attempts.contacted_by continua barrando (fora da 039, aguarda decisão)', async () => {
-    const u = await usuario(); await noContato(u);
-    await q(MIG(M039));
-    await expect(excluir(u)).rejects.toThrow(/signal_contact_attempts_contacted_by_fkey/);
-  });
-
   it('a reversão escrita no arquivo roda mesmo depois de uma conta excluída, e a 039 pode ser reaplicada', async () => {
-    const u = await usuario(); await naAuditoria(u); await noLivro(u);
+    const u = await usuario(); await naAuditoria(u); await noLivro(u); await noContato(u);
     await q(MIG(M039)); await excluir(u);
     await q(reversao());
-    const fks = await q(`SELECT conname, confdeltype, convalidated FROM pg_constraint WHERE conname IN ('auditoria_ator_id_fkey','colaborador_lancamentos_criado_por_fkey','public_signal_evidence_reviewed_by_fkey') ORDER BY 1`);
+    const fks = await q(`SELECT conname, confdeltype, convalidated FROM pg_constraint WHERE conname IN ('auditoria_ator_id_fkey','colaborador_lancamentos_criado_por_fkey','public_signal_evidence_reviewed_by_fkey','signal_contact_attempts_contacted_by_fkey') ORDER BY 1`);
     expect(fks).toEqual([
       { conname: 'auditoria_ator_id_fkey', confdeltype: 'n', convalidated: false },
       { conname: 'colaborador_lancamentos_criado_por_fkey', confdeltype: 'n', convalidated: false },
       { conname: 'public_signal_evidence_reviewed_by_fkey', confdeltype: 'a', convalidated: true },
+      { conname: 'signal_contact_attempts_contacted_by_fkey', confdeltype: 'a', convalidated: false },
     ]);
     await expect(naAuditoria(randomUUID())).rejects.toThrow(/auditoria_ator_id_fkey/); // linhas novas voltam a ser conferidas
     const outro = await usuario(); await naAuditoria(outro);
