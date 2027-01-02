@@ -45,7 +45,7 @@ describe.skipIf(!TEST_DB)('exclusão de conta com o esquema do repositório', ()
   const parDeTerceiro = async () => {
     const dono = await conta('Dono Terceiro');
     const a = await ins('objects', { user_id: dono }); const b = await ins('objects', { user_id: dono });
-    return { objeto: a, match: await ins('matches', { lost_object_id: a, found_object_id: b }) };
+    return { dono, objeto: a, match: await ins('matches', { lost_object_id: a, found_object_id: b }) };
   };
   const contato = (match: string, objeto: string, por: string, quando: string) =>
     ins('signal_contact_attempts', { match_id: match, object_id: objeto, contacted_by: por, channel: 'whatsapp', status: 'conectou', notes: 'nota', attempted_at: quando });
@@ -83,7 +83,9 @@ describe.skipIf(!TEST_DB)('exclusão de conta com o esquema do repositório', ()
     await ins('reactivation_emails', { object_id: obj, user_id: u });
     await ins('object_events', { object_id: obj, type: 'teste', title: 't', user_id: u });
     await q(`INSERT INTO object_imeis (object_id, user_id, posicao, imei_hash, imei_cifrado) VALUES ($1,$2,1,$3,'x')`, [obj, u, 'a'.repeat(64)]);
-    await ins('imei_disputas', { imei_hash: 'h', object_id: obj, outro_object_id: t.objeto, user_id: u, outro_user_id: u });
+    // Uma disputa é sempre entre contas diferentes (src/lib/imei/armazenar.ts).
+    await ins('imei_disputas', { imei_hash: 'h', object_id: obj, outro_object_id: t.objeto, user_id: u, outro_user_id: t.dono });
+    await ins('imei_disputas', { imei_hash: 'h2', object_id: t.objeto, outro_object_id: obj, user_id: t.dono, outro_user_id: u });
     await ins('politica_aceites', { user_id: u, versao: '2027' });
     const conversa = await ins('conversas', { primeira_mensagem: 'oi', achador_id: u, dono_id: u, encerrada_por: u, denunciada_por: u });
     await ins('mensagens_conversa', { conversa_id: conversa, texto: 'oi', autor_id: u });
@@ -141,6 +143,18 @@ describe.skipIf(!TEST_DB)('exclusão de conta com o esquema do repositório', ()
     await ins('colaborador_lancamentos', { colaborador_id: colab, tipo: 'comissao', valor_centavos: 100, chave_idempotencia: 'chave-boost', boost_id: boost });
     await q(ler(M039));
     await expect(excluir(u)).rejects.toThrow(/colaborador_lancamentos_boost_id_fkey/);
+  });
+
+  // Risco que a 039 NÃO resolve: se a chave de objects.user_id for mais nova que as de conversas (ex.: banco recriado
+  // a partir de um dump), excluir o dono que encerrou uma conversa sobre a própria ocorrência falha.
+  it('continua barrando conforme a ordem das chaves: dono que encerrou conversa sobre a própria ocorrência', async () => {
+    const u = await conta('Conta Alvo'); const outro = await conta('Outra Pessoa');
+    const obj = await ins('objects', { user_id: u });
+    await ins('conversas', { primeira_mensagem: 'oi', object_id: obj, dono_id: u, achador_id: outro, encerrada_por: u });
+    await q(ler(M039));
+    await q(`ALTER TABLE objects DROP CONSTRAINT objects_user_id_fkey,
+      ADD CONSTRAINT objects_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE`);
+    await expect(excluir(u)).rejects.toThrow(/conversas_object_id_fkey/);
   });
 
   it('lista de contatos: com a conta existente o nome é o mesmo; excluída, vêm os mesmos registros com "Conta excluída"', async () => {
